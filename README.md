@@ -144,6 +144,8 @@ python tools/amenazas.py && python tools/posiciones.py && python tools/build_ins
 
 </details>
 
-## Créditos
+## Licencia y créditos
+
+El código usa la [licencia MIT](LICENSE): puedes usarlo y modificarlo si conservas el aviso de autoría. No cubre los nombres ni las imágenes de Dota 2 que aparecen en las capturas.
 
 Datos de [OpenDota](https://www.opendota.com) y [dotaconstants](https://github.com/odota/dotaconstants). Proyecto personal, sin relación con Valve. Dota 2 y sus imágenes son propiedad de Valve Corporation.
