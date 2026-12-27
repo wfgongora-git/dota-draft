@@ -1,0 +1,131 @@
+# id: etiqueta+peso Habilidad; ...   (peso 1 a 3). Genera web/amenazas.json con tools/amenazas.py
+# ctrl: control que BKB bloquea | magia: daño mágico | fis: daño físico | cura | eva: evasión | inv: invisibilidad
+# ilu: ilusiones o invocaciones | unit: hechizo dirigido clave | dis: silencio o raíz que se disipa | pas: pasiva clave | esc: escapes
+102: cura1 Borrowed Time
+73: ctrl2 Unstable Concoction; fis3 Chemical Rage; cura3 Chemical Rage
+68: ctrl1 Cold Feet; magia3 Ice Blast
+1: fis2 Mana Break; esc3 Blink
+113: fis2 Tempest Double; magia1 Spark Wraith
+2: pas1 Counter Helix; unit1 Battle Hunger
+3: ctrl2 Nightmare; unit3 Fiend's Grip
+65: unit3 Flaming Lasso; magia2 Firefly
+38: unit3 Primal Roar; ilu2 Summon Raptors
+150: magia2 The Howling Mass
+4: unit2 Rupture; dis2 Blood Rite; cura2 Thirst; fis2 Thirst
+62: inv3 Shadow Walk; fis1 Jinada; unit1 Track
+78: eva2 Drunken Brawler; magia1 Thunder Clap
+99: fis2 Quill Spray; pas3 Bristleback
+61: ilu3 Spawn Spiderlings; fis2 Insatiable Hunger
+96: ctrl2 Hoof Stomp; magia2 Double Edge
+81: ctrl2 Chaos Bolt; ilu3 Phantasm; fis2 Chaos Strike; cura1 Chaos Strike
+66: ilu2 Holy Persuasion; cura3 Hand of God
+56: inv3 Skeleton Walk; fis3 Searing Arrows
+51: ctrl2 Battery Assault; magia1 Rocket Flare
+5: dis2 Frostbite; magia2 Freezing Field
+55: magia2 Ion Shell; esc1 Surge
+119: ctrl2 Cursed Crown; dis2 Bramble Maze; magia2 Bedlam
+135: cura2 Solar Guardian; fis1 Starbreaker
+50: unit1 Poison Touch; cura3 Shadow Wave
+43: dis2 Silence; fis2 Exorcism; cura1 Spirit Siphon
+87: ctrl2 Static Storm; magia1 Thunder Strike
+69: unit3 Doom; ctrl1 Infernal Blade
+49: ctrl2 Dragon Tail; fis2 Elder Dragon Form; cura1 Dragon Blood; pas1 Dragon Blood
+6: fis3 Marksmanship; dis2 Gust; pas2 Marksmanship
+107: ctrl2 Rolling Boulder; dis2 Geomagnetic Grip; magia1 Magnetize
+7: ctrl3 Fissure; magia3 Echo Slam
+103: ctrl2 Echo Stomp
+106: magia2 Flame Guard; esc3 Fire Remnant; dis1 Searing Chains
+58: cura2 Nature's Attendants; pas2 Untouchable; ilu1 Enchant
+33: ctrl2 Malefice; ilu1 Demonic Summoning
+41: fis3 Time Lock; esc2 Time Walk; pas1 Time Lock
+121: ctrl2 Ink Swell; magia1 Stroke of Fate
+72: magia2 Rocket Barrage; fis2 Flak Cannon; ctrl1 Homing Missile
+123: ctrl2 Bushwhack; magia2 Sharpshooter
+59: magia2 Burning Spear; cura2 Berserker's Blood; pas2 Berserker's Blood; dis1 Inner Fire
+74: ctrl2 Tornado; magia3 Chaos Meteor; inv1 Ghost Walk
+91: cura2 Tether
+64: ctrl2 Ice Path; magia2 Macropyre
+8: fis3 Omnislash; cura2 Healing Ward
+90: magia2 Illuminate
+145: fis3 Echo Slash; inv1 Raven's Veil; esc2 Grappling Claw; cura1 Raptor Dance
+23: ctrl2 Torrent; fis2 Tidebringer; magia1 Ghostship
+155: ctrl1 Frogstomp; cura2 Island Elixir
+104: unit3 Duel; cura1 Press The Attack; fis2 Duel
+52: ctrl2 Split Earth; magia3 Pulse Nova
+31: magia3 Chain Frost; ctrl1 Sinister Gaze; unit1 Sinister Gaze
+54: fis3 Feast; cura3 Feast
+25: ctrl2 Light Strike Array; magia3 Laguna Blade; unit2 Laguna Blade
+26: ctrl3 Hex; magia2 Finger of Death; unit2 Finger of Death
+80: ilu1 Summon Spirit Bear; fis2 Summon Spirit Bear
+48: fis3 Moon Glaives; magia2 Eclipse
+77: ilu2 Summon Wolves; fis3 Shapeshift
+97: ctrl1 Horn Toss; magia1 Shockwave; fis1 Empower
+136: ctrl2 Rebound; fis2 Unleash
+129: ctrl3 Spear of Mars; fis1 God's Rebuke
+94: fis3 Split Shot; dis1 Gorgon's Grasp
+82: dis2 Earthbind; magia2 Poof; ilu2 Divided We Stand
+9: ctrl2 Sacred Arrow; inv2 Moonlight Shadow; magia2 Starstorm; esc1 Leap
+114: ctrl2 Boundless Strike; fis3 Jingu Mastery; cura1 Jingu Mastery; pas1 Jingu Mastery; esc2 Tree Dance
+10: magia2 Adaptive Strike; fis2 Attribute Shift (Agility Gain); esc2 Waveform
+138: magia2 Pierce the Veil; fis2 Gunslinger
+89: ilu3 Mirror Image; dis2 Ensnare; eva1 Eelskin
+53: ilu2 Nature's Call; esc2 Teleportation
+36: magia2 Reaper's Scythe; cura3 Death Pulse; unit3 Reaper's Scythe
+60: ctrl2 Crippling Fear; fis2 Hunter in the Night
+88: ctrl2 Impale; inv3 Vendetta; magia2 Mind Flare
+84: ctrl2 Fireblast; magia2 Ignite
+57: cura3 Purification
+111: cura3 Purifying Flames; dis1 Fortune's End
+76: unit1 Astral Imprisonment; magia2 Sanity's Eclipse
+120: ctrl2 Rolling Thunder; fis1 Swashbuckle
+44: fis3 Coup de Grace; eva3 Immaterial; pas2 Immaterial
+12: ilu3 Juxtapose; fis2 Phantom Rush
+110: magia3 Fire Spirits; cura1 Sun Ray
+137: ctrl2 Onslaught; unit2 Pulverize
+13: dis2 Waning Rift; magia2 Dream Coil; esc3 Phase Shift
+14: magia2 Rot; cura1 Dismember; unit2 Dismember
+45: magia3 Nether Blast; cura2 Life Drain
+39: magia3 Scream Of Pain; esc3 Blink
+15: fis2 Static Link; magia1 Plasma Field
+32: inv3 Cloak and Dagger; fis2 Backstab; pas2 Cloak and Dagger
+131: ctrl2 Tame the Beasts; magia2 Impalement Arts
+86: ctrl2 Telekinesis; magia1 Fade Bolt
+16: ctrl2 Burrowstrike; magia3 Epicenter; inv1 Sand Storm
+79: magia1 Shadow Poison; unit2 Disruption; ilu1 Disruption
+11: magia3 Shadowraze; fis2 Necromastery; ctrl1 Requiem of Souls
+27: ctrl3 Shackles; unit2 Shackles; ilu1 Mass Serpent Ward
+75: dis2 Last Word; magia1 Arcane Curse
+101: magia3 Mystic Flare; dis2 Ancient Seal
+28: ctrl2 Slithereen Crush; fis2 Bash of the Deep; pas1 Bash of the Deep
+93: fis3 Essence Shift; pas2 Essence Shift; esc2 Pounce; cura1 Shadow Dance
+128: magia3 Mortimer Kisses; ctrl1 Firesnap Cookie
+35: fis3 Headshot; magia1 Shrapnel
+67: pas3 Dispersion; ilu2 Haunt; fis2 Desolate
+71: ctrl2 Charge of Darkness; pas2 Greater Bash; fis1 Greater Bash
+17: esc3 Ball Lightning; magia2 Static Remnant; unit1 Electric Vortex
+18: ctrl2 Storm Hammer; fis3 God's Strength
+105: magia3 Proximity Mines; ctrl1 Blast Off!
+46: fis3 Psi Blades; inv2 Meld
+109: ilu3 Conjure Image; fis3 Metamorphosis
+29: ctrl3 Ravage
+98: pas2 Reactive Armor; cura1 Reactive Armor
+34: magia2 March of the Machines
+19: ctrl2 Avalanche; magia2 Avalanche; fis2 Grow
+83: cura1 Living Armor; inv1 Nature's Guise
+95: fis3 Fervor; cura1 Battle Trance
+100: ctrl2 Snowball; fis1 Walrus PUNCH!
+108: dis2 Pit of Malice; magia2 Firestorm
+85: magia1 Decay; cura1 Soul Rip; ilu2 Tombstone
+70: fis3 Fury Swipes; pas2 Fury Swipes
+20: ctrl2 Magic Missile; unit1 Magic Missile
+40: magia3 Noxious Plague; ilu1 Plague Ward
+47: magia3 Viper Strike; pas1 Corrosive Skin
+92: ctrl1 Stone Form; magia2 Soul Assumption; ilu1 Summon Familiars
+126: magia2 Resonant Pulse; esc3 Astral Step; ctrl1 Aether Remnant
+37: cura1 Shadow Word; ilu1 Chaotic Offering
+63: inv3 Shukuchi; fis3 Geminate Attack; esc2 Shukuchi
+21: ctrl2 Shackleshot; eva3 Windrun; fis2 Focus Fire; magia1 Powershot
+112: magia1 Splinter Blast; cura1 Cold Embrace
+30: ctrl2 Paralyzing Cask; magia2 Maledict; cura1 Voodoo Restoration
+42: ctrl2 Wraithfire Blast; fis2 Mortal Strike; cura1 Vampiric Spirit; ilu1 Bone Guard
+22: magia3 Thundergod's Wrath

@@ -1,0 +1,2308 @@
+#!/usr/bin/env bash
+# Asistente de draft Dota 2 - instalador completo, todo en un archivo.
+# Uso, dentro del LXC como root:   bash instalar-completo.sh
+# Generado por tools/build_installer.py: no lo edites a mano.
+set -euo pipefail
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/web"
+cat > "$TMP/web/index.html" <<'__DOTA_ARCHIVO_0__'
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft Dota 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1114;--pan:#161c21;--line:#263038;--ink:#e8edf0;--mut:#8b98a3;--al:#4cc38a;--en:#e5484d;--acc:#f5b83d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+h1,h2{font-family:'Barlow Condensed',sans-serif;margin:0;line-height:1.05}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--pan);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:12px 14px 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;padding:6px 0 12px}
+header h1{font-size:34px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select{background:var(--pan);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px;font-size:16px}
+#st{color:var(--mut);font-size:14px;width:100%}
+.pred{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px}
+.pred .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#pct{font:700 48px/1 'Barlow Condensed',sans-serif;flex:none}
+#ajustes{width:100%}#cfg[aria-expanded=true]{border-color:var(--acc)}
+.bar{height:12px;border-radius:6px;background:var(--en);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--al);transition:width .3s}
+.note{color:var(--mut);font-size:13px;margin-top:8px}
+</style>
+<header>
+  <h1>Draft Dota 2</h1>
+  <div class="ctl">
+    <select id="side" aria-label="Lado">
+      <option value="0">Lado: no sé</option><option value="1">Radiant</option><option value="-1">Dire</option>
+    </select>
+    <button id="undo">Deshacer</button>
+    <button id="reset">Nuevo draft</button>
+    <button id="cfg" aria-expanded="false" aria-controls="ajustes">Ajustes</button>
+  </div>
+  <div style="width:100%"><span id="gsi" class="pill" title="Game State Integration de Dota 2">Dota: sin conectar</span></div>
+  <div id="ajustes" hidden>
+    <div class="ctl">
+    <select id="br" aria-label="Rango">
+      <option value="1">Herald</option><option value="2">Guardian</option><option value="3">Crusader</option><option value="4">Archon</option><option value="5">Legend</option><option value="6">Ancient</option><option value="7">Divine</option><option value="8">Immortal</option>
+    </select>
+    <input id="acc" inputmode="numeric" aria-label="ID de cuenta de Dota" placeholder="ID de cuenta" style="width:130px;min-height:40px;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px">
+    <button id="refresh" title="Ignora la caché y vuelve a descargar">Actualizar datos</button>
+    </div>
+    <div id="me" class="note"></div>
+  </div>
+  <div id="st">Cargando héroes…</div>
+</header>
+<style>
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font:700 20px 'Barlow Condensed',sans-serif;padding:0 16px;min-height:44px;color:var(--mut)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+</style>
+<div class="tabs" role="tablist">
+  <button role="tab" data-v="draft" aria-selected="true">Draft</button>
+  <button role="tab" data-v="items" aria-selected="false">Items</button>
+  <button role="tab" data-v="historial" aria-selected="false">Historial</button>
+</div>
+<div id="vDraft">
+
+<section class="pred">
+  <div class="top"><h2>Probabilidad estimada de ganar</h2><span id="pct">50%</span></div>
+  <div class="bar"><i id="pbar" style="width:50%"></i></div>
+  <div class="note" id="pnote">Agrega héroes a los dos equipos. Es una estimación a partir de winrates y matchups, no una certeza.</div>
+</section>
+
+<style>
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:12px}
+.team{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;border-top:4px solid var(--c)}
+.team h2{font-size:22px;display:flex;justify-content:space-between;gap:8px}
+.team h2 small{font:600 14px Barlow,sans-serif;color:var(--mut)}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.slot{aspect-ratio:16/10;border-radius:6px;border:1px dashed var(--line);background:#0f1418;padding:0;overflow:hidden;position:relative;min-height:0}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot span{position:absolute;inset:auto 0 0 0;font-size:11px;background:#000a;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.own{border:2px solid var(--acc)}
+.sel{outline:2px solid var(--c);outline-offset:2px}
+.bans{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bans button{min-height:32px;font-size:13px;opacity:.75;text-decoration:line-through}
+.warn{margin-top:8px;font-size:14px;color:var(--acc)}
+.mode{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<div class="mode" role="group" aria-label="¿Dónde va el próximo héroe que toques?">
+  <button data-t="e" aria-pressed="true">+ Enemigo</button>
+  <button data-t="a" aria-pressed="false">+ Mi equipo</button>
+  <button data-t="b" aria-pressed="false">+ Ban</button>
+  <button data-t="p" aria-pressed="false">★ Editar mi pool</button>
+</div>
+<style>
+.qe{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#qq{flex:1 1 220px;min-height:44px;background:var(--pan);border:2px solid var(--acc);border-radius:8px;padding:0 12px;font-size:17px}
+#qp{font:700 18px 'Barlow Condensed',sans-serif;color:var(--acc);min-width:120px}
+.qe small{color:var(--mut);font-size:13px;flex-basis:100%}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.pill.on{border-color:var(--al);color:var(--al)}
+</style>
+<div class="qe">
+  <input id="qq" autocomplete="off" spellcheck="false" placeholder="Escribe: am, pa, cm, invo…" aria-label="Agregar héroe rápido">
+  <span id="qp" aria-live="polite"></span>
+  <small><b>Enter</b> agrega donde está marcado arriba · <b>Shift+Enter</b> mi equipo · <b>Ctrl+Enter</b> ban · <b>/</b> vuelve aquí</small>
+</div>
+<div class="teams">
+  <div class="team" style="--c:var(--al)"><h2>Mi equipo <small id="aWr"></small></h2><div class="slots" id="aS"></div><div class="warn" id="warn"></div></div>
+  <div class="team" style="--c:var(--en)"><h2>Enemigos <small id="eWr"></small></h2><div class="slots" id="eS"></div><div class="bans" id="bS"></div></div>
+</div>
+
+<style>
+.sug{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.sug h2{font-size:26px}
+.chips:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{min-height:36px;font-size:14px}
+.chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+ol li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;background:#0f1418;border-radius:8px;padding:6px;cursor:pointer}
+ol li img{width:64px;height:36px;object-fit:cover;border-radius:4px}
+ol li b{display:block}
+ol li small{color:var(--mut);font-size:13px;display:block}
+ol li .sc{font:700 22px 'Barlow Condensed',sans-serif;color:var(--al)}
+ol li .sc.n{color:var(--en)}
+</style>
+<section class="sug">
+  <div id="bans"></div>
+  <h2 id="sugT">Qué pickear</h2>
+  <div class="chips" id="posc" role="group" aria-label="Tu posición en esta partida"></div>
+  <div class="chips" id="roles"></div>
+  <div id="sugVs"></div>
+  <ol id="sug"><li style="cursor:default"><span></span><small>Las sugerencias aparecen cuando cargan los datos.</small></li></ol>
+  <div class="note" id="how"></div>
+</section>
+
+<style>
+.pool{margin-top:12px}
+.pool .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#q{flex:1 1 200px;min-height:44px;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:10px}
+.h{padding:0;border-radius:6px;overflow:hidden;position:relative;aspect-ratio:16/10;min-height:0;border:1px solid var(--line)}
+.h img{width:100%;height:100%;object-fit:cover;display:block}
+.h span{position:absolute;inset:auto 0 0 0;font-size:11px;background:#000b;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.h.used{opacity:.22}
+body.iv .h.used{opacity:1}
+.h.star::after{content:'★';position:absolute;top:1px;right:4px;color:var(--acc);text-shadow:0 0 3px #000}
+.noimg{display:grid;place-items:center;width:100%;height:100%;font:700 18px 'Barlow Condensed',sans-serif;color:var(--mut)}
+</style>
+</div>
+<style>
+#vItems{display:none}
+.ih{display:flex;gap:12px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ih img{width:96px;height:54px;object-fit:cover;border-radius:6px}
+.ih h2{font-size:30px}
+.ph{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.ph h3{font:700 20px 'Barlow Condensed',sans-serif;margin:0 0 8px}
+.its{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;background:#0f1418;border-radius:8px;padding:5px}
+.it img{width:44px;height:32px;object-fit:cover;border-radius:4px}
+.it b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it small{color:var(--mut);font-size:12px}
+.it .bar{height:4px;margin-top:3px;background:var(--line)}
+.it .bar i{background:var(--acc)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.quick button{min-height:36px;font-size:14px}
+</style>
+<style>
+.vs{border-color:var(--acc)}
+.vs .its,#sugVs .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.vs .it,#sugVs .it{align-items:start;padding:8px}
+.vs .it b,#sugVs .it b{font-size:16px;white-space:normal}
+.vs .it small,#sugVs .it small{font-size:13px;display:block}
+.vs .it em,#sugVs .it em{font-style:normal;color:var(--ink)}
+#sugVs h3{font:700 20px 'Barlow Condensed',sans-serif;margin:4px 0 8px}
+#vHist{display:none}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.nums div{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px}
+.nums b{display:block;font:700 36px/1.05 'Barlow Condensed',sans-serif}
+.nums small{color:var(--mut);font-size:13px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.hl{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
+.hl img{width:48px;height:27px;object-fit:cover;border-radius:4px;display:block}
+.g{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}
+.g .l{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}
+.g .l b{font:700 20px 'Barlow Condensed',sans-serif}
+.g .r{display:flex;flex-wrap:wrap;gap:6px 14px}
+.g .r span{display:flex;gap:3px;border-bottom:3px solid var(--c);padding-bottom:3px}
+.g .r img{width:42px;height:24px;object-fit:cover;border-radius:3px}
+.g .r img.yo{outline:2px solid var(--acc)}
+.g button{min-height:34px;font-size:13px}
+.it.have{opacity:.5}.vs .it small b,#sugVs .it small b{display:inline;font-size:inherit}
+.w{color:var(--al)}.x{color:var(--en)}
+</style>
+<style>
+#bans .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:8px 0 18px}
+#bans button.it{text-align:left;min-height:0;width:100%;grid-template-columns:56px minmax(0,1fr)}
+#bans .it img{width:56px;height:32px}
+#bans .it b{font-size:15px}#bans .it small{display:block}
+#rolsel{min-height:36px;font-size:14px}
+</style>
+<div id="vHist"></div>
+<div id="vItems">
+  <div class="ih" id="iHead"><div><h2>Elige un héroe</h2><div class="note">Toca un héroe abajo para ver sus items más comprados en el parche actual.</div></div></div>
+  <div class="quick" id="iQuick"></div>
+  <div id="iVs"></div>
+  <div id="iBody"></div>
+  <div class="note" id="iNote"></div>
+</div>
+<section class="pool">
+  <div class="row">
+    <input id="q" type="search" placeholder="Buscar héroe…" autocomplete="off" aria-label="Buscar héroe">
+    <div class="chips" id="attr"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+<details class="sug" id="gsiHelp">
+  <summary><b>Conectar Dota 2 (para que el draft se llene solo)</b></summary>
+  <ol style="display:block;margin-top:8px;padding-left:20px;list-style:decimal">
+    <li>Descarga <a id="cfgLink" href="gamestate_integration_draft.cfg" download style="color:var(--acc)">gamestate_integration_draft.cfg</a>.</li>
+    <li>Cópialo en <code>Steam\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\</code> (crea la carpeta si no existe).</li>
+    <li>En Steam: clic derecho en Dota 2 → Propiedades → Opciones de lanzamiento → agrega <code>-gamestateintegration</code>.</li>
+    <li>Reinicia Dota. Cuando entres a una partida, arriba debe decir <b>Dota: conectado</b>.</li>
+  </ol>
+  <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
+  <h3 style="margin:14px 0 4px">Lector de pantalla: aliados, enemigos y bans</h3>
+  <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download style="color:var(--acc)">lector.py</a> e <a href="iniciar-lector.bat" download style="color:var(--acc)">iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
+</details>
+</main>
+
+<script>
+{
+const API='https://api.opendota.com/api', CDN='https://cdn.cloudflare.steamstatic.com';
+const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES={Carry:'Carry',Support:'Support',Initiator:'Iniciador',Disabler:'Disabler',Nuker:'Nuker',Durable:'Tanque',Escape:'Escape',Pusher:'Pusher'};
+const KEY=['Carry','Support','Initiator','Disabler','Durable'];
+const ALIAS={am:'anti-mage',aa:'ancient apparition',ab:'abaddon',alch:'alchemist',aw:'arc warden',axe:'axe',bb:'bristleback',bh:'bounty hunter',bm:'beastmaster',bs:'bloodseeker',bat:'batrider',brew:'brewmaster',bane:'bane',cent:'centaur warrunner',ck:'chaos knight',cm:'crystal maiden',clock:'clockwerk',clink:'clinkz',dawn:'dawnbreaker',dk:'dragon knight',dp:'death prophet',ds:'dark seer',dw:'dark willow',drow:'drow ranger',dazz:'dazzle',disr:'disruptor',ench:'enchantress',ember:'ember spirit',earth:'earth spirit',es:'earthshaker',et:'elder titan',enig:'enigma',fv:'faceless void',void:'faceless void',gyro:'gyrocopter',grim:'grimstroke',hood:'hoodwink',huskar:'huskar',invo:'invoker',io:'io',jakiro:'jakiro',jugg:'juggernaut',kotl:'keeper of the light',kunk:'kunkka',lc:'legion commander',ld:'lone druid',lesh:'leshrac',lich:'lich',ls:'lifestealer',lina:'lina',lion:'lion',luna:'luna',lyc:'lycan',mag:'magnus',mars:'mars',medu:'medusa',dusa:'medusa',meepo:'meepo',mk:'monkey king',mirana:'mirana',potm:'mirana',morph:'morphling',muerta:'muerta',naga:'naga siren',np:"nature's prophet",furion:"nature's prophet",nec:'necrophos',necro:'necrophos',ns:'night stalker',nyx:'nyx assassin',od:'outworld devourer',ogre:'ogre magi',omni:'omniknight',oracle:'oracle',pa:'phantom assassin',pl:'phantom lancer',pango:'pangolier',phx:'phoenix',primal:'primal beast',pb:'primal beast',pudge:'pudge',pugna:'pugna',qop:'queen of pain',razor:'razor',riki:'riki',rubick:'rubick',sb:'spirit breaker',bara:'spirit breaker',sd:'shadow demon',sf:'shadow fiend',sk:'sand king',ss:'shadow shaman',rhasta:'shadow shaman',sil:'silencer',sky:'skywrath mage',slardar:'slardar',slark:'slark',snap:'snapfire',sniper:'sniper',spec:'spectre',storm:'storm spirit',sven:'sven',ta:'templar assassin',tb:'terrorblade',techies:'techies',tide:'tidehunter',timber:'timbersaw',tinker:'tinker',tiny:'tiny',treant:'treant protector',troll:'troll warlord',tusk:'tusk',ug:'underlord',under:'underlord',undying:'undying',ursa:'ursa',vs:'vengeful spirit',venge:'vengeful spirit',veno:'venomancer',viper:'viper',visage:'visage',voids:'void spirit',wd:'witch doctor',wk:'wraith king',wl:'warlock',ww:'winter wyvern',wr:'windranger',weaver:'weaver',zeus:'zeus',marci:'marci',ring:'ring master',kez:'kez',chen:'chen',doom:'doom'};
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'');
+// Puntaje de coincidencia: abreviatura exacta > iniciales > empieza igual > alguna palabra empieza igual > contiene
+function score(h,q){
+  q=norm(q).trim();if(!q)return 1;
+  const n=norm(h.localized_name),ini=n.split(' ').map(w=>w[0]).join('');
+  const al=ALIAS[q.replace(/ /g,'')];
+  if(al&&norm(al)===n)return 100;
+  if(n===q)return 95;
+  if(ini===q)return 80;
+  if(n.startsWith(q))return 70;
+  if(n.split(' ').some(w=>w.startsWith(q)))return 60;
+  if(n.replace(/ /g,'').includes(q.replace(/ /g,'')))return 40;
+  if(Object.entries(ALIAS).some(([k,v])=>k.startsWith(q)&&norm(v)===n))return 30;
+  return 0;
+}
+function best(q,skipUsed){
+  const used=new Set([...st.a,...st.e,...st.b]);
+  let b=null,bs=0;
+  for(const h of H){if(skipUsed&&used.has(h.id))continue;const s=score(h,q);if(s>bs){bs=s;b=h}}
+  return b;
+}
+const ATTR={all:'Todos',str:'Fuerza',agi:'Agilidad',int:'Inteligencia',uni:'Universal'};
+
+let H=[],by={},mu={},st=S.get('draft',{a:[],e:[],b:[]}),hist=[],tgt='e',role=null,onlyPool=false,attr='all',fresh=false;
+let br=S.get('br','5'),pool=new Set(S.get('pool',[])),acc=S.get('acc',null),side=S.get('side','0'),M=null,oldModel=false,mine={};
+let HG=[],hist2mine={},TH={},pop={};
+let PO={},pos=S.get('pos','mis'),posAuto=false,posMano=false,libres=[],live=null;
+let own=S.get('own',0),auto=S.get('auto',{}),ign=new Set(S.get('ign',[])),lastMatch=S.get('match','');
+// own: tu héroe · auto: id→equipo puesto por el lector · ign: los que quitaste a mano y el lector no debe reponer
+for(const k of ['heroStats','cItems','it2'])try{localStorage.removeItem(k)}catch(e){}
+$('br').value=br;$('acc').value=acc||'';$('side').value=side;
+
+const msg=t=>$('st').textContent=t;
+async function cached(key,url,ttl,slim){
+  const c=S.get(key);
+  if(!fresh&&c&&Date.now()-c.t<ttl)return c.d;
+  try{
+    const r=await fetch(url);
+    if(r.status===429)throw new Error('OpenDota limitó las peticiones (429). Espera un minuto.');
+    if(!r.ok)throw new Error('OpenDota respondió '+r.status);
+    let d=await r.json();if(slim)d=slim(d);
+    S.set(key,{t:Date.now(),d});return d;
+  }catch(e){if(c)return c.d;throw e} // mejor datos de ayer que ninguno
+}
+const slimHeroes=l=>l.map(h=>{const o={};for(const k of ['id','name','localized_name','primary_attr','roles','img'])o[k]=h[k];for(let i=1;i<9;i++){o[i+'_pick']=h[i+'_pick'];o[i+'_win']=h[i+'_win']}return o});
+const slimItems=d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,{dname:v.dname,img:v.img,qual:v.qual,cost:v.cost,comp:v.components||undefined}]));
+const img=h=>h&&h.img?CDN+h.img:'';
+const wr=h=>{const p=h[br+'_pick'],w=h[br+'_win'];return p?w/p:.5};
+const pct=x=>(x>=0?'+':'')+(x*100).toFixed(1);
+
+async function loadMU(id){
+  if(mu[id])return;
+  const d=await cached('mu'+id,`${API}/heroes/${id}/matchups`,864e5);
+  const m={};for(const r of d)m[r.hero_id]={g:r.games_played,w:r.wins};mu[id]=m;
+}
+async function ensure(){
+  if(M)return;
+  const ids=[...st.a,...st.e].filter(id=>!mu[id]);
+  if(!ids.length)return;
+  msg('Descargando matchups…');
+  try{for(const id of ids)await loadMU(id);msg(status())}
+  catch(e){msg('Error: '+e.message)}
+  render();
+}
+const status=()=>`${H.length} héroes · rango ${$('br').selectedOptions[0].textContent} · ${M?'modelo entrenado':oldModel?'modelo viejo descartado (mezclaba eventos y Turbo): se usan winrates mientras se reentrena':'sin modelo todavía: se usan winrates de OpenDota'}`;
+
+const sig=x=>1/(1+Math.exp(-x));
+const hw=id=>M&&M.hero[id]||0;
+function pw(x,y){if(!M||x===y)return 0;return x<y?(M.pair[x+'_'+y]||0):-(M.pair[y+'_'+x]||0)}
+function logit(a,e){let L=(+side)*(M?M.intercept:0);for(const x of a)L+=hw(x);for(const z of e)L-=hw(z);for(const x of a)for(const z of e)L+=pw(x,z);return L}
+// Tu rendimiento con un héroe: con pocas partidas casi no pesa (cuenta como si sumaras 100 parejas)
+// Si OpenDota ve tu perfil privado, sirve el historial propio
+const myGames=()=>Object.keys(mine).length?mine:hist2mine;
+function me(id){const r=myGames()[id];if(!r||!r.g)return 0;const p=(r.w+50)/(r.g+100);return Math.log(p/(1-p))}
+async function loadMe(){
+  mine={};$('me').textContent='';
+  if(!acc)return render();
+  try{
+    const [p,hs]=await Promise.all([cached('p'+acc,`${API}/players/${acc}`,216e5),cached('ph'+acc,`${API}/players/${acc}/heroes?date=365`,216e5)]);
+    for(const r of hs)if(r.games)mine[+r.hero_id]={g:r.games,w:r.win};
+    const n=p.profile&&p.profile.personaname;
+    if(!n&&!hs.length){$('me').textContent='No hay datos de esa cuenta. Activa “Expose Public Match Data” en Dota 2 y espera a jugar unas partidas.';return render()}
+    if(!Object.keys(mine).length)try{localStorage.removeItem('ph'+acc);localStorage.removeItem('p'+acc)}catch(e){} // perfil privado: se vuelve a mirar en la próxima visita
+    const tot=Object.values(mine).reduce((s,r)=>s+r.g,0);
+    $('me').textContent=`Jugando como ${n||acc}${p.rank_tier?' · medalla '+$('br').options[Math.min(8,Math.floor(p.rank_tier/10))-1].textContent:''} · ${tot} partidas en el último año con ${Object.keys(mine).length} héroes`;
+    if(p.rank_tier&&S.get('br',null)===null){br=String(Math.min(8,Math.floor(p.rank_tier/10)));$('br').value=br;msg(status())}
+  }catch(e){$('me').textContent='No se pudieron leer tus partidas: '+e.message}
+  render();
+}
+async function loadModel(){
+  try{const r=await fetch('model.json',{cache:'no-cache'});if(r.ok){const m=await r.json();oldModel=m.v!==2;M=oldModel?null:m}}catch(e){M=null}
+}
+
+// Ventaja de c contra e, por encima de lo esperado según sus winrates base. Suaviza muestras pequeñas.
+function adv(c,e){
+  let g,w;
+  if(mu[e]&&mu[e][c]){g=mu[e][c].g;w=g-mu[e][c].w}
+  else if(mu[c]&&mu[c][e]){g=mu[c][e].g;w=mu[c][e].w}
+  else return 0;
+  const exp=Math.min(.7,Math.max(.3,.5+wr(by[c])-wr(by[e])));
+  const k=40;
+  return (w+k*exp)/(g+k)-exp;
+}
+function missing(team){
+  const have=new Set(team.flatMap(id=>by[id].roles));
+  return KEY.filter(r=>!have.has(r));
+}
+// Posiciones: 'mis' son offlane, support y hard support; las demás, un toque
+const POS={mis:['Mis 3 posiciones',[3,4,5]],3:['Offlane',[3]],4:['Support',[4]],5:['Hard support',[5]],1:['Carry',[1]],2:['Mid',[2]],all:['Todas',null]};
+const plays=(id,w=(POS[pos]||POS.mis)[1])=>{return !w||!PO[id]||PO[id].some(p=>w.includes(p))};
+// Qué banear: héroes que salen seguido en tu rango y bajan más tu probabilidad con los héroes que juegas
+function banList(){
+  const g=myGames();
+  let mios=(pool.size?[...pool]:Object.entries(g).filter(([,r])=>r.g>=3).map(([id])=>+id)).filter(id=>by[id]);
+  const enPos=mios.filter(id=>plays(id));if(enPos.length>=3)mios=enPos;
+  if(mios.length<3)return {l:[],n:mios.length};
+  const used=new Set([...st.a,...st.e,...st.b]),tot=H.reduce((t,h)=>t+(h[br+'_pick']||0),0),riv={};
+  for(const m of HG||[])if(m.win!==null)for(const id of m.team==='radiant'?m.dire:m.radiant){const x=riv[id]=riv[id]||{g:0,w:0};x.g++;x.w+=m.win}
+  const lg=id=>{const p=Math.min(.7,Math.max(.3,wr(by[id])));return Math.log(p/(1-p))};
+  const l=H.filter(h=>!used.has(h.id)&&!mios.includes(h.id)&&!pool.has(h.id)).map(h=>{
+    const sale=tot?(h[br+'_pick']||0)/tot*10:0; // cuántas partidas de cada una lo tienen
+    const baja=mios.reduce((t,p)=>t+(M?sig(hw(h.id)-pw(p,h.id)):sig(lg(h.id))),0)/mios.length-.5;
+    return {h,sale,baja,v:sale*baja,r:riv[h.id]};
+  }).filter(x=>x.baja>0).sort((x,y)=>y.v-x.v).slice(0,6);
+  return {l,n:mios.length};
+}
+function renderBans(){
+  const box=$('bans');
+  if(st.a.length||st.e.length||!H.length){box.innerHTML='';return}
+  const {l,n}=banList();
+  box.innerHTML='<h2>Qué banear</h2>'+(l.length?`<div class="its">${l.map(x=>`<button class="it" data-id="${x.h.id}"><img src="${esc(img(x.h))}" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(x.h.localized_name)}</b><small>Te baja ${(x.baja*100).toFixed(1)} puntos · sale en ${Math.round(x.sale*100)}% de las partidas</small>${x.r&&x.r.g>=5?`<small>Le has ganado ${x.r.w} de ${x.r.g}</small>`:''}</span></button>`).join('')}</div><div class="note" style="margin:-10px 0 18px">Calculado contra ${pool.size?'tu pool':'los héroes que más juegas'} (${n}). Tócalo cuando quede baneado.</div>`:`<div class="note" style="margin:6px 0 18px">Marca al menos 3 héroes en tu pool para saber qué te conviene banear.</div>`);
+}
+function suggest(){
+  if(st.a.length>=5)return [];
+  const used=new Set([...st.a,...st.e,...st.b]),miss=st.a.length?missing(st.a):[],now=predict();
+  // Mientras no tengas héroe, las sugerencias son para ti y cuenta tu historial; después son para tu equipo.
+  const mio=st.a.includes(own)?()=>0:me;
+  // con tu héroe elegido, lo que falta es de tus compañeros: sus posiciones, si el lector las leyó
+  const mia=st.a.includes(own),falta=libres.length?libres:null;
+  return H.filter(h=>!used.has(h.id)&&(mia?plays(h.id,falta):plays(h.id))&&(!role||h.roles.includes(role))&&(!onlyPool||pool.has(h.id))).map(h=>{
+    const fill=h.roles.filter(r=>miss.includes(r)),a=[...st.a,h.id];
+    let s,base,vs;
+    if(M){
+      base=sig(hw(h.id))-.5;vs=st.e.map(e=>({e,a:sig(pw(h.id,e))-.5}));
+      s=sig(logit(a,st.e)+me(own)*st.a.includes(own)+mio(h.id))-now;
+    }else{
+      base=wr(h)-.5;vs=st.e.map(e=>({e,a:adv(h.id,e)}));
+      s=base+vs.reduce((t,x)=>t+x.a,0)/2+sig(mio(h.id))-.5;
+    }
+    return {h,s:s+fill.length*.004,base,vs,fill};
+  }).sort((x,y)=>y.s-x.s).slice(0,10);
+}
+function predict(){
+  const yo=st.a.includes(own)?me(own):0; // tu historial solo cuenta para tu héroe, no para el de tus compañeros
+  let L;
+  if(M)L=logit(st.a,st.e);
+  else{
+    L=0;const lo=id=>{const p=Math.min(.7,Math.max(.3,wr(by[id])));return Math.log(p/(1-p))};
+    for(const a of st.a)L+=lo(a);for(const e of st.e)L-=lo(e);
+    for(const a of st.a)for(const e of st.e)L+=2*adv(a,e);
+  }
+  return Math.min(.95,Math.max(.05,sig(L+yo)));
+}
+
+function slot(id,side,i){
+  const h=by[id];
+  if(!h)return `<button class="slot" data-side="${side}" aria-label="Espacio vacío"></button>`;
+  return `<button class="slot ${h.id===own&&side==='a'?'own':''}" data-side="${side}" data-id="${h.id}" title="Quitar ${esc(h.localized_name)}"><img src="${esc(img(h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(h.localized_name)}</span></button>`;
+}
+function render(){
+  S.set('draft',st);S.set('own',own);S.set('auto',auto);S.set('ign',[...ign]);
+  $('aS').innerHTML=[0,1,2,3,4].map(i=>slot(st.a[i],'a',i)).join('');
+  $('eS').innerHTML=[0,1,2,3,4].map(i=>slot(st.e[i],'e',i)).join('');
+  $('bS').innerHTML=st.b.map(id=>`<button data-side="b" data-id="${id}" title="Quitar ban">${esc(by[id].localized_name)}</button>`).join('');
+  document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tgt));
+  $('aS').classList.toggle('sel',tgt==='a');$('eS').classList.toggle('sel',tgt==='e');
+  const avg=t=>t.length?`winrate base medio ${(t.reduce((s,id)=>s+wr(by[id]),0)/t.length*100).toFixed(1)}%`:'';
+  $('aWr').textContent=avg(st.a);$('eWr').textContent=avg(st.e);
+  const m=st.a.length>=3?missing(st.a):[];
+  $('warn').textContent=m.length?'Le falta a tu equipo: '+m.map(r=>ROLES[r]).join(', '):'';
+
+  const p=predict();
+  $('pct').textContent=Math.round(p*100)+'%';
+  $('pct').style.color=p>=.5?'var(--al)':'var(--en)';
+  $('pbar').style.width=(p*100)+'%';
+  $('pnote').textContent=(st.a.length||st.e.length)
+    ?`Con ${st.a.length} de tu equipo y ${st.e.length} del enemigo. El draft inclina la partida unos puntos; no la decide.`
+    :'Agrega héroes a los dos equipos. Es una estimación a partir de winrates y matchups, no una certeza.';
+
+  $('how').textContent=(M
+    ?`Modelo entrenado con ${M.matches.toLocaleString('es')} partidas All Pick de tu rango${M.patch?' del parche '+M.patch:''} (${M.trained_at.slice(0,10)}). Acierta ${(M.test_accuracy*100).toFixed(1)}% en partidas que no había visto; sin mirar el draft se acierta ${(M.test_baseline*100).toFixed(1)}%.${M.useful?'':' Por ahora el draft casi no ayuda a predecir: úsalo solo como guía.'}`
+    :'Todavía no hay modelo: el puntaje usa los winrates de tu rango y los enfrentamientos de OpenDota.')
+    +' El número es cuántos puntos sube tu probabilidad de ganar. Toca una sugerencia para agregarla.';
+  $('roles').hidden=st.a.length>=5;
+  $('sugT').textContent=st.a.length>=5?'Qué comprar':st.a.includes(own)?'Qué le conviene a tu equipo':'Qué pickear';
+  $('how').hidden=st.a.length>=5;
+  renderVs();
+  $('posc').hidden=st.a.length>=5||st.a.includes(own);
+  $('posc').innerHTML=Object.entries(POS).sort((a,b)=>'mis345 1 2all'.indexOf(a[0])-'mis345 1 2all'.indexOf(b[0])).map(([k,v])=>`<button data-p="${k}" aria-pressed="${String(pos)===k}">${v[0]}</button>`).join('')+(posAuto?'<span class="note" style="align-self:center;margin:0">La leyó el lector. Si no es, toca otra.</span>':'');
+  renderBans();
+  $('roles').innerHTML=`<select id="rolsel" aria-label="Tipo de héroe"><option value="">Cualquier tipo</option>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${role===k?'selected':''}>${v}</option>`).join('')}</select>`+
+    `<button data-pool aria-pressed="${onlyPool}">★ Solo mi pool (${pool.size})</button>`+
+    (Object.keys(myGames()).length?`<button data-fill>Llenar pool con mis héroes</button>`:'');
+
+  const sg=H.length?suggest():[];
+  $('sug').innerHTML=sg.length?sg.map(x=>{
+    const top=x.vs.filter(v=>Math.abs(v.a)>.003).sort((a,b)=>b.a-a.a).slice(0,3)
+      .map(v=>`${pct(v.a)} vs ${esc(by[v.e].localized_name)}`).join(' · ');
+    const mg=myGames(),r=mg[x.h.id],po=PO[x.h.id]||[],w=st.a.includes(own)?libres:(POS[pos]||POS.mis)[1]||[],ps=['','carry','mid','offlane','support','hard support'][po.find(p=>w.includes(p))||po[0]||0],you=r?`tú ${Math.round(r.w/r.g*100)}% en ${r.g}`:(Object.keys(mine).length?'no lo juegas':'');
+    const why=[ps,`base ${pct(x.base)}`,top,you,x.fill.length?'aporta '+x.fill.map(r=>ROLES[r]).join(', '):''].filter(Boolean).join(' · ');
+    return `<li data-id="${x.h.id}"><img src="${esc(img(x.h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(x.h.localized_name)}</b><small>${why}</small></div><span class="sc ${x.s<0?'n':''}">${pct(x.s)}</span></li>`;
+  }).join(''):st.a.length>=5?'':`<li style="cursor:default"><span></span><small>${onlyPool&&!pool.size?'Tu pool está vacío: usa “★ Editar mi pool” y toca tus héroes.':'Ningún héroe cumple estos filtros. Prueba con otra posición o quita “Solo mi pool”.'}</small></li>`;
+
+  $('attr').innerHTML=Object.entries(ATTR).map(([k,v])=>`<button data-a="${k}" aria-pressed="${attr===k}">${v}</button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  const used=new Set([...st.a,...st.e,...st.b]);
+  $('grid').innerHTML=H.filter(h=>(attr==='all'||h.primary_attr===attr||(attr==='uni'&&h.primary_attr==='all'))&&(!q||score(h,q)>0))
+    .sort((x,y)=>q?score(y,q)-score(x,q):0)
+    .map(h=>`<button class="h ${used.has(h.id)?'used':''} ${pool.has(h.id)?'star':''}" data-id="${h.id}" title="${esc(h.localized_name)}">${img(h)?`<img src="${esc(img(h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="noimg">${esc(h.localized_name.slice(0,2))}</span>`}<span>${esc(h.localized_name)}</span></button>`).join('');
+}
+
+const drop=id=>{for(const k of ['a','e','b'])st[k]=st[k].filter(x=>x!==id);delete auto[id]};
+function clearDraft(){if(pos!=='mis')S.set('pos',pos='mis');posAuto=posMano=false;libres=[];st={a:[],e:[],b:[]};own=0;auto={};ign.clear();tgt='e'}
+function add(id,k=tgt){
+  if(k==='p'){pool.has(id)?pool.delete(id):pool.add(id);S.set('pool',[...pool]);return render()}
+  if([...st.a,...st.e,...st.b].includes(id))return;
+  if(k!=='b'&&st[k].length>=5)return msg(k==='a'?'Tu equipo ya tiene 5 héroes.':'Los enemigos ya tienen 5 héroes.');
+  hist.push({op:'add',id});ign.delete(id);st[k].push(id);
+  $('q').value='';render();ensure();
+}
+function remove(k,id){hist.push({op:'rm',id,k,own:own===id});drop(id);ign.add(id);if(own===id)own=0;render()}
+function undo(){
+  const h=hist.pop();if(!h)return;
+  if(h.op==='add'){drop(h.id);ign.add(h.id);if(own===h.id)own=0}
+  else if(h.op==='rm'){ign.delete(h.id);if(![...st.a,...st.e,...st.b].includes(h.id)&&(h.k==='b'||st[h.k].length<5)){st[h.k].push(h.id);if(h.own)own=h.id}}
+  else{st=h.st;own=h.own;auto=h.auto;ign.clear()}
+  render();ensure();
+}
+
+document.querySelector('.mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tgt=b.dataset.t;render()}});
+document.querySelector('.teams').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-side]');if(!b)return;
+  if(b.dataset.id)remove(b.dataset.side,+b.dataset.id);
+  else{tgt=b.dataset.side;render()}
+});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.h');if(!b)return;if(view==='items'){showItems(+b.dataset.id);window.scrollTo({top:0,behavior:'smooth'})}else add(+b.dataset.id)});
+$('sug').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li){const id=+li.dataset.id;if(!st.a.includes(own))own=id;add(id,'a')}});
+$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('fill' in b.dataset){Object.entries(myGames()).filter(([,r])=>r.g>=3).sort((x,y)=>y[1].g-x[1].g).slice(0,20).forEach(([id])=>pool.add(+id));S.set('pool',[...pool]);onlyPool=true}else if('pool' in b.dataset)onlyPool=!onlyPool;render()});
+$('roles').addEventListener('change',e=>{role=e.target.value||null;render()});
+$('posc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pos=b.dataset.p;posMano=true;posAuto=false;S.set('pos',pos);render()}});
+$('bans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(+b.dataset.id,'b')});
+$('attr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){attr=b.dataset.a;render()}});
+$('q').addEventListener('input',render);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('grid').querySelector(view==='items'?'.h':'.h:not(.used)');if(f)view==='items'?showItems(+f.dataset.id):add(+f.dataset.id,e.shiftKey?'a':(e.ctrlKey||e.metaKey)?'b':tgt)}});
+$('br').addEventListener('change',e=>{br=e.target.value;S.set('br',br);msg(status());render()});
+$('side').addEventListener('change',e=>{side=e.target.value;S.set('side',side);render()});
+$('acc').addEventListener('change',e=>{acc=e.target.value.replace(/\D/g,'');S.set('acc',acc);loadMe()});
+$('undo').addEventListener('click',undo);
+$('reset').addEventListener('click',()=>{hist.push({op:'reset',st,own,auto});clearDraft();render()});
+$('cfg').addEventListener('click',()=>{const h=$('ajustes').hidden=!$('ajustes').hidden;$('cfg').setAttribute('aria-expanded',!h)});
+$('refresh').addEventListener('click',async()=>{fresh=true;mu={};IT={};try{await init()}finally{fresh=false}});
+
+let view='draft',IT={},IID={},patch='',ih=null;
+const PH=[['start_game_items','Inicio'],['early_game_items','Early (0–10 min)'],['mid_game_items','Mid (10–25 min)'],['late_game_items','Late (25+ min)']];
+async function loadItemsMeta(){
+  if(Object.keys(IT).length)return;
+  const [items,ids,pat]=await Promise.all([cached('it3',`${API}/constants/items`,6048e5,slimItems),cached('cIds',`${API}/constants/item_ids`,6048e5),cached('cPatch',`${API}/constants/patch`,864e5)]);
+  IT=items;IID=ids;const l=pat[pat.length-1];patch=l?l.name:'';
+}
+async function loadPop(id){return pop[id]=await cached('ip'+id,`${API}/heroes/${id}/itemPopularity`,864e5)}
+async function loadThreats(){
+  try{const r=await fetch('posiciones.json',{cache:'no-cache'});if(r.ok)PO=await r.json()}catch(e){}
+  try{const r=await fetch('amenazas.json',{cache:'no-cache'});if(r.ok)TH=await r.json()}catch(e){}}
+
+// --- Qué comprar contra estos enemigos ---
+// Amenazas: amenazas.json, revisadas con los datos del parche. Reglas: qué amenaza responde cada item y cuánto.
+const NEED={ctrl:['su control',1],magia:['su daño mágico',.7],fis:['su daño físico',.7],cura:['su curación',1.1],eva:['su evasión',1.6],inv:['sus invisibles',1.7],ilu:['sus ilusiones e invocaciones',1.1],unit:['sus hechizos dirigidos',1],dis:['sus silencios y raíces',.8],pas:['sus pasivas',.9],esc:['sus escapes',.8]};
+const RULES={
+  black_king_bar:[{ctrl:1,dis:.6,magia:.5},'Los hechizos no te afectan mientras dura'],
+  pipe:[{magia:1},'Escudo mágico para todo el equipo'],
+  eternal_shroud:[{magia:.8},'Resistes más cuanto más daño mágico recibes'],
+  mage_slayer:[{magia:.75},'Al que golpeas le baja el daño de hechizos'],
+  glimmer_cape:[{magia:.7},'Salva a un aliado: invisibilidad y barrera mágica'],
+  sphere:[{unit:1.2},'Bloquea un hechizo dirigido cada cierto tiempo'],
+  lotus_orb:[{unit:1,dis:.6},'Devuelve hechizos dirigidos y disipa'],
+  manta:[{dis:1.2},'Disipa silencios y raíces de ti mismo'],
+  cyclone:[{dis:1.1},'Te disipa y te vuelve invulnerable un momento'],
+  spirit_vessel:[{cura:1.1},'Recorta la curación del objetivo'],
+  skadi:[{cura:.9},'Tus golpes recortan su curación y lo frenan'],
+  monkey_king_bar:[{eva:1.3},'Tus golpes atraviesan la evasión'],
+  silver_edge:[{pas:1.2},'Apaga las pasivas del que golpeas'],
+  dust:[{inv:1.2},'Revela a los invisibles cerca de ti'],
+  ward_sentry:[{inv:1.1},'Visión de invisibles en una zona'],
+  gem:[{inv:.9},'Visión de invisibles permanente; se cae si mueres'],
+  heavens_halberd:[{fis:1},'Desarma a su golpeador'],
+  ghost:[{fis:.9},'Inmune a golpes unos segundos'],
+  shivas_guard:[{fis:.9},'Armadura y les baja la velocidad de ataque'],
+  crimson_guard:[{fis:.7,ilu:.9},'Bloquea parte de cada golpe a todo el equipo'],
+  blade_mail:[{fis:.65,magia:.3},'Les devuelve el daño que te hacen'],
+  mjollnir:[{ilu:1.1},'Rayos que saltan entre varias unidades'],
+  radiance:[{ilu:1},'Quema a todo lo que esté cerca'],
+  orchid:[{esc:1},'Los silencia antes de que escapen'],
+  sheepstick:[{esc:1.1},'Los convierte en animal: no escapan'],
+  rod_of_atos:[{esc:.9},'Los deja enraizados para que no escapen']};
+const CHEAP=['dust','ward_sentry','gem'];
+// Qué tan usual es el item en tu héroe (0 a 1), según OpenDota
+function usual(hero,key){
+  const d=pop[hero];if(!d)return null;
+  let m=0;
+  for(const k of ['early_game_items','mid_game_items','late_game_items']){
+    const e=Object.entries(d[k]||{}).filter(([i])=>IID[i]&&IT[IID[i]]&&IT[IID[i]].qual!=='consumable'&&!IID[i].startsWith('recipe_'));
+    const max=Math.max(1,...e.map(x=>x[1])),f=e.find(([i])=>IID[i]===key);
+    if(f)m=Math.max(m,f[1]/max);
+  }
+  return m;
+}
+function counters(hero){
+  const out=[];
+  for(const [key,[cov,why]] of Object.entries(RULES)){
+    const it=IT[key];if(!it)continue; // si un parche lo quita, deja de salir
+    let sum=0;const by2={};
+    for(const e of st.e)for(const [tag,w,ab] of TH[e]||[])if(cov[tag]){
+      const v=w*cov[tag]*NEED[tag][1];sum+=v;const b=by2[tag]=by2[tag]||{v:0,l:[]};b.v+=v;b.l.push([w,`${ab} (${by[e].localized_name})`]);
+    }
+    if(sum<1.8)continue; // amenaza menor: no amerita cambiar la compra
+    const u=CHEAP.includes(key)?null:usual(hero,key),fit=u===null?1:u>=.25?1.35:u>=.08?1.1:u>=.02?.75:.35;
+    const [tag,b]=Object.entries(by2).sort((x,y)=>y[1].v-x[1].v)[0];
+    out.push({key,it,why,tag,u,s:sum*fit,src:b.l.sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1])});
+  }
+  const n={};
+  return out.sort((a,b)=>b.s-a.s).filter(x=>(n[x.tag]=(n[x.tag]||0)+1)<=2);
+}
+// Oro que falta para un item, descontando las piezas que ya tienes (cada una se usa una sola vez)
+function owned(key,bag){
+  const i=bag.indexOf(key);if(i>=0){bag.splice(i,1);return IT[key]?IT[key].cost||0:0}
+  const rc='recipe_'+key,r=bag.indexOf(rc);let base=0;
+  if(r>=0&&IT[rc]){bag.splice(r,1);base=IT[rc].cost||0}
+  return base+((IT[key]||{}).comp||[]).reduce((t,c)=>t+(IT[c]?owned(c,bag):0),0);
+}
+function progress(key){
+  if(!live||!live.items)return null;
+  if(!CHEAP.includes(key)&&live.items.includes(key))return {have:true};
+  const cost=IT[key].cost||0,pieces=owned(key,[...live.items]);
+  return {have:false,pieces,left:Math.max(0,cost-pieces-(live.gold||0))};
+}
+const progText=(x,g=progress(x.key))=>!g?`${esc(x.it.cost)} oro`:g.have?'<b class="w">Ya lo tienes</b>':(g.left?`Te faltan <b>${g.left}</b> de oro`:'<b class="w">Te alcanza ya</b>')+(g.pieces?` · tienes piezas por ${g.pieces}`:'');
+function vsHtml(list){
+  if(live&&live.items)list=[...list].sort((a,b)=>!!progress(a.key).have-!!progress(b.key).have); // lo comprado, al final
+  return `<div class="its">${list.map(x=>`<div class="it ${(progress(x.key)||{}).have?'have':''}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b><small>${progText(x)}${x.u===null?'':x.u>=.25?' · muy usado en tu héroe':x.u>=.02?'':' · poco usual en tu héroe'}</small><small><em>${esc(x.why)}.</em> Contra ${NEED[x.tag][0]}: ${esc(x.src.join(', '))}</small></div></div>`).join('')}</div>`;
+}
+let vsBusy=0;
+function renderVs(){
+  const full=st.a.length>=5,hero=view==='items'?ih:own;
+  $('iVs').innerHTML='';$('sugVs').innerHTML='';
+  const box=view==='items'?$('iVs'):full?$('sugVs'):null;
+  if(!box||!H.length)return;
+  if(!st.e.length){if(full)box.innerHTML='<div class="note">Cuando haya enemigos, aquí verás qué comprar contra ellos.</div>';return}
+  if(!Object.keys(IT).length||(hero&&!pop[hero])){ // faltan datos: se piden una vez y se vuelve a pintar
+    if(vsBusy===(hero||-1))return;
+    vsBusy=hero||-1;
+    Promise.all([loadItemsMeta(),hero?loadPop(hero).catch(()=>{pop[hero]={}}):0]).then(()=>{vsBusy=0;renderVs()})
+      .catch(e=>{box.innerHTML='<div class="note">No se pudieron cargar los items: '+esc(e.message)+'</div>'});
+    return;
+  }
+  const l=counters(hero).slice(0,view==='items'?8:6),who=hero&&by[hero]?' con '+esc(by[hero].localized_name):'';
+  const body=l.length?vsHtml(l):'<div class="note">Ninguna amenaza pide un item especial: sigue tu compra normal.</div>';
+  box.innerHTML=view==='items'
+    ?`<section class="ph vs"><h3>Contra estos enemigos${who}</h3>${body}<div class="note">Son opciones, no una lista para comprar entera: elige según quién te esté matando.</div></section>`
+    :`<h3>Contra estos enemigos${who}</h3>${body}`;
+}
+
+// --- Historial: lo guarda el LXC; aquí se muestra y se completa ---
+const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+let savedDraft='';
+function saveDraft(s){ // cada cambio del draft de la partida en curso, con el porcentaje que mostró la página
+  if(!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
+  const [r,d]=s.team==='radiant'?[st.a,st.e]:[st.e,st.a];
+  const b={match_id:s.match_id,team:s.team,own:own||0,radiant:r,dire:d,p:st.a.length===5&&st.e.length===5?predict():null},k=JSON.stringify(b);
+  if(k===savedDraft)return;
+  savedDraft=k;post('gsi/draft',b).then(r=>{if(!r.ok)savedDraft=''}).catch(()=>{savedDraft=''});
+}
+// Tus partidas del último año en OpenDota: una llamada, como mucho cada hora
+async function importOD(force){
+  const k='imp'+acc;
+  if(!acc||(!force&&Date.now()-S.get(k,0)<36e5))return false;
+  try{
+    const r=await fetch(`${API}/players/${acc}/matches?date=365&project=heroes`);if(!r.ok)return false;
+    const matches=(await r.json()).map(m=>({...m,heroes:Object.fromEntries(Object.entries(m.heroes||{}).map(([i,p])=>[i,{hero_id:p&&p.hero_id}]))}));
+    if(!matches.length)return false;
+    if(!(await post('gsi/import',{matches})).ok)return false;
+    S.set(k,Date.now());return true;
+  }catch(e){return false}
+}
+async function loadHist(){
+  try{const r=await fetch('gsi/history',{cache:'no-store'});if(!r.ok)throw 0;HG=await r.json()}catch(e){HG=null}
+  hist2mine={};
+  for(const g of HG||[])if(g.own&&g.win!==null){const m=hist2mine[g.own]=hist2mine[g.own]||{g:0,w:0};m.g++;m.w+=g.win}
+  if((HG||[]).some(g=>(g.items||[]).length))await loadItemsMeta().catch(()=>{});
+  if(view==='historial'&&H.length)renderHist();
+  // Si saliste antes de que Dota anunciara el ganador, se le pregunta a OpenDota
+  const pend=(HG||[]).filter(g=>g.win===null&&Date.now()/1000-g.t>5400&&!S.get('sin'+g.id)).slice(0,3);
+  let ch=false;
+  for(const g of pend){
+    try{
+      const r=await fetch(`${API}/matches/${g.id}`);
+      if(r.status===404){if(Date.now()/1000-g.t>172800)S.set('sin'+g.id,1);continue}
+      if(!r.ok)break;
+      const m=await r.json();
+      if(typeof m.radiant_win==='boolean'){await post('gsi/result',{match_id:g.id,win:m.radiant_win===(g.team==='radiant')});ch=true}
+    }catch(e){break}
+  }
+  if(ch)return loadHist();
+}
+const share=(w,g)=>Math.round(w/g*100)+'%';
+function renderHist(){
+  const box=$('vHist');
+  if(!HG){box.innerHTML='<section class="ph">No se pudo leer el historial del servidor.</section>';return}
+  if(!HG.length){box.innerHTML='<section class="ph"><h3>Todavía no hay partidas</h3><div class="note">Se guardan solas desde la próxima que juegues con Dota conectado, y si tu perfil de OpenDota es público también se traen las del último año: los 10 héroes, el porcentaje que te dio la página y si ganaste.</div></section>';return}
+  const done=HG.filter(g=>g.win!==null),w=done.reduce((t,g)=>t+g.win,0);
+  const pr=done.filter(g=>g.p!==null),hit=pr.filter(g=>(g.p>=.5)===!!g.win).length;
+  // Partidas de antes: qué habría dicho el modelo de hoy, sin usar tu historial (sería hacer trampa)
+  const old=M?done.filter(g=>g.p===null&&g.mode===22&&g.radiant.length===5&&g.dire.length===5).map(g=>({...g,q:sig(M.intercept+g.radiant.reduce((t,x)=>t+hw(x),0)-g.dire.reduce((t,x)=>t+hw(x),0)+g.radiant.reduce((t,x)=>t+g.dire.reduce((u,z)=>u+pw(x,z),0),0))})).map(g=>({win:g.win,q:g.team==='radiant'?g.q:1-g.q})):[];
+  const oh=old.filter(g=>(g.q>=.5)===!!g.win).length,of=old.filter(g=>g.q>=.5),oc=old.filter(g=>g.q<.5);
+  const fav=pr.filter(g=>g.p>=.5),con=pr.filter(g=>g.p<.5),sum=l=>l.reduce((t,g)=>t+g.win,0);
+  const agg=pick=>{const m={};for(const g of done)for(const id of pick(g)){const x=m[id]=m[id]||{id,g:0,w:0};x.g++;x.w+=g.win}return Object.values(m)};
+  const mis=agg(g=>g.own?[g.own]:[]).sort((a,b)=>b.g-a.g||b.w-a.w).slice(0,8);
+  const riv=agg(g=>g.team==='radiant'?g.dire:g.radiant).filter(x=>x.g>=(done.length>=100?8:3)&&x.w/x.g<.5).sort((a,b)=>a.w/a.g-b.w/b.g||b.g-a.g).slice(0,8);
+  const pic=(id,c='')=>by[id]?`<img class="${c}" src="${esc(img(by[id]))}" alt="${esc(by[id].localized_name)}" title="${esc(by[id].localized_name)}" loading="lazy">`:'';
+  const row=x=>`<div class="hl">${pic(x.id)}<span>${esc((by[x.id]||{}).localized_name||x.id)}</span><b>${x.w} de ${x.g}</b></div>`;
+  box.innerHTML=`<div class="nums">
+    <div><b>${done.length?share(w,done.length):'–'}</b><small>de victorias: ${w} de ${done.length}</small></div>
+    ${pr.length?`<div><b>${share(hit,pr.length)}</b><small>acertó el predictor: ${hit} de ${pr.length}</small></div>
+    <div><b>${fav.length?`${sum(fav)} de ${fav.length}`:'–'}</b><small>ganadas cuando te daba ventaja</small></div>
+    <div><b>${con.length?`${sum(con)} de ${con.length}`:'–'}</b><small>ganadas cuando te daba desventaja</small></div>`:''}</div>
+    ${!pr.length?'<div class="note">Desde tu próxima partida con la página abierta, aquí verás cuántas veces acierta el predictor.</div>':pr.length<30?`<div class="note">Con ${pr.length} ${pr.length===1?'partida':'partidas'} esto todavía es casi suerte. Desde unas 30 empieza a decir algo, y con 100 bastante más.</div>`:''}
+    ${old.length?`<section class="ph"><h3>El modelo de hoy en tus ${old.length} partidas All Pick anteriores</h3><div>Habría acertado <b>${oh} de ${old.length}</b> (${share(oh,old.length)}). Ganaste ${of.length?`${share(sum(of),of.length)} de las ${of.length} donde te veía con ventaja`:'0 con ventaja'} y ${oc.length?`${share(sum(oc),oc.length)} de las ${oc.length} donde te veía en desventaja`:'0 en desventaja'}.</div><div class="note">Si los dos últimos porcentajes son parecidos, el draft no está decidiendo tus partidas.</div></section>`:''}
+    <div class="two"><section class="ph"><h3>Tus héroes</h3>${mis.map(row).join('')||'<div class="note">Aún sin datos.</div>'}</section>
+    <section class="ph"><h3>Rivales que más te ganan</h3>${riv.map(row).join('')||'<div class="note">Aparecen cuando te hayas cruzado varias veces con un héroe.</div>'}${riv.length?'<div class="note">Victorias tuyas contra cada uno.</div>':''}</section></div>
+    <section class="ph"><h3>Partidas${HG.length>50?' (las 50 más recientes)':''}</h3>${HG.slice(0,50).map(g=>{
+      const [a,e]=g.team==='radiant'?[g.radiant,g.dire]:[g.dire,g.radiant];
+      return `<div class="g" data-m="${esc(g.id)}"><div class="l"><b class="${g.win===null?'':g.win?'w':'x'}">${g.win===null?'Sin resultado':g.win?'Ganada':'Perdida'}</b><span>${new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>${g.p!==null?`<span>Te daba ${Math.round(g.p*100)}%</span>`:''}${g.kills!==null?`<span>${g.kills}/${g.deaths}/${g.assists}</span>`:''}${g.dur>0?`<span>${Math.round(g.dur/60)} min</span>`:''}${g.mode===23?'<span>Turbo</span>':''}</div>
+      <div class="r"><span style="--c:var(--al)">${a.map(id=>pic(id,id===g.own?'yo':'')).join('')||'sin draft'}</span><span style="--c:var(--en)">${e.map(id=>pic(id)).join('')||'sin draft'}</span></div>
+      ${(g.items||[]).some(k=>IT[k]&&IT[k].cost>=1000)?`<div class="r"><span style="--c:transparent">${g.items.filter(k=>IT[k]&&IT[k].cost>=1000).map(k=>`<img src="${esc(IT[k].img?CDN+IT[k].img:'')}" alt="${esc(IT[k].dname||k)}" title="${esc(IT[k].dname||k)}" loading="lazy">`).join('')}</span></div>`:''}
+      <div class="l">${g.win===null?'<button data-w="1">La gané</button><button data-w="0">La perdí</button>':''}<button data-del>Borrar</button></div></div>`}).join('')}<div class="note"><a href="gsi/history" download="historial-dota.json" style="color:var(--acc)">Descargar una copia del historial</a></div></section>`;
+}
+$('vHist').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const id=b.closest('.g').dataset.m;
+  if('del' in b.dataset&&!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Borrar? Toca otra vez';return}
+  try{await ('del' in b.dataset?post('gsi/forget',{match_id:id}):post('gsi/result',{match_id:id,win:b.dataset.w==='1'}))}catch(x){}
+  loadHist();
+});
+async function showItems(id){
+  ih=id;const h=by[id];if(!h)return;
+  renderVs();
+  $('iHead').innerHTML=`<img src="${esc(img(h))}" alt="" onerror="this.style.visibility='hidden'"><div><h2>${esc(h.localized_name)}</h2><div class="note" id="iSub">Cargando items…</div></div>`;
+  $('iBody').innerHTML='';
+  try{
+    await loadItemsMeta();
+    const d=await loadPop(id);
+    $('iBody').innerHTML=PH.map(([k,t],pi)=>{
+      const list=Object.entries(d[k]||{}).map(([iid,n])=>{const key=IID[iid],it=key&&IT[key];return it?{key,it,n}:null})
+        .filter(x=>x&&!x.key.startsWith('recipe_')&&(pi===0||x.it.qual!=='consumable'))
+        .sort((a,b)=>b.n-a.n).slice(0,pi===0?10:8);
+      if(!list.length)return '';
+      const max=list[0].n;
+      return `<section class="ph"><h3>${t}</h3><div class="its">${list.map(x=>`<div class="it" title="${esc(x.it.dname||x.key)}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b><small>${x.it.cost?esc(x.it.cost)+' oro · ':''}${esc(x.n)} partidas</small><div class="bar"><i style="width:${Math.round(x.n/max*100)}%"></i></div></div></div>`).join('')}</div></section>`;
+    }).join('')||'<div class="note">OpenDota no tiene datos de items para este héroe todavía.</div>';
+    const r=myGames()[id];
+    $('iSub').textContent=`Parche ${patch||'actual'}`+(r?` · tú: ${Math.round(r.w/r.g*100)}% en ${r.g} partidas`:'');
+  }catch(e){$('iSub').textContent='No se pudieron cargar los items: '+e.message}
+}
+function setView(v){
+  view=v;document.body.classList.toggle('iv',v==='items');
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  $('vDraft').style.display=v==='draft'?'':'none';$('vItems').style.display=v==='items'?'block':'none';$('vHist').style.display=v==='historial'?'block':'none';
+  document.querySelector('.pool').style.display=v==='historial'?'none':'';
+  if(v==='historial')loadHist();
+  const q=[...st.a,...st.e];
+  $('iQuick').innerHTML=q.length?q.map(id=>`<button data-id="${id}" style="border-color:${st.a.includes(id)?'var(--al)':'var(--en)'}">${esc(by[id].localized_name)}</button>`).join(''):'';
+  if(v==='items'){const m=st.a.includes(own)?own:0;if(m&&!st.a.includes(ih))showItems(m);else renderVs()}
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+$('iQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showItems(+b.dataset.id)});
+
+function qPreview(){
+  const v=$('qq').value;if(!v.trim()){$('qp').textContent='';return}
+  const h=best(v,true);$('qp').textContent=h?'→ '+h.localized_name:'sin coincidencia';
+}
+$('qq').addEventListener('input',qPreview);
+$('qq').addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('qq').value='';qPreview();return}
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  const h=best($('qq').value,true);if(!h)return;
+  if(view==='items'){showItems(h.id)}
+  else add(h.id,e.shiftKey?'a':(e.ctrlKey||e.metaKey)?'b':tgt==='p'?'e':tgt);
+  $('qq').value='';qPreview();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)){e.preventDefault();$('qq').focus()}
+});
+
+// --- Dota (GSI) envía tu héroe, tu lado y la fase; el lector de pantalla, las 10 casillas y los bans ---
+const LECTOR=2,LECTOR_NUEVO=3,SEL='DOTA_GAMERULES_STATE_HERO_SELECTION',DRAFT=[SEL,'DOTA_GAMERULES_STATE_STRATEGY_TIME'];
+let gsiLast=S.get('gs',''),gsiTimer=0;
+const GS={[SEL]:'selección de héroes',DOTA_GAMERULES_STATE_STRATEGY_TIME:'estrategia',DOTA_GAMERULES_STATE_PRE_GAME:'pre-partida',DOTA_GAMERULES_STATE_GAME_IN_PROGRESS:'en partida',DOTA_GAMERULES_STATE_POST_GAME:'post-partida',DOTA_GAMERULES_STATE_WAIT_FOR_PLAYERS_TO_LOAD:'cargando'};
+const pill=(t,on)=>{$('gsi').textContent=t;$('gsi').className='pill'+(on?' on':'')};
+function syncReader(pk,team){
+  const other=team==='radiant'?'dire':'radiant',want={};
+  for(const id of pk.bans||[])want[id]='b';
+  for(const id of pk[team]||[])if(id>0)want[id]='a';
+  for(const id of pk[other]||[])if(id>0)want[id]='e';
+  let ch=false;
+  for(const id of Object.keys(auto).map(Number))if(want[id]!==auto[id]){drop(id);ch=true} // el lector se corrigió
+  for(const [i,k] of Object.entries(want)){
+    const id=+i;if(!by[id]||ign.has(id))continue;
+    if(k!=='b'&&st.b.includes(id)){drop(id);ch=true}
+    if([...st.a,...st.e,...st.b].includes(id)||(k!=='b'&&st[k].length>=5))continue;
+    st[k].push(id);auto[id]=k;ch=true;
+  }
+  return ch;
+}
+function applyState(s){
+  const gs=s.game_state||'',team=s.team,drafting=DRAFT.includes(gs);
+  let ch=false,extra='';
+  // partida nueva → draft limpio, aunque la página estuviera cerrada cuando empezó
+  if(drafting&&(s.match_id?s.match_id!==lastMatch:gs===SEL&&gsiLast!==SEL)){
+    if(st.a.length+st.e.length+st.b.length)hist.push({op:'reset',st,own,auto});
+    clearDraft();ch=true;if(view!=='draft')setView('draft');
+    if(matchMedia('(pointer:fine)').matches)$('qq').focus();
+  }
+  if(drafting&&s.match_id)S.set('match',lastMatch=s.match_id);
+  if(gs!==gsiLast){S.set('gs',gsiLast=gs);if(gs==='DOTA_GAMERULES_STATE_POST_GAME')setTimeout(loadHist,3000)}
+  const sd=team==='radiant'?'1':team==='dire'?'-1':'';
+  if(sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
+  const h=H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
+  if(h&&drafting&&own!==h.id&&!ign.has(h.id)){
+    if(!st.a.includes(h.id)){drop(h.id);if(st.a.length<5)st.a.push(h.id)}
+    if(st.a.includes(h.id)){own=h.id;ch=true}
+  }
+  const pk=s.picks;
+  if(pk&&drafting){
+    if((pk.version||1)<LECTOR)extra=' · lector viejo: descarga lector.py otra vez';
+    else if(pk.age>15)extra=' · lector detenido';
+    else if(!team)extra=' · esperando a saber tu lado';
+    else{
+      ch=syncReader(pk,team)||ch;
+      const ro=pk.roles||[],mi=ro[s.slot];
+      if(mi&&!posMano&&String(pos)!==String(mi)){pos=String(mi);posAuto=true;S.set('pos',pos);ch=true}
+      const lb=ro.length===5?ro.filter((r,i)=>r&&i!==s.slot&&!(pk[team]||[])[i]):[];
+      if(String(lb)!==String(libres)){libres=lb;ch=true}
+      const v=[...(pk.radiant||[]),...(pk.dire||[])],faltan=v.filter(x=>x!==0).length-st.a.length-st.e.length;
+      extra=` · lector activo${faltan>0?`: ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}, escríbelo a mano`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
+    }
+  }else if(drafting)extra=' · lector apagado';
+  // en partida: tu oro y tus items
+  const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
+  if(JSON.stringify(lv)!==JSON.stringify(live)){live=lv;if(!ch)renderVs()}
+  if(lv&&!lv.items)extra+=' · para ver tus compras, renueva el .cfg de Dota';
+  if(lv&&lv.items&&lv.gold!==null)extra+=` · ${lv.gold} de oro`;
+  pill('Dota: conectado'+(GS[gs]?' · '+GS[gs]:'')+(team?' · '+(team==='radiant'?'Radiant':'Dire'):'')+extra,true);
+  if(ch){render();ensure()}
+  if(drafting||gs==='DOTA_GAMERULES_STATE_PRE_GAME'||gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS')saveDraft(s);
+  return drafting;
+}
+async function pollGsi(){
+  clearTimeout(gsiTimer);
+  if(document.hidden)return; // al volver a la página se consulta de inmediato
+  let wait=2500;
+  try{
+    const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
+    const s=await r.json();
+    if(!s.connected){pill('Dota: sin conectar');if(live){live=null;renderVs()}}
+    else if(H.length&&applyState(s))wait=800;
+  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError)pill('Sin conexión con el receptor');else console.error(e)}
+  gsiTimer=setTimeout(pollGsi,wait);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollGsi()});
+
+async function init(){
+  msg('Cargando héroes…');
+  try{
+    H=(await cached('hs2',`${API}/heroStats`,864e5,slimHeroes)).sort((a,b)=>a.localized_name.localeCompare(b.localized_name));
+    by={};for(const h of H)by[h.id]=h;
+    for(const k of ['a','e','b'])st[k]=(st[k]||[]).filter(id=>by[id]);
+    if(acc===null){try{acc=(await(await fetch('config.json',{cache:'no-cache'})).json()).account||''}catch(e){acc=''}$('acc').value=acc}
+    await Promise.all([loadModel(),loadThreats()]);loadHist().then(()=>{if(H.length)render()});importOD(fresh).then(ok=>{if(ok)loadHist().then(render)});
+    if(['#items','#historial'].includes(location.hash))setView(location.hash.slice(1));
+    msg(status());render();await loadMe();await ensure();
+  }catch(e){msg('No se pudo cargar OpenDota: '+e.message+' — revisa la conexión a internet del servidor y del navegador.');render()}
+}
+init().then(()=>{pollGsi();if(matchMedia('(pointer:fine)').matches)try{$('qq').focus()}catch(e){}});
+}
+</script>
+</body>
+</html>
+__DOTA_ARCHIVO_0__
+cat > "$TMP/web/amenazas.json" <<'__DOTA_ARCHIVO_1__'
+{"102":[["cura",1,"Borrowed Time"]],"73":[["ctrl",2,"Unstable Concoction"],["fis",3,"Chemical Rage"],["cura",3,"Chemical Rage"]],"68":[["ctrl",1,"Cold Feet"],["magia",3,"Ice Blast"]],"1":[["fis",2,"Mana Break"],["esc",3,"Blink"]],"113":[["fis",2,"Tempest Double"],["magia",1,"Spark Wraith"]],"2":[["pas",1,"Counter Helix"],["unit",1,"Battle Hunger"]],"3":[["ctrl",2,"Nightmare"],["unit",3,"Fiend's Grip"]],"65":[["unit",3,"Flaming Lasso"],["magia",2,"Firefly"]],"38":[["unit",3,"Primal Roar"],["ilu",2,"Summon Raptors"]],"150":[["magia",2,"The Howling Mass"]],"4":[["unit",2,"Rupture"],["dis",2,"Blood Rite"],["cura",2,"Thirst"],["fis",2,"Thirst"]],"62":[["inv",3,"Shadow Walk"],["fis",1,"Jinada"],["unit",1,"Track"]],"78":[["eva",2,"Drunken Brawler"],["magia",1,"Thunder Clap"]],"99":[["fis",2,"Quill Spray"],["pas",3,"Bristleback"]],"61":[["ilu",3,"Spawn Spiderlings"],["fis",2,"Insatiable Hunger"]],"96":[["ctrl",2,"Hoof Stomp"],["magia",2,"Double Edge"]],"81":[["ctrl",2,"Chaos Bolt"],["ilu",3,"Phantasm"],["fis",2,"Chaos Strike"],["cura",1,"Chaos Strike"]],"66":[["ilu",2,"Holy Persuasion"],["cura",3,"Hand of God"]],"56":[["inv",3,"Skeleton Walk"],["fis",3,"Searing Arrows"]],"51":[["ctrl",2,"Battery Assault"],["magia",1,"Rocket Flare"]],"5":[["dis",2,"Frostbite"],["magia",2,"Freezing Field"]],"55":[["magia",2,"Ion Shell"],["esc",1,"Surge"]],"119":[["ctrl",2,"Cursed Crown"],["dis",2,"Bramble Maze"],["magia",2,"Bedlam"]],"135":[["cura",2,"Solar Guardian"],["fis",1,"Starbreaker"]],"50":[["unit",1,"Poison Touch"],["cura",3,"Shadow Wave"]],"43":[["dis",2,"Silence"],["fis",2,"Exorcism"],["cura",1,"Spirit Siphon"]],"87":[["ctrl",2,"Static Storm"],["magia",1,"Thunder Strike"]],"69":[["unit",3,"Doom"],["ctrl",1,"Infernal Blade"]],"49":[["ctrl",2,"Dragon Tail"],["fis",2,"Elder Dragon Form"],["cura",1,"Dragon Blood"],["pas",1,"Dragon Blood"]],"6":[["fis",3,"Marksmanship"],["dis",2,"Gust"],["pas",2,"Marksmanship"]],"107":[["ctrl",2,"Rolling Boulder"],["dis",2,"Geomagnetic Grip"],["magia",1,"Magnetize"]],"7":[["ctrl",3,"Fissure"],["magia",3,"Echo Slam"]],"103":[["ctrl",2,"Echo Stomp"]],"106":[["magia",2,"Flame Guard"],["esc",3,"Fire Remnant"],["dis",1,"Searing Chains"]],"58":[["cura",2,"Nature's Attendants"],["pas",2,"Untouchable"],["ilu",1,"Enchant"]],"33":[["ctrl",2,"Malefice"],["ilu",1,"Demonic Summoning"]],"41":[["fis",3,"Time Lock"],["esc",2,"Time Walk"],["pas",1,"Time Lock"]],"121":[["ctrl",2,"Ink Swell"],["magia",1,"Stroke of Fate"]],"72":[["magia",2,"Rocket Barrage"],["fis",2,"Flak Cannon"],["ctrl",1,"Homing Missile"]],"123":[["ctrl",2,"Bushwhack"],["magia",2,"Sharpshooter"]],"59":[["magia",2,"Burning Spear"],["cura",2,"Berserker's Blood"],["pas",2,"Berserker's Blood"],["dis",1,"Inner Fire"]],"74":[["ctrl",2,"Tornado"],["magia",3,"Chaos Meteor"],["inv",1,"Ghost Walk"]],"91":[["cura",2,"Tether"]],"64":[["ctrl",2,"Ice Path"],["magia",2,"Macropyre"]],"8":[["fis",3,"Omnislash"],["cura",2,"Healing Ward"]],"90":[["magia",2,"Illuminate"]],"145":[["fis",3,"Echo Slash"],["inv",1,"Raven's Veil"],["esc",2,"Grappling Claw"],["cura",1,"Raptor Dance"]],"23":[["ctrl",2,"Torrent"],["fis",2,"Tidebringer"],["magia",1,"Ghostship"]],"155":[["ctrl",1,"Frogstomp"],["cura",2,"Island Elixir"]],"104":[["unit",3,"Duel"],["cura",1,"Press The Attack"],["fis",2,"Duel"]],"52":[["ctrl",2,"Split Earth"],["magia",3,"Pulse Nova"]],"31":[["magia",3,"Chain Frost"],["ctrl",1,"Sinister Gaze"],["unit",1,"Sinister Gaze"]],"54":[["fis",3,"Feast"],["cura",3,"Feast"]],"25":[["ctrl",2,"Light Strike Array"],["magia",3,"Laguna Blade"],["unit",2,"Laguna Blade"]],"26":[["ctrl",3,"Hex"],["magia",2,"Finger of Death"],["unit",2,"Finger of Death"]],"80":[["ilu",1,"Summon Spirit Bear"],["fis",2,"Summon Spirit Bear"]],"48":[["fis",3,"Moon Glaives"],["magia",2,"Eclipse"]],"77":[["ilu",2,"Summon Wolves"],["fis",3,"Shapeshift"]],"97":[["ctrl",1,"Horn Toss"],["magia",1,"Shockwave"],["fis",1,"Empower"]],"136":[["ctrl",2,"Rebound"],["fis",2,"Unleash"]],"129":[["ctrl",3,"Spear of Mars"],["fis",1,"God's Rebuke"]],"94":[["fis",3,"Split Shot"],["dis",1,"Gorgon's Grasp"]],"82":[["dis",2,"Earthbind"],["magia",2,"Poof"],["ilu",2,"Divided We Stand"]],"9":[["ctrl",2,"Sacred Arrow"],["inv",2,"Moonlight Shadow"],["magia",2,"Starstorm"],["esc",1,"Leap"]],"114":[["ctrl",2,"Boundless Strike"],["fis",3,"Jingu Mastery"],["cura",1,"Jingu Mastery"],["pas",1,"Jingu Mastery"],["esc",2,"Tree Dance"]],"10":[["magia",2,"Adaptive Strike"],["fis",2,"Attribute Shift (Agility Gain)"],["esc",2,"Waveform"]],"138":[["magia",2,"Pierce the Veil"],["fis",2,"Gunslinger"]],"89":[["ilu",3,"Mirror Image"],["dis",2,"Ensnare"],["eva",1,"Eelskin"]],"53":[["ilu",2,"Nature's Call"],["esc",2,"Teleportation"]],"36":[["magia",2,"Reaper's Scythe"],["cura",3,"Death Pulse"],["unit",3,"Reaper's Scythe"]],"60":[["ctrl",2,"Crippling Fear"],["fis",2,"Hunter in the Night"]],"88":[["ctrl",2,"Impale"],["inv",3,"Vendetta"],["magia",2,"Mind Flare"]],"84":[["ctrl",2,"Fireblast"],["magia",2,"Ignite"]],"57":[["cura",3,"Purification"]],"111":[["cura",3,"Purifying Flames"],["dis",1,"Fortune's End"]],"76":[["unit",1,"Astral Imprisonment"],["magia",2,"Sanity's Eclipse"]],"120":[["ctrl",2,"Rolling Thunder"],["fis",1,"Swashbuckle"]],"44":[["fis",3,"Coup de Grace"],["eva",3,"Immaterial"],["pas",2,"Immaterial"]],"12":[["ilu",3,"Juxtapose"],["fis",2,"Phantom Rush"]],"110":[["magia",3,"Fire Spirits"],["cura",1,"Sun Ray"]],"137":[["ctrl",2,"Onslaught"],["unit",2,"Pulverize"]],"13":[["dis",2,"Waning Rift"],["magia",2,"Dream Coil"],["esc",3,"Phase Shift"]],"14":[["magia",2,"Rot"],["cura",1,"Dismember"],["unit",2,"Dismember"]],"45":[["magia",3,"Nether Blast"],["cura",2,"Life Drain"]],"39":[["magia",3,"Scream Of Pain"],["esc",3,"Blink"]],"15":[["fis",2,"Static Link"],["magia",1,"Plasma Field"]],"32":[["inv",3,"Cloak and Dagger"],["fis",2,"Backstab"],["pas",2,"Cloak and Dagger"]],"131":[["ctrl",2,"Tame the Beasts"],["magia",2,"Impalement Arts"]],"86":[["ctrl",2,"Telekinesis"],["magia",1,"Fade Bolt"]],"16":[["ctrl",2,"Burrowstrike"],["magia",3,"Epicenter"],["inv",1,"Sand Storm"]],"79":[["magia",1,"Shadow Poison"],["unit",2,"Disruption"],["ilu",1,"Disruption"]],"11":[["magia",3,"Shadowraze"],["fis",2,"Necromastery"],["ctrl",1,"Requiem of Souls"]],"27":[["ctrl",3,"Shackles"],["unit",2,"Shackles"],["ilu",1,"Mass Serpent Ward"]],"75":[["dis",2,"Last Word"],["magia",1,"Arcane Curse"]],"101":[["magia",3,"Mystic Flare"],["dis",2,"Ancient Seal"]],"28":[["ctrl",2,"Slithereen Crush"],["fis",2,"Bash of the Deep"],["pas",1,"Bash of the Deep"]],"93":[["fis",3,"Essence Shift"],["pas",2,"Essence Shift"],["esc",2,"Pounce"],["cura",1,"Shadow Dance"]],"128":[["magia",3,"Mortimer Kisses"],["ctrl",1,"Firesnap Cookie"]],"35":[["fis",3,"Headshot"],["magia",1,"Shrapnel"]],"67":[["pas",3,"Dispersion"],["ilu",2,"Haunt"],["fis",2,"Desolate"]],"71":[["ctrl",2,"Charge of Darkness"],["pas",2,"Greater Bash"],["fis",1,"Greater Bash"]],"17":[["esc",3,"Ball Lightning"],["magia",2,"Static Remnant"],["unit",1,"Electric Vortex"]],"18":[["ctrl",2,"Storm Hammer"],["fis",3,"God's Strength"]],"105":[["magia",3,"Proximity Mines"],["ctrl",1,"Blast Off!"]],"46":[["fis",3,"Psi Blades"],["inv",2,"Meld"]],"109":[["ilu",3,"Conjure Image"],["fis",3,"Metamorphosis"]],"29":[["ctrl",3,"Ravage"]],"98":[["pas",2,"Reactive Armor"],["cura",1,"Reactive Armor"]],"34":[["magia",2,"March of the Machines"]],"19":[["ctrl",2,"Avalanche"],["magia",2,"Avalanche"],["fis",2,"Grow"]],"83":[["cura",1,"Living Armor"],["inv",1,"Nature's Guise"]],"95":[["fis",3,"Fervor"],["cura",1,"Battle Trance"]],"100":[["ctrl",2,"Snowball"],["fis",1,"Walrus PUNCH!"]],"108":[["dis",2,"Pit of Malice"],["magia",2,"Firestorm"]],"85":[["magia",1,"Decay"],["cura",1,"Soul Rip"],["ilu",2,"Tombstone"]],"70":[["fis",3,"Fury Swipes"],["pas",2,"Fury Swipes"]],"20":[["ctrl",2,"Magic Missile"],["unit",1,"Magic Missile"]],"40":[["magia",3,"Noxious Plague"],["ilu",1,"Plague Ward"]],"47":[["magia",3,"Viper Strike"],["pas",1,"Corrosive Skin"]],"92":[["ctrl",1,"Stone Form"],["magia",2,"Soul Assumption"],["ilu",1,"Summon Familiars"]],"126":[["magia",2,"Resonant Pulse"],["esc",3,"Astral Step"],["ctrl",1,"Aether Remnant"]],"37":[["cura",1,"Shadow Word"],["ilu",1,"Chaotic Offering"]],"63":[["inv",3,"Shukuchi"],["fis",3,"Geminate Attack"],["esc",2,"Shukuchi"]],"21":[["ctrl",2,"Shackleshot"],["eva",3,"Windrun"],["fis",2,"Focus Fire"],["magia",1,"Powershot"]],"112":[["magia",1,"Splinter Blast"],["cura",1,"Cold Embrace"]],"30":[["ctrl",2,"Paralyzing Cask"],["magia",2,"Maledict"],["cura",1,"Voodoo Restoration"]],"42":[["ctrl",2,"Wraithfire Blast"],["fis",2,"Mortal Strike"],["cura",1,"Vampiric Spirit"],["ilu",1,"Bone Guard"]],"22":[["magia",3,"Thundergod's Wrath"]]}
+__DOTA_ARCHIVO_1__
+cat > "$TMP/web/posiciones.json" <<'__DOTA_ARCHIVO_2__'
+{"102":[3,5],"73":[1,2],"68":[5,4],"1":[1],"113":[2,1],"2":[3],"3":[5,4],"65":[4,2,3,5],"38":[3,2],"150":[5,4],"4":[1,2],"62":[4],"78":[3],"99":[3,1],"61":[2,3],"96":[3],"81":[1,3],"66":[5],"56":[1,4],"51":[4,5],"5":[5,4],"55":[3],"119":[4,5],"135":[3,4],"50":[5,4],"43":[3,2],"87":[5,4],"69":[3],"49":[2,3,1],"6":[1],"107":[2,4],"7":[4,5,2],"103":[4,5],"106":[2],"58":[5,4],"33":[3,4],"41":[1,3],"121":[5,4],"72":[1,4],"123":[4,5],"59":[2,1,3],"74":[2],"91":[5,4,2],"64":[5,4],"8":[1],"90":[4,5,2],"145":[1],"23":[2,3],"155":[4,3],"104":[3],"52":[2,4],"31":[5,4],"54":[1],"25":[2,4,1],"26":[4,5],"80":[1,3,2],"48":[1],"77":[3,1],"97":[3,4,2],"136":[4,2],"129":[3],"94":[1,2],"82":[2,1],"9":[4,5],"114":[1,2],"10":[1,2],"138":[1,4],"89":[1],"53":[4,3,1],"36":[3,2],"60":[3,4],"88":[4],"84":[5,4,3],"57":[3,5,4],"111":[5],"76":[2,1],"120":[2,3,4],"44":[1],"12":[1],"110":[5,4],"137":[3,2],"13":[2],"14":[4,3,5,2],"45":[5,4,2],"39":[2],"15":[3,1,2],"32":[4,2,1],"131":[5,4],"86":[4,5],"16":[3,2,4],"79":[4,5],"11":[2,1],"27":[5,4],"75":[5,4],"101":[4,5],"28":[3,2],"93":[1],"128":[4,5],"35":[2,1],"67":[1],"71":[4,3],"17":[2],"18":[1],"105":[5,4],"46":[2,1],"109":[1],"29":[3],"98":[3],"34":[2],"19":[4,2,1],"83":[5,4],"95":[1],"100":[4,5],"108":[3],"85":[5,4,3],"70":[1],"20":[5,4],"40":[5,4,3],"47":[2,3],"92":[3,2],"126":[2,1],"37":[5,4],"63":[4,1],"21":[3,4,2],"112":[5,4],"30":[5,4],"42":[1,3],"22":[2,4]}
+__DOTA_ARCHIVO_2__
+cat > "$TMP/entrenar.py" <<'__DOTA_ARCHIVO_3__'
+#!/usr/bin/env python3
+"""Descarga partidas de All Pick de tu rango desde OpenDota y entrena el modelo de draft.
+
+Solo cuentan partidas All Pick (ranked y normales): eventos, Turbo, bots y demás modos
+tienen otro balance y dañarían el modelo. Las partidas se acumulan en SQLite y el
+resultado es model.json, que usa la página para el % de victoria y las sugerencias.
+
+Uso:  python3 entrenar.py --account TU_ID --out /var/www/dota-draft/model.json
+      --new 0 entrena con lo guardado, sin descargar.
+"""
+import argparse, json, os, sqlite3, sys, time, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timezone
+
+API = "https://api.opendota.com/api"
+MODES, LOBBIES = {22}, {0, 7}   # 22 = All Pick actual; lobby 0 = normal, 7 = ranked
+MIN_DURATION = 600              # menos de 10 min: abandono, no dice nada del draft
+WINDOW = 250_000                # IDs de partida por consulta SQL
+MIN_MATCHES = 3000
+
+
+class SinRespuesta(Exception):
+    pass
+
+
+class Api:
+    """Cliente con tope de llamadas por corrida y pausa entre llamadas (límite: 60 por minuto)."""
+
+    def __init__(self, key, budget, delay):
+        self.key, self.left, self.delay, self.last = key, budget, delay, 0.0
+
+    def get(self, path, tries=4, timeout=40):
+        url = API + path
+        if self.key:
+            url += ("&" if "?" in url else "?") + "api_key=" + self.key
+        err = ""
+        for i in range(tries):
+            if self.left <= 0:
+                raise SinRespuesta("se acabó el cupo de llamadas de esta corrida")
+            time.sleep(max(0, self.last + self.delay - time.time()))
+            self.left -= 1
+            self.last = time.time()
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "dota-draft/2"})
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return json.load(r)
+            except urllib.error.HTTPError as e:
+                err = f"HTTP {e.code}"
+                if e.code != 429 and e.code < 500:
+                    break
+                wait = 65 if e.code == 429 else 5 * (i + 1)
+            except (OSError, ValueError) as e:
+                err, wait = str(e), 5 * (i + 1)
+            if i + 1 < tries:
+                print(f"  {err}; reintento en {wait}s", file=sys.stderr, flush=True)
+                time.sleep(wait)
+        raise SinRespuesta(f"OpenDota no respondió ({err})")
+
+
+def team(v):
+    if isinstance(v, str):
+        v = v.strip("{}").split(",")
+    return [int(x) for x in (v or []) if str(x).strip()]
+
+
+def valid(a, d):
+    """5 héroes por lado, con ID real y sin repetidos."""
+    return len(a) == 5 and len(d) == 5 and min(a + d) > 0 and len(set(a + d)) == 10
+
+
+def open_db(path):
+    db = sqlite3.connect(path)
+    old = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='m'").fetchone()
+    if old:  # versión 1: no guardaba el modo, y la mayoría eran partidas de evento o Turbo
+        n = db.execute("SELECT COUNT(*) FROM m").fetchone()[0]
+        db.execute("DROP TABLE m")
+        db.commit()
+        db.execute("VACUUM")
+        print(f"Descartadas {n} partidas de la versión anterior: mezclaban eventos y Turbo con All Pick.")
+    db.execute("CREATE TABLE IF NOT EXISTS partidas (id INTEGER PRIMARY KEY, t INTEGER, w INTEGER, r INTEGER, a TEXT, d TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS ventanas (k INTEGER, lo INTEGER, hi INTEGER, PRIMARY KEY (k, lo, hi))")
+    db.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
+    return db
+
+
+def meta(db, k, v=None):
+    if v is None:
+        r = db.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
+        return json.loads(r[0]) if r else None
+    db.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", (k, json.dumps(v)))
+    db.commit()
+
+
+def store(db, rows, lo, hi):
+    """Guarda solo All Pick válidas del rango pedido. Devuelve cuántas eran nuevas."""
+    n = 0
+    for r in rows:
+        a, d, rank = team(r.get("radiant_team")), team(r.get("dire_team")), r.get("avg_rank_tier")
+        if (r.get("game_mode") not in MODES or r.get("lobby_type") not in LOBBIES
+                or r.get("radiant_win") is None or (r.get("duration") or 0) < MIN_DURATION
+                or rank is None or not lo <= rank <= hi or not valid(a, d)):
+            continue
+        n += db.execute("INSERT OR IGNORE INTO partidas VALUES (?,?,?,?,?,?)",
+                        (r["match_id"], r.get("start_time") or 0, int(r["radiant_win"]), rank,
+                         ",".join(map(str, a)), ",".join(map(str, d)))).rowcount
+    return n
+
+
+def rank_range(api, db, account, spread, online):
+    """Rango de medallas a usar. Si OpenDota no responde, usa el último conocido."""
+    if not account:
+        return 10, 89
+    key, rt = f"rank_{account}", None
+    if online:
+        try:
+            p = api.get(f"/players/{account}")
+            rt = p.get("rank_tier")
+            print(f"Cuenta {account} ({(p.get('profile') or {}).get('personaname')}): rank_tier {rt}.")
+            if rt:
+                meta(db, key, rt)
+        except SinRespuesta as e:
+            print(f"{e}; uso el último rango conocido.")
+    rt = rt or meta(db, key)
+    if not rt:
+        print("Sin rango conocido: se usan todas las medallas.")
+        return 10, 89
+    medal = rt // 10
+    lo, hi = max(1, medal - spread), min(8, medal + spread)
+    print(f"Medallas {lo} a {hi}.")
+    return lo * 10, hi * 10 + 9
+
+
+def collect_sql(api, db, newest, lo, hi, want, days):
+    """Por ventanas de IDs con el explorador SQL: 1 llamada trae cientos de partidas ya filtradas."""
+    added, k, top = 0, newest // WINDOW, newest // WINDOW
+    since = time.time() - days * 86400
+    while added < want and top - k < 2000:
+        if not db.execute("SELECT 1 FROM ventanas WHERE k=? AND lo=? AND hi=?", (k, lo, hi)).fetchone():
+            sql = ("select match_id,start_time,duration,radiant_win,lobby_type,game_mode,avg_rank_tier,radiant_team,dire_team "
+                   f"from public_matches where match_id>={k * WINDOW} and match_id<{(k + 1) * WINDOW} "
+                   f"and game_mode=22 and avg_rank_tier between {lo} and {hi}")
+            res = api.get("/explorer?sql=" + urllib.parse.quote(sql), tries=2)
+            rows = res.get("rows") if isinstance(res, dict) else None
+            if rows is None or res.get("err"):
+                raise SinRespuesta(f"la consulta SQL falló ({str((res or {}).get('err'))[:120]})")
+            added += store(db, rows, lo, hi)
+            if k < top:  # la ventana más reciente todavía se está llenando
+                db.execute("INSERT OR IGNORE INTO ventanas VALUES (?,?,?)", (k, lo, hi))
+            db.commit()
+            if (top - k) % 20 == 0:
+                print(f"  {added} partidas nuevas", flush=True)
+            if rows and max(r.get("start_time") or 0 for r in rows) < since:
+                break
+        k -= 1
+    return added
+
+
+def collect_pages(api, db, lo, hi, want):
+    """Plan B: páginas de 100 partidas de todos los modos; se guardan solo las All Pick."""
+    oldest, newest = db.execute("SELECT MIN(id), MAX(id) FROM partidas").fetchone()
+    added, seen, before = 0, 0, None
+    while added < want:
+        q = f"/publicMatches?min_rank={lo}&max_rank={hi}" + (f"&less_than_match_id={before}" if before else "")
+        rows = api.get(q)
+        if not rows:
+            break
+        seen += len(rows)
+        added += store(db, rows, lo, hi)
+        db.commit()
+        before = min(r["match_id"] for r in rows)
+        if seen % 5000 == 0:
+            print(f"  {added} All Pick nuevas de {seen} revisadas", flush=True)
+        if newest and oldest < before <= newest:
+            before = oldest  # lo de en medio ya está: sigue hacia atrás desde la más vieja
+    return added
+
+
+def collect(api, db, lo, hi, want, days):
+    before = db.execute("SELECT COUNT(*) FROM partidas").fetchone()[0]
+    try:
+        newest = max(r["match_id"] for r in api.get("/publicMatches"))
+        try:
+            collect_sql(api, db, newest, lo, hi, want, days)
+        except SinRespuesta as e:
+            print(f"\n  {e}. Sigo por páginas (más lento).")
+            collect_pages(api, db, lo, hi, want)
+    except SinRespuesta as e:
+        print(f"\n  {e}. Se entrena con lo guardado; la próxima corrida sigue descargando.")
+    n = db.execute("SELECT COUNT(*) FROM partidas").fetchone()[0] - before
+    print(f"\nDescargadas {n} partidas All Pick nuevas.")
+
+
+def patch_start(api, db, online):
+    if online:
+        try:
+            p = api.get("/constants/patch", tries=1)[-1]
+            meta(db, "patch", [p["name"], int(datetime.fromisoformat(p["date"].replace("Z", "+00:00")).timestamp())])
+        except (SinRespuesta, KeyError, IndexError, ValueError, TypeError):
+            pass
+    return meta(db, "patch") or ["", 0]
+
+
+def features(rows, heroes, pair_scale):
+    """Columnas: un peso por héroe (+Radiant, -Dire) y uno por cada pareja enfrentada."""
+    import numpy as np
+    from scipy.sparse import csr_matrix
+    n = len(heroes)
+    idx = np.zeros(max(heroes) + 1, dtype=np.int64)
+    idx[heroes] = np.arange(n)
+    A = idx[np.array([r[2] for r in rows])]
+    D = idx[np.array([r[3] for r in rows])]
+    m = len(rows)
+    ro = np.arange(m)
+    ri, ci = [np.repeat(ro, 5), np.repeat(ro, 5)], [A.ravel(), D.ravel()]
+    va = [np.ones(5 * m), -np.ones(5 * m)]
+    if pair_scale:
+        x, z = np.repeat(A, 5, axis=1).ravel(), np.tile(D, (1, 5)).ravel()
+        ri.append(np.repeat(ro, 25))
+        ci.append(n + np.minimum(x, z) * n + np.maximum(x, z))
+        va.append(np.where(x < z, pair_scale, -pair_scale))
+    return csr_matrix((np.concatenate(va), (np.concatenate(ri), np.concatenate(ci))), shape=(m, n + n * n))
+
+
+def train(rows):
+    """rows de vieja a nueva: 80% entrena, 10% elige la configuración, 10% mide sin haber sido usado."""
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import log_loss
+
+    heroes = sorted({h for r in rows for h in r[2] + r[3]})
+    n = len(heroes)
+    y = np.array([r[1] for r in rows])
+    c1, c2 = int(len(rows) * .8), int(len(rows) * .9)
+    # scikit-learn 1.10 cambió el nombre del parámetro: alpha = 1/C
+    reg = (lambda C: {"alpha": 1 / C}) if "alpha" in LogisticRegression().get_params() else (lambda C: {"C": C})
+    fit = lambda X, t, C: LogisticRegression(max_iter=1000, **reg(C)).fit(X, t)
+    best = None
+    for scale in (0, .15, .3, .5):
+        X = features(rows, heroes, scale)
+        for C in (.003, .01, .03, .1, .3):
+            m = fit(X[:c1], y[:c1], C)
+            loss = log_loss(y[c1:c2], m.predict_proba(X[c1:c2])[:, 1], labels=[0, 1])
+            if best is None or loss < best[0]:
+                best = (loss, scale, C)
+    _, scale, C = best
+    X = features(rows, heroes, scale)
+    p = fit(X[:c2], y[:c2], C).predict_proba(X[c2:])[:, 1]
+    test, prior = y[c2:], y[:c2].mean()
+    acc = float(((p > .5) == test).mean())
+    base = float(((prior > .5) == test).mean())
+    loss = float(log_loss(test, p, labels=[0, 1]))
+    loss0 = float(log_loss(test, np.full(len(test), prior), labels=[0, 1]))
+    m = fit(X, y, C)
+    w = m.coef_[0]
+    pair = {}
+    if scale:
+        for i in range(n):
+            for j in range(i + 1, n):
+                v = float(w[n + i * n + j]) * scale
+                if abs(v) >= .004:
+                    pair[f"{heroes[i]}_{heroes[j]}"] = round(v, 4)
+    return {"v": 2, "intercept": round(float(m.intercept_[0]), 4),
+            "hero": {str(h): round(float(w[i]), 4) for i, h in enumerate(heroes)}, "pair": pair,
+            "test_accuracy": round(acc, 4), "test_baseline": round(base, 4), "test_matches": len(test),
+            "useful": loss < loss0, "C": C, "pair_scale": scale}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--account", default="", help="ID de cuenta de Dota (Steam32); vacío = todos los rangos")
+    ap.add_argument("--out", default="model.json")
+    ap.add_argument("--db", default="partidas.db")
+    ap.add_argument("--new", type=int, default=60000, help="máximo de partidas nuevas por corrida (0 = no descargar)")
+    ap.add_argument("--max-calls", type=int, default=600, help="máximo de llamadas a OpenDota por corrida")
+    ap.add_argument("--days", type=int, default=45, help="hasta cuántos días atrás descargar")
+    ap.add_argument("--keep", type=int, default=200000, help="partidas que se guardan en la base")
+    ap.add_argument("--train-on", type=int, default=100000, help="entrena con las N partidas más recientes")
+    ap.add_argument("--spread", type=int, default=1, help="medallas por encima y por debajo de la tuya")
+    ap.add_argument("--key", default=os.environ.get("OPENDOTA_KEY"), help="API key opcional de OpenDota")
+    ap.add_argument("--delay", type=float, default=1.1)
+    a = ap.parse_args()
+
+    db, online = open_db(a.db), a.new > 0
+    api = Api(a.key, a.max_calls, a.delay)
+    lo, hi = rank_range(api, db, a.account, a.spread, online)
+    patch, since = patch_start(api, db, online)
+    if online:
+        collect(api, db, lo, hi, a.new, a.days)
+        db.execute("DELETE FROM partidas WHERE id NOT IN (SELECT id FROM partidas ORDER BY id DESC LIMIT ?)", (a.keep,))
+        db.commit()
+
+    q = "SELECT id,w,a,d,t FROM partidas WHERE r BETWEEN ? AND ? ORDER BY id DESC LIMIT ?"
+    rows = [(i, w, team(x), team(z), t) for i, w, x, z, t in db.execute(q, (lo, hi, a.train_on))][::-1]
+    cur = [r for r in rows if r[4] >= since]
+    only_patch = bool(since) and len(cur) >= 8000
+    if only_patch:
+        rows = cur
+    if len(rows) < MIN_MATCHES:
+        sys.exit(f"Hay {len(rows)} partidas All Pick y hacen falta {MIN_MATCHES}. Lo descargado queda guardado: "
+                 "la próxima corrida sigue sumando. Mientras tanto la página usa los winrates de OpenDota.")
+    print(f"Entrenando con {len(rows)} partidas" + (f" del parche {patch}" if only_patch else "") + "…", flush=True)
+    model = train(rows)
+    model.update(trained_at=datetime.now(timezone.utc).isoformat(timespec="minutes"), matches=len(rows),
+                 min_rank=lo, max_rank=hi, patch=patch if only_patch else "")
+    tmp = a.out + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(model, f, separators=(",", ":"))
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, a.out)
+    print(f"Listo: {a.out}. Acierto en {model['test_matches']} partidas no vistas: {model['test_accuracy']:.1%} "
+          f"(sin mirar el draft: {model['test_baseline']:.1%}).")
+    if not model["useful"]:
+        print("Aviso: con estos datos el draft todavía no predice mejor que no mirarlo.")
+
+
+if __name__ == "__main__":
+    main()
+__DOTA_ARCHIVO_3__
+cat > "$TMP/gsi_server.py" <<'__DOTA_ARCHIVO_4__'
+#!/usr/bin/env python3
+"""Receptor de Dota 2 (Game State Integration) y del lector de pantalla.
+
+POST /gsi        Dota envía tu héroe, tu lado y la fase (Valve no manda nada de los demás).
+POST /gsi/picks  lector.py envía los héroes de cada casilla y los bans.
+GET  /gsi/state  la página y el lector leen el estado combinado.
+GET  /gsi/history  historial de partidas; POST /gsi/draft, /gsi/result, /gsi/import y
+                   /gsi/forget lo completan.
+Solo usa la biblioteca estándar de Python.
+"""
+import argparse, hmac, json, os, sqlite3, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
+LOCK = threading.Lock()
+STATE, PICKS = {}, {}
+TOKEN = ""
+DB = None
+DRAFTING = (SELECTION, "DOTA_GAMERULES_STATE_STRATEGY_TIME")
+LIVE = "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS"
+POST = "DOTA_GAMERULES_STATE_POST_GAME"
+
+
+class History:
+    """Una fila por partida. Se llena sola con lo que manda Dota y el lector; la página agrega
+    tus correcciones y el porcentaje que calculó. Solo se escribe cuando algo cambia."""
+    COLS = ("t", "team", "own", "started", "win", "kills", "deaths", "assists", "dur", "lector", "web", "p", "od", "mode", "items")
+
+    def __init__(self, path):
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.db.execute("CREATE TABLE IF NOT EXISTS partidas (id TEXT PRIMARY KEY, t INTEGER, team TEXT, own INTEGER, "
+                        "started INTEGER, win INTEGER, kills INTEGER, deaths INTEGER, assists INTEGER, dur INTEGER, "
+                        "lector TEXT, web TEXT, p REAL)")
+        have = {r[1] for r in self.db.execute("PRAGMA table_info(partidas)")}
+        for c, kind in (("od", "TEXT"), ("mode", "INTEGER"), ("items", "TEXT")):
+            if c not in have:
+                self.db.execute(f"ALTER TABLE partidas ADD COLUMN {c} {kind}")
+        self.db.execute("CREATE TABLE IF NOT EXISTS borradas (id TEXT PRIMARY KEY)")
+        self.db.commit()
+        self.lock, self.last = threading.Lock(), {}
+
+    def save(self, mid, now, **new):
+        new = {k: v for k, v in new.items() if v not in (None, "")}
+        with self.lock:
+            if self.last.get("id") != mid:
+                self.last = {"id": mid}
+            if all(self.last.get(k) == v for k, v in new.items()):
+                return
+            self.last.update(new)
+            self.db.execute("INSERT OR IGNORE INTO partidas (id, t) VALUES (?, ?)", (mid, int(now)))
+            assert set(new) <= set(self.COLS)
+            self.db.execute(f"UPDATE partidas SET {', '.join(k + '=?' for k in new)} WHERE id=?", (*new.values(), mid))
+            self.db.commit()
+
+    def set_result(self, mid, win):
+        with self.lock:
+            self.last = {}
+            n = self.db.execute("UPDATE partidas SET win=?, started=1 WHERE id=?", (win, mid)).rowcount
+            self.db.commit()
+        return n
+
+    def forget(self, mid):
+        with self.lock:
+            self.last = {}
+            self.db.execute("DELETE FROM partidas WHERE id=?", (mid,))
+            self.db.execute("INSERT OR IGNORE INTO borradas VALUES (?)", (mid,))
+            self.db.commit()
+
+    def load(self, rows):
+        """Partidas de OpenDota: crea las que faltan y completa las que Dota ya había registrado."""
+        n = 0
+        with self.lock:
+            self.last = {}
+            gone = {r[0] for r in self.db.execute("SELECT id FROM borradas")}
+            for r in rows:
+                if r["id"] in gone:
+                    continue
+                n += self.db.execute("INSERT OR IGNORE INTO partidas (id, t) VALUES (?, ?)", (r["id"], r["t"])).rowcount
+                keys = [k for k in r if k != "id" and r[k] is not None]
+                self.db.execute(f"UPDATE partidas SET started=1, {', '.join(k + '=?' for k in keys)} WHERE id=?",
+                                (*(r[k] for k in keys), r["id"]))
+            self.db.commit()
+        return n
+
+    def list(self, limit=3000):
+        with self.lock:
+            rows = self.db.execute(f"SELECT id, {', '.join(self.COLS)} FROM partidas WHERE started=1 "
+                                   "ORDER BY t DESC LIMIT ?", (limit,)).fetchall()
+        out = []
+        for r in rows:
+            d = dict(zip(("id", *self.COLS), r))
+            a, b, od = (json.loads(d.pop(k) or "{}") for k in ("web", "lector", "od"))
+            size = lambda x: sum(v > 0 for k in ("radiant", "dire") for v in x.get(k, []))
+            best = a if size(a) >= size(b) else b  # manda la página, salvo que estuviera cerrada
+            d["items"] = json.loads(d["items"] or "[]")
+            d["radiant"], d["dire"] = ([v for v in best.get(k, []) if v > 0] for k in ("radiant", "dire"))
+            if od:  # OpenDota sabe con certeza quién jugó
+                same = all(sorted(d[k]) == sorted(od[k]) for k in ("radiant", "dire"))
+                d["radiant"], d["dire"] = od["radiant"], od["dire"]
+            if best is not a or (od and not same):
+                d["p"] = None  # ese porcentaje era de un draft incompleto o mal leído
+            out.append(d)
+        return out
+
+
+def record(d, s, now):
+    """Guarda lo que Dota dice de la partida en curso."""
+    m, p = obj(d, "map"), obj(d, "player")
+    if not DB or not s["match_id"] or not s["team"] or m.get("customgamename"):
+        return
+    num = lambda v: v if type(v) is int else None
+    new = {}
+    if s["game_state"] in (LIVE, POST):
+        new.update(team=s["team"], own=s["hero_id"] or None, started=1)
+        if m.get("win_team") in ("radiant", "dire"):
+            new.update(win=int(m["win_team"] == s["team"]), kills=num(p.get("kills")), deaths=num(p.get("deaths")),
+                       assists=num(p.get("assists")), dur=num(m.get("clock_time")),
+                       items=json.dumps(s["items"]) if s["items"] else None)
+    if new:
+        DB.save(s["match_id"], now, **new)
+
+
+def obj(d, k):
+    v = d.get(k)
+    return v if isinstance(v, dict) else {}
+
+
+def bag(d):
+    """Tus items (inventario, mochila y alijo), o None si el .cfg es viejo y no los envía."""
+    it = obj(d, "items")
+    if not it:
+        return None
+    names = [obj(it, k).get("name") for k in sorted(it) if k.startswith(("slot", "stash"))]
+    return [n[5:] for n in names if isinstance(n, str) and n.startswith("item_")]
+
+
+def compact(d):
+    m, p, h = obj(d, "map"), obj(d, "player"), obj(d, "hero")
+    name, hid, team = h.get("name"), h.get("id"), p.get("team_name")
+    match = str(m.get("matchid") or "")
+    return {
+        "game_state": str(m.get("game_state") or ""),
+        "match_id": match if match != "0" else "",
+        "team": team if team in ("radiant", "dire") else "",
+        "hero_name": name if isinstance(name, str) and name.startswith("npc_dota_hero_") else "",
+        "hero_id": hid if type(hid) is int and hid > 0 else 0,
+        "player": str(p.get("name") or ""),
+        "slot": p["team_slot"] % 5 if type(p.get("team_slot")) is int and p["team_slot"] >= 0 else None,
+        "gold": p["gold"] if type(p.get("gold")) is int else None,
+        "items": bag(d),
+    }
+
+
+def ids(v, size, low=1):
+    return [x for x in v if type(x) is int and low <= x < 1000][:size] if isinstance(v, list) else []
+
+
+def on_game(d, now):
+    s = compact(d)
+    with LOCK:
+        new_match = s["match_id"] and s["match_id"] != STATE.get("match_id")
+        if new_match or (s["game_state"] == SELECTION and STATE.get("game_state") != SELECTION):
+            PICKS.clear()
+        STATE.clear()
+        STATE.update(s, t=now)
+    record(d, s, now)
+
+
+def on_picks(d, now):
+    with LOCK:
+        PICKS.clear()
+        # -1 = hay un héroe pero no se reconoció; 0 = casilla vacía
+        PICKS.update(radiant=ids(d.get("radiant"), 5, -1), dire=ids(d.get("dire"), 5, -1), bans=ids(d.get("bans"), 30),
+                     roles=[r if r <= 5 else 0 for r in ids(d.get("roles"), 5, 0)],
+                     version=d.get("version") if type(d.get("version")) is int else 1, t=now)
+        mid = STATE.get("match_id")
+        slots = {k: PICKS[k] for k in ("radiant", "dire")}
+        seen = STATE.get("game_state") in DRAFTING and str(d.get("match_id") or "") == mid
+    if DB and mid and seen and any(v > 0 for v in slots["radiant"] + slots["dire"]):
+        DB.save(mid, now, lector=json.dumps(slots))
+
+
+MODES = {1, 2, 3, 4, 5, 16, 22, 23}  # con draft de verdad: ni eventos, ni arcade, ni Ability Draft
+
+
+def from_opendota(m):
+    """Una fila de /players/{id}/matches, o None si no sirve."""
+    if not isinstance(m, dict):
+        return None
+    mid, t, slot, hero = m.get("match_id"), m.get("start_time"), m.get("player_slot"), m.get("hero_id")
+    if not (type(mid) is int and type(t) is int and type(slot) is int and type(m.get("radiant_win")) is bool) \
+            or m.get("game_mode") not in MODES:
+        return None
+    num = lambda k: m[k] if type(m.get(k)) is int else None
+    side = {"radiant": [], "dire": []}
+    for k, p in obj(m, "heroes").items():
+        if k.isdigit() and isinstance(p, dict) and type(p.get("hero_id")) is int and p["hero_id"] > 0:
+            side["radiant" if int(k) < 128 else "dire"].append(p["hero_id"])
+            if int(k) == slot and not hero:
+                hero = p["hero_id"]
+    return {"id": str(mid), "t": t, "team": "radiant" if slot < 128 else "dire", "own": hero if type(hero) is int and hero > 0 else None,
+            "win": int(m["radiant_win"] == (slot < 128)), "kills": num("kills"), "deaths": num("deaths"), "assists": num("assists"),
+            "dur": num("duration"), "mode": m["game_mode"],
+            "od": json.dumps(side) if len(side["radiant"]) == len(side["dire"]) == 5 else None}
+
+
+def on_web(path, d, now):
+    """Lo que manda la página. Devuelve el código HTTP."""
+    if path == "/gsi/import":
+        if not DB or not isinstance(d.get("matches"), list):
+            return 400
+        DB.load([r for r in map(from_opendota, d["matches"][:3000]) if r])
+        return 200
+    mid = d.get("match_id")
+    if not DB or not isinstance(mid, str) or not mid.isdigit() or len(mid) > 20:
+        return 400
+    if path == "/gsi/forget":
+        DB.forget(mid)
+    elif path == "/gsi/result":
+        if type(d.get("win")) is not bool:
+            return 400
+        return 200 if DB.set_result(mid, int(d["win"])) else 404
+    else:
+        if d.get("team") not in ("radiant", "dire"):
+            return 400
+        p = d.get("p")
+        DB.save(mid, now, team=d["team"], own=(ids([d.get("own")], 1) or [None])[0],
+                web=json.dumps({k: ids(d.get(k), 5) for k in ("radiant", "dire")}),
+                p=round(float(p), 4) if type(p) in (int, float) and 0 < p < 1 else None)
+    return 200
+
+
+def snapshot(now):
+    with LOCK:
+        s, p = dict(STATE), dict(PICKS)
+    out = {"connected": False}
+    if s:
+        age = now - s.pop("t")
+        out = {**s, "age": round(age, 1), "connected": age < 45}  # Dota manda señal cada 10-30 s
+    if p and now - p["t"] < 600:
+        age = round(now - p.pop("t"), 1)
+        out["picks"] = {**p, "age": age}
+    return out
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 15
+
+    def reply(self, code, body):
+        b = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_POST(self):
+        path = self.path.split("?")[0].rstrip("/")
+        web = path in ("/gsi/draft", "/gsi/result", "/gsi/forget", "/gsi/import")
+        if path not in ("/gsi", "/gsi/picks") and not web:
+            return self.reply(404, {"error": "ruta"})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if not 0 < n <= 2_000_000:
+                return self.reply(413, {"error": "tamaño"})
+            d = json.loads(self.rfile.read(n))
+            if not isinstance(d, dict):
+                raise ValueError
+        except ValueError:
+            return self.reply(400, {"error": "json"})
+        if web:
+            if "application/json" not in (self.headers.get("Content-Type") or ""):  # así otra web no puede escribir aquí
+                return self.reply(415, {"error": "tipo"})
+            code = on_web(path, d, time.time())
+            return self.reply(code, {"ok": code == 200})
+        token = d.get("token") if path == "/gsi/picks" else obj(d, "auth").get("token")
+        if TOKEN and not hmac.compare_digest(str(token or "").encode(), TOKEN.encode()):
+            return self.reply(403, {"error": "token"})
+        (on_picks if path == "/gsi/picks" else on_game)(d, time.time())
+        self.reply(200, {"ok": True})
+
+    def do_GET(self):
+        path = self.path.split("?")[0].rstrip("/")
+        if path == "/gsi/history":
+            return self.reply(200, DB.list() if DB else [])
+        if path != "/gsi/state":
+            return self.reply(404, {"error": "ruta"})
+        self.reply(200, snapshot(time.time()))
+
+    def log_message(self, *a):
+        pass
+
+
+def backup(src, folder, keep=14):
+    """Copia consistente del historial, aunque el receptor lo esté usando."""
+    if not os.path.exists(src):
+        return
+    os.makedirs(folder, exist_ok=True)
+    dst = os.path.join(folder, time.strftime("historial-%Y-%m-%d.db"))
+    a, b = sqlite3.connect(src), sqlite3.connect(dst + ".tmp")
+    a.backup(b)
+    a.close(); b.close()
+    os.replace(dst + ".tmp", dst)
+    for old in sorted(f for f in os.listdir(folder) if f.startswith("historial-") and f.endswith(".db"))[:-keep]:
+        os.remove(os.path.join(folder, old))
+    print("Copia del historial:", dst)
+
+
+def main():
+    global TOKEN, DB
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=3001)
+    ap.add_argument("--token-file", default="")
+    ap.add_argument("--db", default="", help="archivo del historial de partidas")
+    ap.add_argument("--respaldar", metavar="CARPETA", help="copia --db a esa carpeta y termina")
+    a = ap.parse_args()
+    if a.respaldar:
+        return backup(a.db, a.respaldar)
+    if a.db:
+        DB = History(a.db)
+    if a.token_file:
+        with open(a.token_file) as f:
+            TOKEN = f.read().strip()
+    print(f"Receptor en http://{a.host}:{a.port}/gsi (token: {'sí' if TOKEN else 'no'})", flush=True)
+    ThreadingHTTPServer((a.host, a.port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()
+__DOTA_ARCHIVO_4__
+cat > "$TMP/lector.py" <<'__DOTA_ARCHIVO_5__'
+#!/usr/bin/env python3
+"""Lector de pantalla para el asistente de draft de Dota 2 (corre en tu PC con Windows).
+
+Solo mira la pantalla mientras Dota avisa (Game State Integration) que estás en la
+selección de héroes. No toca el juego ni su memoria.
+
+- Picks: la barra de arriba muestra el retrato del héroe en la casilla de cada jugador.
+  Se compara con los retratos oficiales. Las 5 de la izquierda son Radiant y las 5 de
+  la derecha, Dire.
+- Posiciones: la etiqueta bajo el nombre de cada compañero (Off Lane, Support...).
+- Bans: casillas apagadas y tachadas del panel de héroes que nadie tiene arriba.
+
+Envía los IDs de los héroes a tu servidor (POST /gsi/picks).
+
+Uso normal: doble clic en iniciar-lector.bat. Además:
+  py -3 lector.py --calibrar           guarda diagnostico.png con lo que ve ahora mismo
+  py -3 lector.py --imagen captura.png lo mismo, con una captura guardada
+"""
+import argparse, base64, json, os, sys, time, urllib.request
+from datetime import datetime
+
+import cv2
+import numpy as np
+
+VERSION = 3
+APPDIR = os.path.dirname(os.path.abspath(__file__))  # todo queda junto a este archivo
+LOG = os.path.join(APPDIR, "lector.log")
+CDN = "https://cdn.cloudflare.steamstatic.com"
+
+# --- Medidas a 1080 de alto. La X se cuenta desde el centro de la pantalla. ---
+SLOTS = {"radiant": [-691, -567, -443, -319, -195], "dire": [192, 317, 443, 567, 691]}
+PATCH_W, PATCH_H, PATCH_Y = 66, 46, 14          # centro de la casilla: evita bordes inclinados e insignias
+WORK = 0.5                                      # se compara a media resolución: rápido y suficiente
+PORTRAIT_H = (66, 70, 75, 80, 86)               # altos probados para el retrato completo
+BLOCKS = [("str", 134, 6), ("agi", 455, 6), ("int", 776, 6), ("all", 1097, 4)]
+PITCH_X, PITCH_Y, TILE_W, TILE_H, TOP = 51.2, 83.0, 44, 74, 210
+MIN_SCORE, MIN_GAP = 0.62, 0.08                 # parecido mínimo y ventaja sobre el segundo héroe
+BAN_STD, BAN_MAX, BAN_RED = 20.0, 115, 15.0      # casilla tachada: sin contraste, apagada y rojiza
+SELECTION = {"DOTA_GAMERULES_STATE_HERO_SELECTION", "DOTA_GAMERULES_STATE_STRATEGY_TIME"}
+EMPTY, UNKNOWN = 0, -1
+
+# Etiquetas de posición tal como las dibuja Dota en inglés, recortadas de una captura a 1080p:
+# 1 Safe Lane, 2 Mid Lane, 3 Off Lane, 4 Support, 5 Hard Support
+ROLE_Y0, ROLE_Y1, ROLE_HALF, ROLE_MIN = 100, 128, 60, 0.72
+ROLE_PNG = {
+    1: (
+        "iVBORw0KGgoAAAANSUhEUgAAAEcAAAAPCAAAAACT0I3CAAACjElEQVQ4EW3Bb0jcBQDG8e/T+Wecxxw5A4cEthfeBj/2Lk6zERGl"
+        "FhhEo14EG+jc4CY7X9j2Il/IWPSXkJF7M64XeyGUEJgaLgZFavkmt92Kzdakm4baMcZu1sz59Dsr2ZGfjxICCRESIBAIUyBMyBgT"
+        "MhgMBhswNmA1CIRM1yPQj1B0RRhR4KbHLv8MGGNCxoAx2IRsDFaDEMgHduVj9KO650v4YUr8oyGe+e2WAYPpvDxpMBiDMWBssBpB"
+        "oH3P5JfrZsdEx/VvVHuLf72au4gpMKbjyhTGgDHYgDHGagQhH/9jYff6GcSxiRksiJdl1qluXf5xzlW1C0uAac98Z8zesksP2Pb4"
+        "tdrtGXB1XXYeq0EkSz86nl/cvTQI6JWdX/0i056PxIZyz8ZXlz/fX5979MZFjDsyU5gj+UhscOmpxF2VrZ3Rc3t/r5odsRISKfLL"
+        "dReuCgEvPXHla0C0RoZ5/ddvqw98vF5yNH3XqD0zCQa3RYYqjkxM0nHj6hvvr5d2D9xWQKgX+igw8GTzT5/SEq+ILJ4leXPkhUQe"
+        "YqPTQM/MONAar4gsDlSmTq1x8K9cIg+x0WkFQG9fL31sMPDarg+bmoZm22rOkrw5sj9xHpgn1DMzDk83fTb7cs1AZerUGgfXsonz"
+        "wDwKKDtBOttLHwXb66fpXE237vmAw+X9Ss59EU1d+J6WMUJvXvoSXtzznjrL+ytTp+9z6MFQ9/g0LWMo4C2ls/wn3hYpyaXvKbmD"
+        "O9G3dWxu2EFzVNlzhE6Ww8q7XTu4Ez1d1fXOCof4JGiOKnsOBWwyBaUlf2KIrlDEbKq4Z0A8TAGbzAYB5n/MQ4woooCtmC2YTUYU"
+        "UcBWTEimmAkJAxZF/gZ5gxjUiXWhnAAAAABJRU5ErkJggg=="),
+    2: (
+        "iVBORw0KGgoAAAANSUhEUgAAAEQAAAAPCAAAAAB45zbBAAACm0lEQVQ4EX3B70/UBQDH8fen05DgwIYysgeuLVBWrVTEO38Ut5U0"
+        "YA61SMeSB07HUNcm/0ZkG4s1Nh+Ina7aam7Rsu2Yp0g/1Aed0jq1/HFoic1fqKDI99P3pFZzs9dLjUIIIYFESCCmmTxjCAAbYwwB"
+        "GBMYYzUiCaFW+m8JWYiQMHnWy2O/GmMDxsYYm0AmwNhqQpsA71sT/ea69Or4MQGrxk+w7FKOkBKkDF7/y0nAxsbYGGxjW01tXDgs"
+        "lkbKxo7dl14v+3ISZq/Ofc+C0etgqIkOYGjODmOMMTYG29gEVhNtfZKWLGQ/iIaS3HciMef3QZXdnoAnn70/r2gAQ3N2GFvzZ54J"
+        "mFmem1t0znbpvCt/Blaj2vpEvOJA69AFUPNvC7++O3flpeJDbrh4ytUv3IyUXB0weG122PDWnUjRVzdfWnxHM6b2sazq2uxzaauR"
+        "jUcuLy/rJ1HxKaLlh2cK06tHCsq/5c2Lw9GGgzeIPZUyeF32FDbmtSdSszYcz7D+/Nl1u4PI5r1jihF//o/neqFuSRfQ+UVuR6a6"
+        "O1HZy5bT6VXVvdDwdJJQR2YQqKsqiozuibZ/MEXL5LXa21B8MKMYdI71AjtHPwHt7Lta/+LQ0IpXPmLL6XRtTQ80lSYJdWQGoWb5"
+        "gfP1FXui7bse0PJgpPZz4AqKQSdw7+dFXZjyTT3jtCZZumIXW7PpyPbjRwvfnkoS2nbyMCQWfOx3C3YXt384SctUf0fqJ+oOoTgm"
+        "NOO9Iz8ClWu6yFuceJ/2Mynm15cElyNJQjsK4G7P5lJuFXaXbO2e4B1/VvVGoUb2ozgPmcqzPGQwjzdrgpAJCTAhxZlmMc1g/kvm"
+        "ESZP5BlQnEeZfxkEmP+lGOIfJiTyzDSLv5nH+gsVkS2eTnD4JAAAAABJRU5ErkJggg=="),
+    3: (
+        "iVBORw0KGgoAAAANSUhEUgAAAD8AAAAPCAAAAAB2TkiuAAACZklEQVQoFV3B20sUaADG4d+LDbqmSIJs1EVbFyl0lYO2jUQRHaS7"
+        "DbID1Dgu2YktRQj/hgw6WdQSe+VetEREGBFhaZFF2YEdh2TZwpmytCy3AyKp8+6nRkTPo5hAQgIhBEgEEpgZBgwYG4whi7FRbE8e"
+        "X9x+LATkZAXi55Le/mUlvf3GYAIbyAI2xjYo1shXJwVzVxUzlnwIlWWpoXllqaEXkEj2YDAG27LB2MaqaiA4zn6gVVpYnbzNopUD"
+        "17TxXScb33UBjvc+MBiMMQYbY4yqGoA/hw8QtIpf/70FFG++Mrp+uG903XBfGhxP9YApjaSyzp3/dF7hE0PxgoFXoKoG4BjaOwta"
+        "mf/L6ayAmpHxsvE3H0vH37Rj4qkeTN3HnMLzw5WVnxSZ/J1VZW+Ln161Yo3A4LnCOnh5gaWxUwKxIf/8lkw3WzLdAtem7hPYG3Iu"
+        "zU7cvef4s76txycjv519r2ikCdqGmoAWWFBzWCC2/9ceT3exI91FUJ+8A6xYnJ/zuq2g/ugEm8ZHKj5BwdVHitIMhw4SHBIcSN4Q"
+        "zKlr/6c23Uk83SmgPtkN5csvPV/zY9vsXUcm2TQxUPEXeBBFoZlpLYCWVN+/qYXVgxepzVxXPHODYHfqFqwsPcO23D8Kdh2dcM3k"
+        "5T0dj1ndgaJAM0ELwuintUV8/rsLJTIdJDIdBPtyYfR0oogPP5wo2nlijM0+V7omXy/arChBpKnFAmEEeWMgEN/JG7MBAwYDtqIE"
+        "QoCYIqYJEN+wyBKYwATGqFwEQiBmCAsQ3zFgphkwBpUjAiEQM4QRU8QXZoqZYmEwYP8PCjMSQHAjDuoAAAAASUVORK5CYII="),
+    4: (
+        "iVBORw0KGgoAAAANSUhEUgAAAD8AAAAPCAAAAAB2TkiuAAACa0lEQVQoFV3B/2vUdQDH8edruznnSTI9htCFMFYoGCbdQYE/KFFQ"
+        "TrZbpRISmaA/hdAPvdd/MPCnIoL5BX9IJGu6z9RRSFDQYpGKGip9mojbLWHmLpvhpnX36vO5EXg9HuqVhOS+ESSQSAgwmISNMTY4"
+        "gXECGydUkkBNvMlJCQStj1hkUk6AwcY1bJzAOKWSJNS2DU5KiI5ihvhXwIABG2ODsXEK2ziBVVKC7Qxtzp0S0quT11n5B3XGgI2N"
+        "MTZOYBt709xlW31I4qkXh5r6Tkmo5+dbQMvKGeiYyayay9XKJrNqLlebMnZT/u59L+mY7JxZunl24pZVkoQotTDUJNCmFRdnROf6"
+        "cwvZl06v2cCfahv/vXMj97Rs7I6f3vhXdmpsXWG+eim/5p+FkQWV6H7icyEhJEExf+Mama2jf2dfjtx7oey1XWd4/adJ1j0z3Nbz"
+        "7W29cXHi7bEb1Hpv/2irQOBsN99deVhbNk/quVd+Ob10/0cLuT0DhChG4WAlRDEKB9c/+wlszxz/cLBi9pa/BhUInO0GbnZy6Ryp"
+        "vtWf6oMjd3N7BghRTPu+A9UQxbTvO/DC8x/DztoX/YMVs3f6K1CBwLFdJH77TLC86zLvPDrO++e/71k7QLg62rqj+Sjh6mjrjuaj"
+        "Lft/GH/yrZGJMFjB797/UlaBut1T34hEV3dzpnJsnuIW7rUfmg0Psi6fqBIeZF0+UXXX1rbq+Njy947cgQ2vVQ/PqkAjtzQ/BExd"
+        "iGJSIYpJGGQepwKNLFKmLkQxqRDFJMz/qcgi08DU9Q/HpPqHY+pMIxVZZBqYuvw0dflp/mMe9y/K1jOUXz6WPQAAAABJRU5ErkJg"
+        "gg=="),
+    5: (
+        "iVBORw0KGgoAAAANSUhEUgAAAF0AAAAPCAAAAACjXJzjAAADdElEQVQ4EVXB/3PPBQDH8efr88WXjx0mx4oopVFxhDupMxeNa4x1"
+        "py6XVXei8+Xz8a8ov3BlN33TiiMf3VXOUtgmqt3c2PH5ZDYsh+0jDNvn/Wqf7SM8HnpDEiKEhBBCSEggAULkmBxjjDHGBmNjY2Pj"
+        "AQEBDgiwyiSQUBBBQgghIYk+EsjA1FsXwJjoPWOMIcDG2BgTQEBgApPFAba1FKRBPSE/eVGIirOnERWN55EACZAF8ziGzeg5YVpa"
+        "bGOwMTY2BNg4L3A/VIZCrL69V0iI8tRppOWNrRJCIECY6cPqMCxubabwum0wxhgbGxv/L7D9elc9KhOh4D2+EhJi2bkWoeWNrRoX"
+        "bbMihVcf77xLdGzP2Fgd4GVNaXD4sQ5TdDk6KjMme8GOjs6MzaaxHZ74T8bRJ1LFF2OlV0+f1VJEaNwlUTHkG6Hyjjbglb9ay26H"
+        "YodvPT3tTvbM5Wcn/xspuFaH8bwRJ67Yz0z/4U5B6e5JM+ki9tuVybPpVKy2gymzbxacPzRt7u3s7xMm9XTXqExIQlJvRKg83AvE"
+        "/jgvmBM+rvKTl4gtPHyDGbGjMnjW+HNNRJbtvzdsybdeWX+Bqc/t8apjaaYV18RW/tSmdxua19WecfBO+y9o/iY4Vct9a5oaMBuO"
+        "NL46ORa+sot4dYaXp+yA0sIaMPDCwpYfh6zbdqewcgvxZAolqjKJZAolqqa++CmUR/Zs3pGByrZaNH8T/T5ZNWorsKapAVh/RHOT"
+        "7a+N2UW8OsNLs7bD4pE15Jiyos8U39lZWLmFeDLNiPe39iaSKUZ8sHXmzO1QEezbXNUFle2HUMlG4OOACW82/gqsOVUPrD9aULyD"
+        "twbv1KbqDOF1J+uHVAQ1wLCJzbzds5sNJ+uXFG8h3nxw0IrQLieafx68IvR19KO6E0UrD/ydqMqYVTe/RyUbObgI6PzS9Fl76hiw"
+        "vu7P1cO5MXTb0A+/uA7jFw0PLodrgIlLIuHr33UzYz6ZkdVd8e6YL+7NEu+OuX1fL0+VDg0ajsfWfn4NP784u1MlYLCQecTgu2By"
+        "BJi8SPguJi9+IEVOPJk2iD5mgAWoBMwjBCbPgOhnHmL6xQ+kyIkn01jkmAEWoAUYzEMEmAEGRJ55wOQkkilyEvvTPGDu0wIwOSZP"
+        "gBF9TB+L+8wDBoo6QJiiDh5m8v4DZL7CruHeUkkAAAAASUVORK5CYII="),
+}
+ROLE_TPL = {k: cv2.imdecode(np.frombuffer(base64.b64decode(v), np.uint8), cv2.IMREAD_GRAYSCALE) for k, v in ROLE_PNG.items()}
+
+
+def log(*a):
+    line = datetime.now().strftime("%H:%M:%S ") + " ".join(str(x) for x in a)
+    try:
+        print(line, flush=True)
+    except UnicodeEncodeError:
+        print(line.encode("ascii", "replace").decode(), flush=True)
+    try:
+        if os.path.exists(LOG) and os.path.getsize(LOG) > 1_000_000:
+            os.replace(LOG, LOG + ".old")
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def http(url, data=None, timeout=4, raw=False):
+    req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None,
+                                 headers={"Content-Type": "application/json", "User-Agent": f"dota-draft-lector/{VERSION}"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read() if raw else json.load(r)
+
+
+# cv2.imread/imwrite fallan en Windows si la ruta tiene tildes; esto no.
+def imread(path):
+    try:
+        return cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
+    except (OSError, cv2.error):
+        return None
+
+
+def imwrite(path, img):
+    cv2.imencode(os.path.splitext(path)[1], img)[1].tofile(path)
+
+
+def load_heroes():
+    """Lista de héroes de OpenDota, guardada un día."""
+    path = os.path.join(APPDIR, "heroes.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            old = json.load(f)
+        if not all("img" in h for h in old):
+            old = []
+    except (OSError, ValueError):
+        old = []
+    if old and time.time() - os.path.getmtime(path) < 86400:
+        return old
+    try:
+        hs = [{"id": h["id"], "name": h["localized_name"], "attr": h["primary_attr"], "img": h["img"].split("?")[0]}
+              for h in http("https://api.opendota.com/api/heroStats", timeout=30)]
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(hs, f)
+        return hs
+    except Exception as e:
+        log("No se pudo actualizar la lista de héroes:", e)
+        return old
+
+
+def load_portraits(heroes):
+    """Retratos oficiales de Steam; se descargan una sola vez a la subcarpeta retratos."""
+    d = os.path.join(APPDIR, "retratos")
+    os.makedirs(d, exist_ok=True)
+    out, failed = {}, []
+    for h in heroes:
+        path = os.path.join(d, h["img"].rsplit("/", 1)[-1])
+        img = imread(path)
+        if img is None:
+            if not failed and not out:
+                log("Descargando los retratos de los héroes (solo la primera vez)...")
+            try:
+                data = http(CDN + h["img"], timeout=15, raw=True)
+                with open(path, "wb") as f:
+                    f.write(data)
+                img = imread(path)
+            except Exception:
+                pass
+        if img is None:
+            failed.append(h["name"])
+        else:
+            extra = imread(os.path.join(d, f"skin_{h['id']}.png"))  # retrato aprendido (ver learn_own)
+            out[h["id"]] = [img] if extra is None else [img, extra]
+    if failed:
+        log("Sin retrato (no se reconocerán):", ", ".join(failed))
+    return out
+
+
+def normalize(frame):
+    """Quita bandas negras y lleva la imagen a 1080 de alto."""
+    small = frame[::8, ::8].max(axis=2) > 24
+    rows, cols = np.flatnonzero(small.mean(1) > .01), np.flatnonzero(small.mean(0) > .01)
+    if len(rows) and len(cols):
+        my = min(rows[0], small.shape[0] - 1 - rows[-1]) * 8
+        mx = min(cols[0], small.shape[1] - 1 - cols[-1]) * 8
+        frame = frame[my:frame.shape[0] - my, mx:frame.shape[1] - mx]
+    h, w = frame.shape[:2]
+    if h != 1080:
+        frame = cv2.resize(frame, (round(w * 1080 / h), 1080), interpolation=cv2.INTER_AREA if h > 1080 else cv2.INTER_LINEAR)
+    return frame
+
+
+class Matcher:
+    """Reconoce qué héroe hay en una casilla de la barra superior."""
+
+    def __init__(self, portraits):
+        self.tpl, self.cache = {}, {}
+        for hid, imgs in portraits.items():
+            for img in imgs:
+                self.add(hid, img)
+
+    def add(self, hid, img):
+        self.tpl.setdefault(hid, []).extend(
+            cv2.resize(img, (round(img.shape[1] * h / img.shape[0] * WORK), round(h * WORK)), interpolation=cv2.INTER_AREA)
+            for h in PORTRAIT_H)
+        self.cache.clear()
+
+    def rank(self, patch):
+        p = cv2.resize(patch, None, fx=WORK, fy=WORK, interpolation=cv2.INTER_AREA)
+        key = (p // 12).tobytes()
+        if key not in self.cache:
+            if len(self.cache) > 300:
+                self.cache.clear()
+            self.cache[key] = sorted(((max(float(cv2.matchTemplate(t, p, cv2.TM_CCOEFF_NORMED).max()) for t in ts), hid)
+                                      for hid, ts in self.tpl.items()), reverse=True)
+        return self.cache[key]
+
+    def read(self, frame):
+        """{'radiant': [id|EMPTY|UNKNOWN x5], 'dire': [...]}, y los puntajes para el diagnóstico."""
+        cx = frame.shape[1] // 2
+        out, info, used = {}, {}, {}
+        for team, xs in SLOTS.items():
+            out[team], info[team] = [], []
+            for i, dx in enumerate(xs):
+                x = cx + dx - PATCH_W // 2
+                patch = frame[PATCH_Y:PATCH_Y + PATCH_H, x:x + PATCH_W]
+                r = self.rank(patch) if self.tpl else []
+                s, hid = r[0] if r else (0, UNKNOWN)
+                gap = s - r[1][0] if len(r) > 1 else 0
+                if s < MIN_SCORE or gap < MIN_GAP:
+                    hid = EMPTY if self.empty(frame, cx + dx) else UNKNOWN
+                elif hid in used and used[hid][0] >= s:
+                    hid = UNKNOWN  # un héroe solo puede estar en una casilla
+                else:
+                    if hid in used:
+                        _, t, j = used[hid]
+                        out[t][j] = UNKNOWN
+                    used[hid] = (s, team, i)
+                out[team].append(hid)
+                info[team].append((s, gap))
+        return out, info
+
+    @staticmethod
+    def empty(frame, x):
+        """Sin pick, la casilla es un degradado oscuro (con la medalla en el centro)."""
+        edge = np.concatenate([frame[14:44, x - 44:x - 28].reshape(-1, 3), frame[14:44, x + 28:x + 44].reshape(-1, 3)])
+        return bool(edge.max(axis=1).mean() < 90 and edge.std(axis=0).mean() < 14)
+
+
+def read_roles(frame, team):
+    """Posición (1 a 5) de cada casilla de tu equipo; 0 si no hay etiqueta (solo salen con roles)."""
+    out, cx = [], frame.shape[1] // 2
+    for dx in SLOTS[team]:
+        g = cv2.cvtColor(frame[ROLE_Y0:ROLE_Y1, cx + dx - ROLE_HALF:cx + dx + ROLE_HALF], cv2.COLOR_BGR2GRAY)
+        r = sorted(((float(cv2.matchTemplate(g, t, cv2.TM_CCOEFF_NORMED).max()), k) for k, t in ROLE_TPL.items()), reverse=True)
+        out.append(r[0][1] if r[0][0] >= ROLE_MIN and r[0][0] - r[1][0] >= .05 else 0)
+    # en una partida con roles no se repite ninguno: si pasa, la lectura no es de fiar
+    return [k if out.count(k) == 1 else 0 for k in out]
+
+
+def layout(heroes):
+    """Casilla de cada héroe en el panel: por atributo y en orden alfabético."""
+    out = []
+    for attr, x0, cols in BLOCKS:
+        for i, h in enumerate(sorted((h for h in heroes if h["attr"] == attr), key=lambda h: h["name"].lower())):
+            r, c = divmod(i, cols)
+            out.append((h, round(x0 + c * PITCH_X), round(TOP + r * PITCH_Y)))
+    return out
+
+
+def is_banned(frame, x, y):
+    """Retrato casi apagado, sin contraste y con la raya roja encima."""
+    t = frame[y + 4:y + 58, x + 3:x + TILE_W - 3].astype(np.int16)
+    g = t.mean(axis=2)
+    if g.std() > BAN_STD or g.max() > BAN_MAX:
+        return False
+    return bool(np.percentile(t[..., 2] - (t[..., 0] + t[..., 1]) / 2, 95) >= BAN_RED)
+
+
+def panel_visible(frame, tiles):
+    """¿Está el panel de héroes en pantalla? Casi todas las casillas tienen retrato."""
+    if frame.shape[1] != 1920 or not tiles:
+        return False
+    g = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    ok = sum(g[y + 6:y + 58, x + 4:x + 40].std() > 25 and
+             abs(float(g[y:y + 60, x + 2:x + 42].mean()) - float(g[y:y + 60, x + TILE_W + 1:x + TILE_W + 6].mean())) > 4
+             for _, x, y in tiles)
+    return ok >= len(tiles) * .45
+
+
+class Draft:
+    """Estado de una selección. Un cambio cuenta cuando dos capturas seguidas coinciden."""
+
+    def __init__(self):
+        self.slots = {"radiant": [EMPTY] * 5, "dire": [EMPTY] * 5}
+        self.prev = None
+        self.ban_seen = {}
+        self.roles = [0] * 5
+
+    def step(self, slots, bans):
+        if self.prev:
+            for t in slots:
+                for i, now in enumerate(slots[t]):
+                    if now != self.prev[t][i] or now == self.slots[t][i]:
+                        continue
+                    if now == UNKNOWN and self.slots[t][i] > 0:
+                        continue  # una animación tapa el retrato: se queda lo que ya se sabía
+                    self.slots[t][i] = now
+        self.prev = slots
+        for hid in bans:
+            self.ban_seen[hid] = self.ban_seen.get(hid, 0) + 1
+
+    def add_roles(self, roles):
+        """Las etiquetas pueden taparse al elegir héroe: se queda la mejor lectura."""
+        if sum(map(bool, roles)) > sum(map(bool, self.roles)):
+            self.roles = roles
+
+    def result(self):
+        picked = {h for t in self.slots.values() for h in t if h > 0}
+        return {"radiant": list(self.slots["radiant"]), "dire": list(self.slots["dire"]), "roles": list(self.roles),
+                "bans": sorted(h for h, n in self.ban_seen.items() if n >= 2 and h not in picked)}
+
+
+def learn_own(draft, matcher, frame, st, heroes):
+    """Las skins especiales cambian el retrato. Dota sí nos dice cuál es tu héroe: si en tu equipo
+    hay una sola casilla sin reconocer, es la tuya, y se guarda su retrato para la próxima vez."""
+    team = draft.slots.get(st.get("team"))
+    hid = next((h["id"] for h in heroes if h["id"] == st.get("hero_id")), 0)
+    if not team or not hid or hid in team or team.count(UNKNOWN) != 1 or EMPTY in team:
+        return
+    i = team.index(UNKNOWN)
+    team[i] = hid
+    x = frame.shape[1] // 2 + SLOTS[st["team"]][i]
+    crop = frame[5:71, x - 50:x + 50].copy()
+    matcher.add(hid, crop)
+    imwrite(os.path.join(APPDIR, "retratos", f"skin_{hid}.png"), crop)
+    log("Aprendí el retrato de tu héroe con esa skin.")
+
+
+class Screen:
+    """Captura el monitor donde está Dota (lo busca solo)."""
+
+    def __init__(self, monitor=0):
+        import mss
+        self.sct = getattr(mss, "MSS", mss.mss)()
+        self.fixed, self.current = monitor, monitor
+
+    def grab(self, i):
+        return normalize(np.ascontiguousarray(np.asarray(self.sct.grab(self.sct.monitors[i]))[:, :, :3]))
+
+    def frame(self, looks_ok):
+        order = [self.current] if self.current else []
+        if not self.fixed:
+            order += [i for i in range(1, len(self.sct.monitors)) if i != self.current]
+        for i in order:
+            f = self.grab(i)
+            if looks_ok(f):
+                if i != self.current:
+                    log(f"Dota está en el monitor {i}.")
+                    self.current = i
+                return f
+        return None
+
+
+def looks_like_draft(slots):
+    """Barra de la selección: hay casillas vacías o reconocidas donde deben estar."""
+    allv = slots["radiant"] + slots["dire"]
+    return sum(v != UNKNOWN for v in allv) >= 3
+
+
+def annotate(frame, tiles, matcher, names):
+    slots, info = matcher.read(frame)
+    panel = panel_visible(frame, tiles)
+    img, cx = frame.copy(), frame.shape[1] // 2
+    for team, xs in SLOTS.items():
+        for i, dx in enumerate(xs):
+            v = slots[team][i]
+            color = (0, 220, 0) if v > 0 else (160, 160, 160) if v == EMPTY else (0, 0, 255)
+            x = cx + dx
+            cv2.rectangle(img, (x - PATCH_W // 2, PATCH_Y), (x + PATCH_W // 2, PATCH_Y + PATCH_H), color, 2)
+            text = names.get(v, "vacia" if v == EMPTY else "?")
+            cv2.rectangle(img, (x - 60, 122), (x + 60, 152), (0, 0, 0), -1)
+            cv2.putText(img, text[:16], (x - 57, 134), cv2.FONT_HERSHEY_SIMPLEX, .4, color, 1, cv2.LINE_AA)
+            cv2.putText(img, "%.2f  +%.2f" % info[team][i], (x - 57, 148), cv2.FONT_HERSHEY_SIMPLEX, .35, color, 1, cv2.LINE_AA)
+    bans = [h["id"] for h, x, y in tiles if panel and is_banned(frame, x, y)]
+    if panel:
+        for h, x, y in tiles:
+            color = (0, 0, 255) if h["id"] in bans else (0, 200, 200)
+            cv2.rectangle(img, (x, y), (x + TILE_W, y + TILE_H), color, 1)
+            cv2.putText(img, h["name"][:7], (x + 1, y + 10), cv2.FONT_HERSHEY_SIMPLEX, .32, (255, 255, 255), 1, cv2.LINE_AA)
+    return img, slots, bans, panel
+
+
+def describe(res, names):
+    f = lambda ids: ", ".join("?" if v == UNKNOWN else names.get(v, str(v)) for v in ids if v != EMPTY) or "-"
+    pos = [("Carry", "Mid", "Offlane", "Support", "Hard support")[r - 1] if r else "?" for r in res.get("roles", [])]
+    extra = f" | Posiciones de tu equipo: {', '.join(pos)}" if any(r != "?" for r in pos) else ""
+    return f"Radiant: {f(res['radiant'])} | Dire: {f(res['dire'])} | Bans: {f(res['bans'])}{extra}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--server", default="http://localhost:8080", help="dirección de tu servidor (el .bat ya la trae)")
+    ap.add_argument("--token", default="")
+    ap.add_argument("--interval", type=float, default=0.7)
+    ap.add_argument("--monitor", type=int, default=0, help="1, 2...; 0 = buscarlo solo")
+    ap.add_argument("--calibrar", action="store_true", help="guarda diagnostico.png de lo que hay en pantalla")
+    ap.add_argument("--imagen", help="como --calibrar, pero con una captura guardada")
+    a = ap.parse_args()
+    server = a.server.rstrip("/")
+
+    heroes = load_heroes()
+    if not heroes:
+        sys.exit("No hay lista de héroes: revisa la conexión a internet y vuelve a abrir el lector.")
+    names, tiles = {h["id"]: h["name"] for h in heroes}, layout(heroes)
+    matcher = Matcher(load_portraits(heroes))
+    diag = os.path.join(APPDIR, "diagnostico.png")
+
+    if a.imagen or a.calibrar:
+        if a.imagen:
+            frame = imread(a.imagen)
+            if frame is None:
+                sys.exit(f"No se pudo abrir {a.imagen}")
+            frame = normalize(frame)
+        else:
+            sc = Screen(a.monitor)
+            frame = sc.frame(lambda f: looks_like_draft(matcher.read(f)[0]))
+            if frame is None:
+                log("No veo la selección de héroes; guardo el monitor principal.")
+                frame = sc.grab(a.monitor or 1)
+        img, slots, bans, panel = annotate(frame, tiles, matcher, names)
+        imwrite(diag, img)
+        roles = max((read_roles(frame, t) for t in SLOTS), key=lambda r: sum(map(bool, r)))
+        log(describe({**slots, "bans": bans, "roles": roles}, names))
+        log("Guardado en", diag)
+        return
+
+    log(f"Lector v{VERSION} listo: {len(heroes)} héroes, {len(matcher.tpl)} retratos. Servidor {server}")
+    log("Solo mira la pantalla durante la selección de héroes. Para detenerlo, cierra esta ventana.")
+    screen, draft, last, sent_at, match, last_frame, warned = Screen(a.monitor), None, None, 0, None, None, False
+    offline = False
+    while True:
+        try:
+            st = http(server + "/gsi/state")
+            if offline:
+                log("Conectado otra vez."); offline = False
+        except Exception as e:
+            if not offline:
+                log("Sin conexión con el servidor:", e); offline = True
+            time.sleep(5); continue
+
+        if not (st.get("connected") and st.get("game_state") in SELECTION):
+            if draft:
+                log("Fin de la selección.", describe(draft.result(), names))
+                if last_frame is not None:
+                    imwrite(diag, annotate(last_frame, tiles, matcher, names)[0])
+                    log("Diagnóstico guardado en", diag)
+                draft = last = last_frame = None
+            time.sleep(1.5); continue
+
+        if draft is None or st.get("match_id") != match:
+            draft, last, match, last_frame, warned = Draft(), None, st.get("match_id"), None, False
+            log("Selección de héroes detectada.")
+        t0 = time.time()
+        frame = screen.frame(lambda f: looks_like_draft(matcher.read(f)[0]))
+        if frame is None:
+            if not warned:
+                log("No veo la barra de la selección. ¿Dota está en 'Ventana sin bordes' y sin otra ventana encima?"); warned = True
+            time.sleep(a.interval); continue
+        last_frame = frame
+        bans = [h["id"] for h, x, y in tiles if is_banned(frame, x, y)] if panel_visible(frame, tiles) else []
+        draft.step(matcher.read(frame)[0], bans)
+        if st.get("team") in SLOTS:
+            draft.add_roles(read_roles(frame, st["team"]))
+        learn_own(draft, matcher, frame, st, heroes)
+        res = draft.result()
+        if res != last or time.time() - sent_at > 5:  # reenvía cada 5 s: así la página sabe que sigue vivo
+            try:
+                http(server + "/gsi/picks", {"token": a.token, "version": VERSION, "match_id": match, **res})
+                if res != last:
+                    log(describe(res, names))
+                last, sent_at = res, time.time()
+            except Exception as e:
+                log("No se pudo enviar:", e)
+        time.sleep(max(.1, a.interval - (time.time() - t0)))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass
+    except Exception as e:
+        log("Error:", repr(e))
+        raise
+__DOTA_ARCHIVO_5__
+cat > "$TMP/iniciar-lector.bat" <<'__DOTA_ARCHIVO_6__'
+@echo off
+title Lector de draft Dota 2 (cierra esta ventana para detenerlo)
+cd /d "%~dp0"
+where py >nul 2>nul || (echo Falta Python 3. Instalalo desde python.org y vuelve a abrir este archivo. & pause & exit /b 1)
+py -3 -c "import mss, cv2, numpy" 2>nul || py -3 -m pip install --user mss opencv-python numpy
+py -3 lector.py --server __SERVER__ --token __TOKEN__ %*
+pause
+__DOTA_ARCHIVO_6__
+cat > "$TMP/requirements.txt" <<'__DOTA_ARCHIVO_7__'
+numpy
+scipy
+scikit-learn
+__DOTA_ARCHIVO_7__
+cat > "$TMP/actualizar.sh" <<'__DOTA_ARCHIVO_8__'
+#!/usr/bin/env bash
+# Mantiene este servidor al día con el repositorio. Si es público entra directo; si es privado, con una llave.
+# El instalador lo deja como el comando:  dota-draft-actualizar
+#   dota-draft-actualizar             descarga la última versión y la instala
+#   dota-draft-actualizar --forzar    reinstala aunque no haya cambios
+#   dota-draft-actualizar --conectar  solo conecta con GitHub (lo usa el instalador)
+set -euo pipefail
+APP="${APP:-/opt/dota-draft}"
+SLUG=wfgongora-git/dota-draft
+PUBLIC="${PUBLIC_URL:-https://github.com/$SLUG.git}"
+URL="${REPO_URL:-git@github.com:$SLUG.git}"
+REPO="$APP/repo"
+KEY="$APP/github_key"
+HOSTS="$APP/github_hosts"
+
+[ "$(id -u)" -eq 0 ] || { echo "Corre esto como root."; exit 1; }
+if ! command -v git >/dev/null || ! command -v ssh-keygen >/dev/null; then
+  apt-get update -qq
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git openssh-client >/dev/null
+fi
+mkdir -p "$APP"
+# Llave propia de este LXC. Solo sirve para leer este repositorio.
+[ -s "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C "lxc-dota-draft" -f "$KEY"
+# Identidad pública de GitHub: evita conectarse a un impostor
+echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$HOSTS"
+export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o UserKnownHostsFile=$HOSTS -o StrictHostKeyChecking=yes"
+
+can_read() { ERR="$(git ls-remote "$URL" refs/heads/master 2>&1 >/dev/null)"; }
+
+connect() {
+  if GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote "$PUBLIC" refs/heads/master >/dev/null 2>&1; then URL="$PUBLIC"; return 0; fi
+  can_read && return 0
+  if [ ! -t 0 ]; then
+    echo "Falta conectar con GitHub. Corre a mano: dota-draft-actualizar"
+    return 1
+  fi
+  cat <<TXT
+
+--- Conectar con GitHub (una sola vez) ---
+1. Abre  https://github.com/$SLUG/settings/keys/new
+2. En "Title" escribe:  LXC Dota
+3. En "Key" pega esta línea completa:
+
+$(cat "$KEY.pub")
+
+4. NO marques "Allow write access" y toca "Add key".
+
+TXT
+  while true; do
+    read -r -p "Cuando esté lista presiona Enter (o escribe s para saltar): " ans || return 1
+    [ "$ans" = "s" ] && return 1
+    can_read && { echo "Conectado con GitHub."; return 0; }
+    echo "Todavía no hay acceso. GitHub respondió: $(echo "$ERR" | head -n 1)"
+  done
+}
+
+connect || { echo "Sin conexión con GitHub: la página sigue funcionando igual. Puedes hacerlo después con: dota-draft-actualizar"; exit 2; }
+
+old=""
+if [ -d "$REPO/.git" ]; then
+  old="$(git -C "$REPO" rev-parse HEAD)"
+  git -C "$REPO" remote set-url origin "$URL"
+  git -C "$REPO" fetch -q origin master
+  git -C "$REPO" reset -q --hard origin/master   # copia de solo lectura: siempre igual a GitHub
+else
+  rm -rf "$REPO"
+  git clone -q --branch master "$URL" "$REPO"
+fi
+[ "${1:-}" = "--conectar" ] && exit 0
+
+new="$(git -C "$REPO" rev-parse HEAD)"
+installed="$(cat "$APP/version" 2>/dev/null || true)"
+if [ "$new" = "$installed" ] && [ "${1:-}" != "--forzar" ]; then
+  echo "Ya tienes la última versión ($(git -C "$REPO" log -1 --format='%h, %cs'))."
+  exit 0
+fi
+if [ -n "$installed" ] && git -C "$REPO" cat-file -e "$installed" 2>/dev/null; then
+  echo "Novedades:"
+  git -C "$REPO" log --no-merges --format='  - %s' "$installed..$new"
+  # Reentrenar tarda: solo si cambió el entrenamiento o todavía no hay modelo
+  if [ -s "${WEB:-/var/www/dota-draft}/model.json" ] && git -C "$REPO" diff --quiet "$installed" "$new" -- entrenar.py requirements.txt; then
+    export SKIP_TRAIN=1
+  fi
+fi
+exec bash "$REPO/instalar.sh"
+__DOTA_ARCHIVO_8__
+cat > "$TMP/instalar.sh" <<'__DOTA_ARCHIVO_9__'
+#!/usr/bin/env bash
+# Instala o actualiza el asistente de draft en un LXC Debian/Ubuntu (como root):
+#   bash instalar.sh
+# Después, para actualizar desde GitHub:   dota-draft-actualizar
+# Opcional:  PORT=8090 ACCOUNT=tu_id TRAIN_TZ=America/Lima SKIP_TRAIN=1 bash instalar.sh
+set -euo pipefail
+CONF=/opt/dota-draft/config
+saved() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null || true; }   # lo que elegiste la vez anterior
+PORT="${PORT:-$(saved PORT)}"; PORT="${PORT:-8080}"
+ACCOUNT="${ACCOUNT:-$(saved ACCOUNT)}"
+TRAIN_TZ="${TRAIN_TZ:-$(saved TRAIN_TZ)}"; TRAIN_TZ="${TRAIN_TZ:-$(readlink -f /etc/localtime | sed -n "s#.*/zoneinfo/##p")}"; TRAIN_TZ="${TRAIN_TZ:-UTC}"   # la del servidor
+GSI_HOST="${GSI_HOST:-$(saved GSI_HOST)}"
+SRC="$(cd "$(dirname "$0")" && pwd)"
+WEB=/var/www/dota-draft
+APP=/opt/dota-draft
+LOG=/var/log/dota-draft.log
+IP="${GSI_HOST:-$(hostname -I | awk '{print $1}')}"
+
+[ "$(id -u)" -eq 0 ] || { echo "Corre este script como root."; exit 1; }
+
+if [ -z "$ACCOUNT" ] && [ ! -f "$CONF" ] && [ -t 0 ]; then
+  echo "Tu ID de cuenta de Dota (el número de tu perfil en el juego, o el de tu página en opendota.com/players/...)."
+  echo "Sirve para usar partidas de tu rango y tu historial. Presiona Enter si prefieres ponerlo después."
+  read -r -p "ID: " ACCOUNT || true
+fi
+ACCOUNT="$(printf %s "$ACCOUNT" | tr -cd 0-9)"
+# Si pegaron el SteamID64, se convierte al ID de Dota
+if [ "${#ACCOUNT}" -eq 17 ]; then ACCOUNT=$((ACCOUNT - 76561197960265728)); fi
+
+echo "==> Paquetes"
+apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx python3 python3-venv ca-certificates curl tzdata cron >/dev/null
+
+echo "==> Archivos"
+mkdir -p "$WEB" "$APP"
+install -m 644 "$SRC/web/index.html" "$SRC/web/amenazas.json" "$SRC/web/posiciones.json" "$WEB/"
+install -m 644 "$SRC/lector.py" "$WEB/lector.py"
+install -m 755 "$SRC/entrenar.py" "$SRC/gsi_server.py" "$APP/"
+install -m 755 "$SRC/actualizar.sh" /usr/local/bin/dota-draft-actualizar
+printf 'PORT=%s\nACCOUNT=%s\nTRAIN_TZ=%s\nGSI_HOST=%s\n' "$PORT" "$ACCOUNT" "$TRAIN_TZ" "$GSI_HOST" > "$CONF"
+rm -f "$WEB/instalar-lector.ps1" "$APP/instalar-lector.ps1" "$APP/lector.py" "$APP/iniciar-lector.bat"
+
+printf '{"account":"%s"}\n' "$ACCOUNT" > "$WEB/config.json"
+
+# Clave para que el receptor solo acepte datos de tu Dota. Se conserva al actualizar.
+[ -s "$APP/gsi_token" ] || od -An -N18 -tx1 /dev/urandom | tr -d ' \n' > "$APP/gsi_token"
+chown root:www-data "$APP/gsi_token"; chmod 640 "$APP/gsi_token"
+TOKEN="$(cat "$APP/gsi_token")"
+
+cat > "$WEB/gamestate_integration_draft.cfg" <<CFG
+"dota-draft"
+{
+    "uri"           "http://${IP}:${PORT}/gsi"
+    "timeout"       "5.0"
+    "buffer"        "0.1"
+    "throttle"      "0.5"
+    "heartbeat"     "10.0"
+    "data"
+    {
+        "provider"  "1"
+        "map"       "1"
+        "player"    "1"
+        "hero"      "1"
+        "items"     "1"
+    }
+    "auth"
+    {
+        "token"     "${TOKEN}"
+    }
+}
+CFG
+sed -e "s#__SERVER__#http://${IP}:${PORT}#" -e "s#__TOKEN__#${TOKEN}#" -e 's/$/\r/' "$SRC/iniciar-lector.bat" > "$WEB/iniciar-lector.bat"
+chmod 644 "$WEB"/*
+
+echo "==> Receptor de Dota"
+cat > /etc/systemd/system/dota-draft-gsi.service <<UNIT
+[Unit]
+Description=Receptor de Dota 2 para el asistente de draft
+After=network.target
+
+[Service]
+User=www-data
+ExecStart=/usr/bin/python3 $APP/gsi_server.py --port 3001 --token-file $APP/gsi_token --db /var/lib/dota-draft/historial.db
+StateDirectory=dota-draft
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable -q dota-draft-gsi
+systemctl restart dota-draft-gsi
+
+echo "==> nginx en el puerto $PORT"
+cat > /etc/nginx/sites-available/dota-draft <<NGINX
+server {
+    listen ${PORT};
+    root ${WEB};
+    index index.html;
+    access_log off;
+    gzip on;
+    gzip_types application/json application/javascript text/css;
+    add_header Cache-Control "no-cache";
+    location /gsi {
+        proxy_pass http://127.0.0.1:3001;
+        client_max_body_size 2m;
+    }
+    location ~ \.(cfg|bat|py)\$ {
+        default_type application/octet-stream;
+        types { }
+        add_header Cache-Control "no-cache";
+        add_header Content-Disposition "attachment";
+    }
+}
+NGINX
+ln -sf /etc/nginx/sites-available/dota-draft /etc/nginx/sites-enabled/dota-draft
+nginx -t -q
+systemctl enable -q nginx
+systemctl restart nginx
+
+echo "==> Entorno de Python"
+[ -x "$APP/venv/bin/python" ] || python3 -m venv "$APP/venv"
+"$APP/venv/bin/pip" install --quiet --disable-pip-version-check --upgrade -r "$SRC/requirements.txt"
+
+cat > "$APP/reentrenar.sh" <<RETRAIN
+#!/usr/bin/env bash
+# flock evita que dos entrenamientos corran a la vez
+cd $APP && exec flock -n $APP/.lock $APP/venv/bin/python -u entrenar.py --account "$ACCOUNT" --db $APP/partidas.db --out $WEB/model.json "\$@"
+RETRAIN
+chmod +x "$APP/reentrenar.sh"
+
+# Todos los días a las 5:20 a. m. de TRAIN_TZ, convertido a la hora del LXC
+T=$(TZ="$TRAIN_TZ" date -d "05:20" +%s)
+echo "$(date -d "@$T" +%-M) $(date -d "@$T" +%-H) * * * root $APP/reentrenar.sh >> $LOG 2>&1" > /etc/cron.d/dota-draft
+echo "10 4 * * * www-data /usr/bin/python3 $APP/gsi_server.py --db /var/lib/dota-draft/historial.db --respaldar /var/lib/dota-draft/copias >/dev/null 2>&1" > /etc/cron.d/dota-draft-copia
+cat > /etc/logrotate.d/dota-draft <<ROT
+$LOG {
+    monthly
+    rotate 3
+    compress
+    missingok
+    notifempty
+}
+ROT
+
+echo "==> Comprobación"
+sleep 1
+curl -fsS -o /dev/null "http://127.0.0.1:${PORT}/" && echo "    página: bien" || echo "    página: NO responde (revisa: systemctl status nginx)"
+curl -fsS "http://127.0.0.1:${PORT}/gsi/state" >/dev/null && echo "    receptor: bien" || echo "    receptor: NO responde (revisa: systemctl status dota-draft-gsi)"
+
+echo
+echo "Página lista: http://${IP}:${PORT}"
+
+# Qué versión quedó instalada, y conexión con GitHub para las próximas
+if [ -d "$SRC/.git" ]; then
+  git -c safe.directory="$SRC" -C "$SRC" rev-parse HEAD > "$APP/version"
+else
+  rm -f "$APP/version"
+  dota-draft-actualizar --conectar || true
+fi
+if [ "${SKIP_TRAIN:-0}" = "1" ]; then
+  echo "Se conserva el modelo actual. Para reentrenar ya: $APP/reentrenar.sh"
+else
+  echo "==> Descargando partidas All Pick de tu rango y entrenando (hasta unos 15 minutos)."
+  echo "    La página ya funciona mientras tanto. Si ves HTTP 429, espera: reintenta solo."
+  "$APP/reentrenar.sh" 2>&1 | tee -a "$LOG" || echo "No se pudo entrenar todavía; se vuelve a intentar cada día a las 5:20 a. m."
+fi
+cat <<FIN
+
+En tu PC con Windows:
+  1. Dota (solo la primera vez): copia http://${IP}:${PORT}/gamestate_integration_draft.cfg en
+     ...\\steamapps\\common\\dota 2 beta\\game\\dota\\cfg\\gamestate_integration\\
+     y agrega -gamestateintegration a las opciones de lanzamiento.
+  2. Lector: descarga en una misma carpeta (reemplaza los anteriores)
+     http://${IP}:${PORT}/lector.py
+     http://${IP}:${PORT}/iniciar-lector.bat
+     y abre iniciar-lector.bat antes de jugar.
+
+Para actualizar cuando haya cambios en GitHub, en este LXC:   dota-draft-actualizar
+Registro del entrenamiento: $LOG
+Historial de tus partidas (se conserva al actualizar): /var/lib/dota-draft/historial.db
+Copias diarias del historial (las últimas 14): /var/lib/dota-draft/copias
+FIN
+__DOTA_ARCHIVO_9__
+bash "$TMP/instalar.sh"

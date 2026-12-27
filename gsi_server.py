@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Receptor de Dota 2 (Game State Integration) y del lector de pantalla.
+
+POST /gsi        Dota envía tu héroe, tu lado y la fase (Valve no manda nada de los demás).
+POST /gsi/picks  lector.py envía los héroes de cada casilla y los bans.
+GET  /gsi/state  la página y el lector leen el estado combinado.
+GET  /gsi/history  historial de partidas; POST /gsi/draft, /gsi/result, /gsi/import y
+                   /gsi/forget lo completan.
+Solo usa la biblioteca estándar de Python.
+"""
+import argparse, hmac, json, os, sqlite3, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
+LOCK = threading.Lock()
+STATE, PICKS = {}, {}
+TOKEN = ""
+DB = None
+DRAFTING = (SELECTION, "DOTA_GAMERULES_STATE_STRATEGY_TIME")
+LIVE = "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS"
+POST = "DOTA_GAMERULES_STATE_POST_GAME"
+
+
+class History:
+    """Una fila por partida. Se llena sola con lo que manda Dota y el lector; la página agrega
+    tus correcciones y el porcentaje que calculó. Solo se escribe cuando algo cambia."""
+    COLS = ("t", "team", "own", "started", "win", "kills", "deaths", "assists", "dur", "lector", "web", "p", "od", "mode", "items")
+
+    def __init__(self, path):
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.db.execute("CREATE TABLE IF NOT EXISTS partidas (id TEXT PRIMARY KEY, t INTEGER, team TEXT, own INTEGER, "
+                        "started INTEGER, win INTEGER, kills INTEGER, deaths INTEGER, assists INTEGER, dur INTEGER, "
+                        "lector TEXT, web TEXT, p REAL)")
+        have = {r[1] for r in self.db.execute("PRAGMA table_info(partidas)")}
+        for c, kind in (("od", "TEXT"), ("mode", "INTEGER"), ("items", "TEXT")):
+            if c not in have:
+                self.db.execute(f"ALTER TABLE partidas ADD COLUMN {c} {kind}")
+        self.db.execute("CREATE TABLE IF NOT EXISTS borradas (id TEXT PRIMARY KEY)")
+        self.db.commit()
+        self.lock, self.last = threading.Lock(), {}
+
+    def save(self, mid, now, **new):
+        new = {k: v for k, v in new.items() if v not in (None, "")}
+        with self.lock:
+            if self.last.get("id") != mid:
+                self.last = {"id": mid}
+            if all(self.last.get(k) == v for k, v in new.items()):
+                return
+            self.last.update(new)
+            self.db.execute("INSERT OR IGNORE INTO partidas (id, t) VALUES (?, ?)", (mid, int(now)))
+            assert set(new) <= set(self.COLS)
+            self.db.execute(f"UPDATE partidas SET {', '.join(k + '=?' for k in new)} WHERE id=?", (*new.values(), mid))
+            self.db.commit()
+
+    def set_result(self, mid, win):
+        with self.lock:
+            self.last = {}
+            n = self.db.execute("UPDATE partidas SET win=?, started=1 WHERE id=?", (win, mid)).rowcount
+            self.db.commit()
+        return n
+
+    def forget(self, mid):
+        with self.lock:
+            self.last = {}
+            self.db.execute("DELETE FROM partidas WHERE id=?", (mid,))
+            self.db.execute("INSERT OR IGNORE INTO borradas VALUES (?)", (mid,))
+            self.db.commit()
+
+    def load(self, rows):
+        """Partidas de OpenDota: crea las que faltan y completa las que Dota ya había registrado."""
+        n = 0
+        with self.lock:
+            self.last = {}
+            gone = {r[0] for r in self.db.execute("SELECT id FROM borradas")}
+            for r in rows:
+                if r["id"] in gone:
+                    continue
+                n += self.db.execute("INSERT OR IGNORE INTO partidas (id, t) VALUES (?, ?)", (r["id"], r["t"])).rowcount
+                keys = [k for k in r if k != "id" and r[k] is not None]
+                self.db.execute(f"UPDATE partidas SET started=1, {', '.join(k + '=?' for k in keys)} WHERE id=?",
+                                (*(r[k] for k in keys), r["id"]))
+            self.db.commit()
+        return n
+
+    def list(self, limit=3000):
+        with self.lock:
+            rows = self.db.execute(f"SELECT id, {', '.join(self.COLS)} FROM partidas WHERE started=1 "
+                                   "ORDER BY t DESC LIMIT ?", (limit,)).fetchall()
+        out = []
+        for r in rows:
+            d = dict(zip(("id", *self.COLS), r))
+            a, b, od = (json.loads(d.pop(k) or "{}") for k in ("web", "lector", "od"))
+            size = lambda x: sum(v > 0 for k in ("radiant", "dire") for v in x.get(k, []))
+            best = a if size(a) >= size(b) else b  # manda la página, salvo que estuviera cerrada
+            d["items"] = json.loads(d["items"] or "[]")
+            d["radiant"], d["dire"] = ([v for v in best.get(k, []) if v > 0] for k in ("radiant", "dire"))
+            if od:  # OpenDota sabe con certeza quién jugó
+                same = all(sorted(d[k]) == sorted(od[k]) for k in ("radiant", "dire"))
+                d["radiant"], d["dire"] = od["radiant"], od["dire"]
+            if best is not a or (od and not same):
+                d["p"] = None  # ese porcentaje era de un draft incompleto o mal leído
+            out.append(d)
+        return out
+
+
+def record(d, s, now):
+    """Guarda lo que Dota dice de la partida en curso."""
+    m, p = obj(d, "map"), obj(d, "player")
+    if not DB or not s["match_id"] or not s["team"] or m.get("customgamename"):
+        return
+    num = lambda v: v if type(v) is int else None
+    new = {}
+    if s["game_state"] in (LIVE, POST):
+        new.update(team=s["team"], own=s["hero_id"] or None, started=1)
+        if m.get("win_team") in ("radiant", "dire"):
+            new.update(win=int(m["win_team"] == s["team"]), kills=num(p.get("kills")), deaths=num(p.get("deaths")),
+                       assists=num(p.get("assists")), dur=num(m.get("clock_time")),
+                       items=json.dumps(s["items"]) if s["items"] else None)
+    if new:
+        DB.save(s["match_id"], now, **new)
+
+
+def obj(d, k):
+    v = d.get(k)
+    return v if isinstance(v, dict) else {}
+
+
+def bag(d):
+    """Tus items (inventario, mochila y alijo), o None si el .cfg es viejo y no los envía."""
+    it = obj(d, "items")
+    if not it:
+        return None
+    names = [obj(it, k).get("name") for k in sorted(it) if k.startswith(("slot", "stash"))]
+    return [n[5:] for n in names if isinstance(n, str) and n.startswith("item_")]
+
+
+def compact(d):
+    m, p, h = obj(d, "map"), obj(d, "player"), obj(d, "hero")
+    name, hid, team = h.get("name"), h.get("id"), p.get("team_name")
+    match = str(m.get("matchid") or "")
+    return {
+        "game_state": str(m.get("game_state") or ""),
+        "match_id": match if match != "0" else "",
+        "team": team if team in ("radiant", "dire") else "",
+        "hero_name": name if isinstance(name, str) and name.startswith("npc_dota_hero_") else "",
+        "hero_id": hid if type(hid) is int and hid > 0 else 0,
+        "player": str(p.get("name") or ""),
+        "slot": p["team_slot"] % 5 if type(p.get("team_slot")) is int and p["team_slot"] >= 0 else None,
+        "gold": p["gold"] if type(p.get("gold")) is int else None,
+        "items": bag(d),
+    }
+
+
+def ids(v, size, low=1):
+    return [x for x in v if type(x) is int and low <= x < 1000][:size] if isinstance(v, list) else []
+
+
+def on_game(d, now):
+    s = compact(d)
+    with LOCK:
+        new_match = s["match_id"] and s["match_id"] != STATE.get("match_id")
+        if new_match or (s["game_state"] == SELECTION and STATE.get("game_state") != SELECTION):
+            PICKS.clear()
+        STATE.clear()
+        STATE.update(s, t=now)
+    record(d, s, now)
+
+
+def on_picks(d, now):
+    with LOCK:
+        PICKS.clear()
+        # -1 = hay un héroe pero no se reconoció; 0 = casilla vacía
+        PICKS.update(radiant=ids(d.get("radiant"), 5, -1), dire=ids(d.get("dire"), 5, -1), bans=ids(d.get("bans"), 30),
+                     roles=[r if r <= 5 else 0 for r in ids(d.get("roles"), 5, 0)],
+                     version=d.get("version") if type(d.get("version")) is int else 1, t=now)
+        mid = STATE.get("match_id")
+        slots = {k: PICKS[k] for k in ("radiant", "dire")}
+        seen = STATE.get("game_state") in DRAFTING and str(d.get("match_id") or "") == mid
+    if DB and mid and seen and any(v > 0 for v in slots["radiant"] + slots["dire"]):
+        DB.save(mid, now, lector=json.dumps(slots))
+
+
+MODES = {1, 2, 3, 4, 5, 16, 22, 23}  # con draft de verdad: ni eventos, ni arcade, ni Ability Draft
+
+
+def from_opendota(m):
+    """Una fila de /players/{id}/matches, o None si no sirve."""
+    if not isinstance(m, dict):
+        return None
+    mid, t, slot, hero = m.get("match_id"), m.get("start_time"), m.get("player_slot"), m.get("hero_id")
+    if not (type(mid) is int and type(t) is int and type(slot) is int and type(m.get("radiant_win")) is bool) \
+            or m.get("game_mode") not in MODES:
+        return None
+    num = lambda k: m[k] if type(m.get(k)) is int else None
+    side = {"radiant": [], "dire": []}
+    for k, p in obj(m, "heroes").items():
+        if k.isdigit() and isinstance(p, dict) and type(p.get("hero_id")) is int and p["hero_id"] > 0:
+            side["radiant" if int(k) < 128 else "dire"].append(p["hero_id"])
+            if int(k) == slot and not hero:
+                hero = p["hero_id"]
+    return {"id": str(mid), "t": t, "team": "radiant" if slot < 128 else "dire", "own": hero if type(hero) is int and hero > 0 else None,
+            "win": int(m["radiant_win"] == (slot < 128)), "kills": num("kills"), "deaths": num("deaths"), "assists": num("assists"),
+            "dur": num("duration"), "mode": m["game_mode"],
+            "od": json.dumps(side) if len(side["radiant"]) == len(side["dire"]) == 5 else None}
+
+
+def on_web(path, d, now):
+    """Lo que manda la página. Devuelve el código HTTP."""
+    if path == "/gsi/import":
+        if not DB or not isinstance(d.get("matches"), list):
+            return 400
+        DB.load([r for r in map(from_opendota, d["matches"][:3000]) if r])
+        return 200
+    mid = d.get("match_id")
+    if not DB or not isinstance(mid, str) or not mid.isdigit() or len(mid) > 20:
+        return 400
+    if path == "/gsi/forget":
+        DB.forget(mid)
+    elif path == "/gsi/result":
+        if type(d.get("win")) is not bool:
+            return 400
+        return 200 if DB.set_result(mid, int(d["win"])) else 404
+    else:
+        if d.get("team") not in ("radiant", "dire"):
+            return 400
+        p = d.get("p")
+        DB.save(mid, now, team=d["team"], own=(ids([d.get("own")], 1) or [None])[0],
+                web=json.dumps({k: ids(d.get(k), 5) for k in ("radiant", "dire")}),
+                p=round(float(p), 4) if type(p) in (int, float) and 0 < p < 1 else None)
+    return 200
+
+
+def snapshot(now):
+    with LOCK:
+        s, p = dict(STATE), dict(PICKS)
+    out = {"connected": False}
+    if s:
+        age = now - s.pop("t")
+        out = {**s, "age": round(age, 1), "connected": age < 45}  # Dota manda señal cada 10-30 s
+    if p and now - p["t"] < 600:
+        age = round(now - p.pop("t"), 1)
+        out["picks"] = {**p, "age": age}
+    return out
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 15
+
+    def reply(self, code, body):
+        b = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_POST(self):
+        path = self.path.split("?")[0].rstrip("/")
+        web = path in ("/gsi/draft", "/gsi/result", "/gsi/forget", "/gsi/import")
+        if path not in ("/gsi", "/gsi/picks") and not web:
+            return self.reply(404, {"error": "ruta"})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if not 0 < n <= 2_000_000:
+                return self.reply(413, {"error": "tamaño"})
+            d = json.loads(self.rfile.read(n))
+            if not isinstance(d, dict):
+                raise ValueError
+        except ValueError:
+            return self.reply(400, {"error": "json"})
+        if web:
+            if "application/json" not in (self.headers.get("Content-Type") or ""):  # así otra web no puede escribir aquí
+                return self.reply(415, {"error": "tipo"})
+            code = on_web(path, d, time.time())
+            return self.reply(code, {"ok": code == 200})
+        token = d.get("token") if path == "/gsi/picks" else obj(d, "auth").get("token")
+        if TOKEN and not hmac.compare_digest(str(token or "").encode(), TOKEN.encode()):
+            return self.reply(403, {"error": "token"})
+        (on_picks if path == "/gsi/picks" else on_game)(d, time.time())
+        self.reply(200, {"ok": True})
+
+    def do_GET(self):
+        path = self.path.split("?")[0].rstrip("/")
+        if path == "/gsi/history":
+            return self.reply(200, DB.list() if DB else [])
+        if path != "/gsi/state":
+            return self.reply(404, {"error": "ruta"})
+        self.reply(200, snapshot(time.time()))
+
+    def log_message(self, *a):
+        pass
+
+
+def backup(src, folder, keep=14):
+    """Copia consistente del historial, aunque el receptor lo esté usando."""
+    if not os.path.exists(src):
+        return
+    os.makedirs(folder, exist_ok=True)
+    dst = os.path.join(folder, time.strftime("historial-%Y-%m-%d.db"))
+    a, b = sqlite3.connect(src), sqlite3.connect(dst + ".tmp")
+    a.backup(b)
+    a.close(); b.close()
+    os.replace(dst + ".tmp", dst)
+    for old in sorted(f for f in os.listdir(folder) if f.startswith("historial-") and f.endswith(".db"))[:-keep]:
+        os.remove(os.path.join(folder, old))
+    print("Copia del historial:", dst)
+
+
+def main():
+    global TOKEN, DB
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=3001)
+    ap.add_argument("--token-file", default="")
+    ap.add_argument("--db", default="", help="archivo del historial de partidas")
+    ap.add_argument("--respaldar", metavar="CARPETA", help="copia --db a esa carpeta y termina")
+    a = ap.parse_args()
+    if a.respaldar:
+        return backup(a.db, a.respaldar)
+    if a.db:
+        DB = History(a.db)
+    if a.token_file:
+        with open(a.token_file) as f:
+            TOKEN = f.read().strip()
+    print(f"Receptor en http://{a.host}:{a.port}/gsi (token: {'sí' if TOKEN else 'no'})", flush=True)
+    ThreadingHTTPServer((a.host, a.port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

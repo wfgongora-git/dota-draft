@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft Dota 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1114;--pan:#161c21;--line:#263038;--ink:#e8edf0;--mut:#8b98a3;--al:#4cc38a;--en:#e5484d;--acc:#f5b83d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+h1,h2{font-family:'Barlow Condensed',sans-serif;margin:0;line-height:1.05}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--pan);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:12px 14px 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;padding:6px 0 12px}
+header h1{font-size:34px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select{background:var(--pan);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px;font-size:16px}
+#st{color:var(--mut);font-size:14px;width:100%}
+.pred{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px}
+.pred .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#pct{font:700 48px/1 'Barlow Condensed',sans-serif;flex:none}
+#ajustes{width:100%}#cfg[aria-expanded=true]{border-color:var(--acc)}
+.bar{height:12px;border-radius:6px;background:var(--en);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--al);transition:width .3s}
+.note{color:var(--mut);font-size:13px;margin-top:8px}
+</style>
+<header>
+  <h1>Draft Dota 2</h1>
+  <div class="ctl">
+    <select id="side" aria-label="Lado">
+      <option value="0">Lado: no sé</option><option value="1">Radiant</option><option value="-1">Dire</option>
+    </select>
+    <button id="undo">Deshacer</button>
+    <button id="reset">Nuevo draft</button>
+    <button id="cfg" aria-expanded="false" aria-controls="ajustes">Ajustes</button>
+  </div>
+  <div style="width:100%"><span id="gsi" class="pill" title="Game State Integration de Dota 2">Dota: sin conectar</span></div>
+  <div id="ajustes" hidden>
+    <div class="ctl">
+    <select id="br" aria-label="Rango">
+      <option value="1">Herald</option><option value="2">Guardian</option><option value="3">Crusader</option><option value="4">Archon</option><option value="5">Legend</option><option value="6">Ancient</option><option value="7">Divine</option><option value="8">Immortal</option>
+    </select>
+    <input id="acc" inputmode="numeric" aria-label="ID de cuenta de Dota" placeholder="ID de cuenta" style="width:130px;min-height:40px;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px">
+    <button id="refresh" title="Ignora la caché y vuelve a descargar">Actualizar datos</button>
+    </div>
+    <div id="me" class="note"></div>
+  </div>
+  <div id="st">Cargando héroes…</div>
+</header>
+<style>
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font:700 20px 'Barlow Condensed',sans-serif;padding:0 16px;min-height:44px;color:var(--mut)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+</style>
+<div class="tabs" role="tablist">
+  <button role="tab" data-v="draft" aria-selected="true">Draft</button>
+  <button role="tab" data-v="items" aria-selected="false">Items</button>
+  <button role="tab" data-v="historial" aria-selected="false">Historial</button>
+</div>
+<div id="vDraft">
+
+<section class="pred">
+  <div class="top"><h2>Probabilidad estimada de ganar</h2><span id="pct">50%</span></div>
+  <div class="bar"><i id="pbar" style="width:50%"></i></div>
+  <div class="note" id="pnote">Agrega héroes a los dos equipos. Es una estimación a partir de winrates y matchups, no una certeza.</div>
+</section>
+
+<style>
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:12px}
+.team{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;border-top:4px solid var(--c)}
+.team h2{font-size:22px;display:flex;justify-content:space-between;gap:8px}
+.team h2 small{font:600 14px Barlow,sans-serif;color:var(--mut)}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.slot{aspect-ratio:16/10;border-radius:6px;border:1px dashed var(--line);background:#0f1418;padding:0;overflow:hidden;position:relative;min-height:0}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot span{position:absolute;inset:auto 0 0 0;font-size:11px;background:#000a;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.own{border:2px solid var(--acc)}
+.sel{outline:2px solid var(--c);outline-offset:2px}
+.bans{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bans button{min-height:32px;font-size:13px;opacity:.75;text-decoration:line-through}
+.warn{margin-top:8px;font-size:14px;color:var(--acc)}
+.mode{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<div class="mode" role="group" aria-label="¿Dónde va el próximo héroe que toques?">
+  <button data-t="e" aria-pressed="true">+ Enemigo</button>
+  <button data-t="a" aria-pressed="false">+ Mi equipo</button>
+  <button data-t="b" aria-pressed="false">+ Ban</button>
+  <button data-t="p" aria-pressed="false">★ Editar mi pool</button>
+</div>
+<style>
+.qe{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#qq{flex:1 1 220px;min-height:44px;background:var(--pan);border:2px solid var(--acc);border-radius:8px;padding:0 12px;font-size:17px}
+#qp{font:700 18px 'Barlow Condensed',sans-serif;color:var(--acc);min-width:120px}
+.qe small{color:var(--mut);font-size:13px;flex-basis:100%}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.pill.on{border-color:var(--al);color:var(--al)}
+</style>
+<div class="qe">
+  <input id="qq" autocomplete="off" spellcheck="false" placeholder="Escribe: am, pa, cm, invo…" aria-label="Agregar héroe rápido">
+  <span id="qp" aria-live="polite"></span>
+  <small><b>Enter</b> agrega donde está marcado arriba · <b>Shift+Enter</b> mi equipo · <b>Ctrl+Enter</b> ban · <b>/</b> vuelve aquí</small>
+</div>
+<div class="teams">
+  <div class="team" style="--c:var(--al)"><h2>Mi equipo <small id="aWr"></small></h2><div class="slots" id="aS"></div><div class="warn" id="warn"></div></div>
+  <div class="team" style="--c:var(--en)"><h2>Enemigos <small id="eWr"></small></h2><div class="slots" id="eS"></div><div class="bans" id="bS"></div></div>
+</div>
+
+<style>
+.sug{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}
+.sug h2{font-size:26px}
+.chips:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{min-height:36px;font-size:14px}
+.chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+ol li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;background:#0f1418;border-radius:8px;padding:6px;cursor:pointer}
+ol li img{width:64px;height:36px;object-fit:cover;border-radius:4px}
+ol li b{display:block}
+ol li small{color:var(--mut);font-size:13px;display:block}
+ol li .sc{font:700 22px 'Barlow Condensed',sans-serif;color:var(--al)}
+ol li .sc.n{color:var(--en)}
+</style>
+<section class="sug">
+  <div id="bans"></div>
+  <h2 id="sugT">Qué pickear</h2>
+  <div class="chips" id="posc" role="group" aria-label="Tu posición en esta partida"></div>
+  <div class="chips" id="roles"></div>
+  <div id="sugVs"></div>
+  <ol id="sug"><li style="cursor:default"><span></span><small>Las sugerencias aparecen cuando cargan los datos.</small></li></ol>
+  <div class="note" id="how"></div>
+</section>
+
+<style>
+.pool{margin-top:12px}
+.pool .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#q{flex:1 1 200px;min-height:44px;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin-top:10px}
+.h{padding:0;border-radius:6px;overflow:hidden;position:relative;aspect-ratio:16/10;min-height:0;border:1px solid var(--line)}
+.h img{width:100%;height:100%;object-fit:cover;display:block}
+.h span{position:absolute;inset:auto 0 0 0;font-size:11px;background:#000b;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.h.used{opacity:.22}
+body.iv .h.used{opacity:1}
+.h.star::after{content:'★';position:absolute;top:1px;right:4px;color:var(--acc);text-shadow:0 0 3px #000}
+.noimg{display:grid;place-items:center;width:100%;height:100%;font:700 18px 'Barlow Condensed',sans-serif;color:var(--mut)}
+</style>
+</div>
+<style>
+#vItems{display:none}
+.ih{display:flex;gap:12px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ih img{width:96px;height:54px;object-fit:cover;border-radius:6px}
+.ih h2{font-size:30px}
+.ph{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.ph h3{font:700 20px 'Barlow Condensed',sans-serif;margin:0 0 8px}
+.its{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;background:#0f1418;border-radius:8px;padding:5px}
+.it img{width:44px;height:32px;object-fit:cover;border-radius:4px}
+.it b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it small{color:var(--mut);font-size:12px}
+.it .bar{height:4px;margin-top:3px;background:var(--line)}
+.it .bar i{background:var(--acc)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.quick button{min-height:36px;font-size:14px}
+</style>
+<style>
+.vs{border-color:var(--acc)}
+.vs .its,#sugVs .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.vs .it,#sugVs .it{align-items:start;padding:8px}
+.vs .it b,#sugVs .it b{font-size:16px;white-space:normal}
+.vs .it small,#sugVs .it small{font-size:13px;display:block}
+.vs .it em,#sugVs .it em{font-style:normal;color:var(--ink)}
+#sugVs h3{font:700 20px 'Barlow Condensed',sans-serif;margin:4px 0 8px}
+#vHist{display:none}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.nums div{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px}
+.nums b{display:block;font:700 36px/1.05 'Barlow Condensed',sans-serif}
+.nums small{color:var(--mut);font-size:13px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.hl{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
+.hl img{width:48px;height:27px;object-fit:cover;border-radius:4px;display:block}
+.g{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}
+.g .l{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px}
+.g .l b{font:700 20px 'Barlow Condensed',sans-serif}
+.g .r{display:flex;flex-wrap:wrap;gap:6px 14px}
+.g .r span{display:flex;gap:3px;border-bottom:3px solid var(--c);padding-bottom:3px}
+.g .r img{width:42px;height:24px;object-fit:cover;border-radius:3px}
+.g .r img.yo{outline:2px solid var(--acc)}
+.g button{min-height:34px;font-size:13px}
+.it.have{opacity:.5}.vs .it small b,#sugVs .it small b{display:inline;font-size:inherit}
+.w{color:var(--al)}.x{color:var(--en)}
+</style>
+<style>
+#bans .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:8px 0 18px}
+#bans button.it{text-align:left;min-height:0;width:100%;grid-template-columns:56px minmax(0,1fr)}
+#bans .it img{width:56px;height:32px}
+#bans .it b{font-size:15px}#bans .it small{display:block}
+#rolsel{min-height:36px;font-size:14px}
+</style>
+<div id="vHist"></div>
+<div id="vItems">
+  <div class="ih" id="iHead"><div><h2>Elige un héroe</h2><div class="note">Toca un héroe abajo para ver sus items más comprados en el parche actual.</div></div></div>
+  <div class="quick" id="iQuick"></div>
+  <div id="iVs"></div>
+  <div id="iBody"></div>
+  <div class="note" id="iNote"></div>
+</div>
+<section class="pool">
+  <div class="row">
+    <input id="q" type="search" placeholder="Buscar héroe…" autocomplete="off" aria-label="Buscar héroe">
+    <div class="chips" id="attr"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+<details class="sug" id="gsiHelp">
+  <summary><b>Conectar Dota 2 (para que el draft se llene solo)</b></summary>
+  <ol style="display:block;margin-top:8px;padding-left:20px;list-style:decimal">
+    <li>Descarga <a id="cfgLink" href="gamestate_integration_draft.cfg" download style="color:var(--acc)">gamestate_integration_draft.cfg</a>.</li>
+    <li>Cópialo en <code>Steam\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\</code> (crea la carpeta si no existe).</li>
+    <li>En Steam: clic derecho en Dota 2 → Propiedades → Opciones de lanzamiento → agrega <code>-gamestateintegration</code>.</li>
+    <li>Reinicia Dota. Cuando entres a una partida, arriba debe decir <b>Dota: conectado</b>.</li>
+  </ol>
+  <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
+  <h3 style="margin:14px 0 4px">Lector de pantalla: aliados, enemigos y bans</h3>
+  <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download style="color:var(--acc)">lector.py</a> e <a href="iniciar-lector.bat" download style="color:var(--acc)">iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
+</details>
+</main>
+
+<script>
+{
+const API='https://api.opendota.com/api', CDN='https://cdn.cloudflare.steamstatic.com';
+const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES={Carry:'Carry',Support:'Support',Initiator:'Iniciador',Disabler:'Disabler',Nuker:'Nuker',Durable:'Tanque',Escape:'Escape',Pusher:'Pusher'};
+const KEY=['Carry','Support','Initiator','Disabler','Durable'];
+const ALIAS={am:'anti-mage',aa:'ancient apparition',ab:'abaddon',alch:'alchemist',aw:'arc warden',axe:'axe',bb:'bristleback',bh:'bounty hunter',bm:'beastmaster',bs:'bloodseeker',bat:'batrider',brew:'brewmaster',bane:'bane',cent:'centaur warrunner',ck:'chaos knight',cm:'crystal maiden',clock:'clockwerk',clink:'clinkz',dawn:'dawnbreaker',dk:'dragon knight',dp:'death prophet',ds:'dark seer',dw:'dark willow',drow:'drow ranger',dazz:'dazzle',disr:'disruptor',ench:'enchantress',ember:'ember spirit',earth:'earth spirit',es:'earthshaker',et:'elder titan',enig:'enigma',fv:'faceless void',void:'faceless void',gyro:'gyrocopter',grim:'grimstroke',hood:'hoodwink',huskar:'huskar',invo:'invoker',io:'io',jakiro:'jakiro',jugg:'juggernaut',kotl:'keeper of the light',kunk:'kunkka',lc:'legion commander',ld:'lone druid',lesh:'leshrac',lich:'lich',ls:'lifestealer',lina:'lina',lion:'lion',luna:'luna',lyc:'lycan',mag:'magnus',mars:'mars',medu:'medusa',dusa:'medusa',meepo:'meepo',mk:'monkey king',mirana:'mirana',potm:'mirana',morph:'morphling',muerta:'muerta',naga:'naga siren',np:"nature's prophet",furion:"nature's prophet",nec:'necrophos',necro:'necrophos',ns:'night stalker',nyx:'nyx assassin',od:'outworld devourer',ogre:'ogre magi',omni:'omniknight',oracle:'oracle',pa:'phantom assassin',pl:'phantom lancer',pango:'pangolier',phx:'phoenix',primal:'primal beast',pb:'primal beast',pudge:'pudge',pugna:'pugna',qop:'queen of pain',razor:'razor',riki:'riki',rubick:'rubick',sb:'spirit breaker',bara:'spirit breaker',sd:'shadow demon',sf:'shadow fiend',sk:'sand king',ss:'shadow shaman',rhasta:'shadow shaman',sil:'silencer',sky:'skywrath mage',slardar:'slardar',slark:'slark',snap:'snapfire',sniper:'sniper',spec:'spectre',storm:'storm spirit',sven:'sven',ta:'templar assassin',tb:'terrorblade',techies:'techies',tide:'tidehunter',timber:'timbersaw',tinker:'tinker',tiny:'tiny',treant:'treant protector',troll:'troll warlord',tusk:'tusk',ug:'underlord',under:'underlord',undying:'undying',ursa:'ursa',vs:'vengeful spirit',venge:'vengeful spirit',veno:'venomancer',viper:'viper',visage:'visage',voids:'void spirit',wd:'witch doctor',wk:'wraith king',wl:'warlock',ww:'winter wyvern',wr:'windranger',weaver:'weaver',zeus:'zeus',marci:'marci',ring:'ring master',kez:'kez',chen:'chen',doom:'doom'};
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'');
+// Puntaje de coincidencia: abreviatura exacta > iniciales > empieza igual > alguna palabra empieza igual > contiene
+function score(h,q){
+  q=norm(q).trim();if(!q)return 1;
+  const n=norm(h.localized_name),ini=n.split(' ').map(w=>w[0]).join('');
+  const al=ALIAS[q.replace(/ /g,'')];
+  if(al&&norm(al)===n)return 100;
+  if(n===q)return 95;
+  if(ini===q)return 80;
+  if(n.startsWith(q))return 70;
+  if(n.split(' ').some(w=>w.startsWith(q)))return 60;
+  if(n.replace(/ /g,'').includes(q.replace(/ /g,'')))return 40;
+  if(Object.entries(ALIAS).some(([k,v])=>k.startsWith(q)&&norm(v)===n))return 30;
+  return 0;
+}
+function best(q,skipUsed){
+  const used=new Set([...st.a,...st.e,...st.b]);
+  let b=null,bs=0;
+  for(const h of H){if(skipUsed&&used.has(h.id))continue;const s=score(h,q);if(s>bs){bs=s;b=h}}
+  return b;
+}
+const ATTR={all:'Todos',str:'Fuerza',agi:'Agilidad',int:'Inteligencia',uni:'Universal'};
+
+let H=[],by={},mu={},st=S.get('draft',{a:[],e:[],b:[]}),hist=[],tgt='e',role=null,onlyPool=false,attr='all',fresh=false;
+let br=S.get('br','5'),pool=new Set(S.get('pool',[])),acc=S.get('acc',null),side=S.get('side','0'),M=null,oldModel=false,mine={};
+let HG=[],hist2mine={},TH={},pop={};
+let PO={},pos=S.get('pos','mis'),posAuto=false,posMano=false,libres=[],live=null;
+let own=S.get('own',0),auto=S.get('auto',{}),ign=new Set(S.get('ign',[])),lastMatch=S.get('match','');
+// own: tu héroe · auto: id→equipo puesto por el lector · ign: los que quitaste a mano y el lector no debe reponer
+for(const k of ['heroStats','cItems','it2'])try{localStorage.removeItem(k)}catch(e){}
+$('br').value=br;$('acc').value=acc||'';$('side').value=side;
+
+const msg=t=>$('st').textContent=t;
+async function cached(key,url,ttl,slim){
+  const c=S.get(key);
+  if(!fresh&&c&&Date.now()-c.t<ttl)return c.d;
+  try{
+    const r=await fetch(url);
+    if(r.status===429)throw new Error('OpenDota limitó las peticiones (429). Espera un minuto.');
+    if(!r.ok)throw new Error('OpenDota respondió '+r.status);
+    let d=await r.json();if(slim)d=slim(d);
+    S.set(key,{t:Date.now(),d});return d;
+  }catch(e){if(c)return c.d;throw e} // mejor datos de ayer que ninguno
+}
+const slimHeroes=l=>l.map(h=>{const o={};for(const k of ['id','name','localized_name','primary_attr','roles','img'])o[k]=h[k];for(let i=1;i<9;i++){o[i+'_pick']=h[i+'_pick'];o[i+'_win']=h[i+'_win']}return o});
+const slimItems=d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,{dname:v.dname,img:v.img,qual:v.qual,cost:v.cost,comp:v.components||undefined}]));
+const img=h=>h&&h.img?CDN+h.img:'';
+const wr=h=>{const p=h[br+'_pick'],w=h[br+'_win'];return p?w/p:.5};
+const pct=x=>(x>=0?'+':'')+(x*100).toFixed(1);
+
+async function loadMU(id){
+  if(mu[id])return;
+  const d=await cached('mu'+id,`${API}/heroes/${id}/matchups`,864e5);
+  const m={};for(const r of d)m[r.hero_id]={g:r.games_played,w:r.wins};mu[id]=m;
+}
+async function ensure(){
+  if(M)return;
+  const ids=[...st.a,...st.e].filter(id=>!mu[id]);
+  if(!ids.length)return;
+  msg('Descargando matchups…');
+  try{for(const id of ids)await loadMU(id);msg(status())}
+  catch(e){msg('Error: '+e.message)}
+  render();
+}
+const status=()=>`${H.length} héroes · rango ${$('br').selectedOptions[0].textContent} · ${M?'modelo entrenado':oldModel?'modelo viejo descartado (mezclaba eventos y Turbo): se usan winrates mientras se reentrena':'sin modelo todavía: se usan winrates de OpenDota'}`;
+
+const sig=x=>1/(1+Math.exp(-x));
+const hw=id=>M&&M.hero[id]||0;
+function pw(x,y){if(!M||x===y)return 0;return x<y?(M.pair[x+'_'+y]||0):-(M.pair[y+'_'+x]||0)}
+function logit(a,e){let L=(+side)*(M?M.intercept:0);for(const x of a)L+=hw(x);for(const z of e)L-=hw(z);for(const x of a)for(const z of e)L+=pw(x,z);return L}
+// Tu rendimiento con un héroe: con pocas partidas casi no pesa (cuenta como si sumaras 100 parejas)
+// Si OpenDota ve tu perfil privado, sirve el historial propio
+const myGames=()=>Object.keys(mine).length?mine:hist2mine;
+function me(id){const r=myGames()[id];if(!r||!r.g)return 0;const p=(r.w+50)/(r.g+100);return Math.log(p/(1-p))}
+async function loadMe(){
+  mine={};$('me').textContent='';
+  if(!acc)return render();
+  try{
+    const [p,hs]=await Promise.all([cached('p'+acc,`${API}/players/${acc}`,216e5),cached('ph'+acc,`${API}/players/${acc}/heroes?date=365`,216e5)]);
+    for(const r of hs)if(r.games)mine[+r.hero_id]={g:r.games,w:r.win};
+    const n=p.profile&&p.profile.personaname;
+    if(!n&&!hs.length){$('me').textContent='No hay datos de esa cuenta. Activa “Expose Public Match Data” en Dota 2 y espera a jugar unas partidas.';return render()}
+    if(!Object.keys(mine).length)try{localStorage.removeItem('ph'+acc);localStorage.removeItem('p'+acc)}catch(e){} // perfil privado: se vuelve a mirar en la próxima visita
+    const tot=Object.values(mine).reduce((s,r)=>s+r.g,0);
+    $('me').textContent=`Jugando como ${n||acc}${p.rank_tier?' · medalla '+$('br').options[Math.min(8,Math.floor(p.rank_tier/10))-1].textContent:''} · ${tot} partidas en el último año con ${Object.keys(mine).length} héroes`;
+    if(p.rank_tier&&S.get('br',null)===null){br=String(Math.min(8,Math.floor(p.rank_tier/10)));$('br').value=br;msg(status())}
+  }catch(e){$('me').textContent='No se pudieron leer tus partidas: '+e.message}
+  render();
+}
+async function loadModel(){
+  try{const r=await fetch('model.json',{cache:'no-cache'});if(r.ok){const m=await r.json();oldModel=m.v!==2;M=oldModel?null:m}}catch(e){M=null}
+}
+
+// Ventaja de c contra e, por encima de lo esperado según sus winrates base. Suaviza muestras pequeñas.
+function adv(c,e){
+  let g,w;
+  if(mu[e]&&mu[e][c]){g=mu[e][c].g;w=g-mu[e][c].w}
+  else if(mu[c]&&mu[c][e]){g=mu[c][e].g;w=mu[c][e].w}
+  else return 0;
+  const exp=Math.min(.7,Math.max(.3,.5+wr(by[c])-wr(by[e])));
+  const k=40;
+  return (w+k*exp)/(g+k)-exp;
+}
+function missing(team){
+  const have=new Set(team.flatMap(id=>by[id].roles));
+  return KEY.filter(r=>!have.has(r));
+}
+// Posiciones: 'mis' son offlane, support y hard support; las demás, un toque
+const POS={mis:['Mis 3 posiciones',[3,4,5]],3:['Offlane',[3]],4:['Support',[4]],5:['Hard support',[5]],1:['Carry',[1]],2:['Mid',[2]],all:['Todas',null]};
+const plays=(id,w=(POS[pos]||POS.mis)[1])=>{return !w||!PO[id]||PO[id].some(p=>w.includes(p))};
+// Qué banear: héroes que salen seguido en tu rango y bajan más tu probabilidad con los héroes que juegas
+function banList(){
+  const g=myGames();
+  let mios=(pool.size?[...pool]:Object.entries(g).filter(([,r])=>r.g>=3).map(([id])=>+id)).filter(id=>by[id]);
+  const enPos=mios.filter(id=>plays(id));if(enPos.length>=3)mios=enPos;
+  if(mios.length<3)return {l:[],n:mios.length};
+  const used=new Set([...st.a,...st.e,...st.b]),tot=H.reduce((t,h)=>t+(h[br+'_pick']||0),0),riv={};
+  for(const m of HG||[])if(m.win!==null)for(const id of m.team==='radiant'?m.dire:m.radiant){const x=riv[id]=riv[id]||{g:0,w:0};x.g++;x.w+=m.win}
+  const lg=id=>{const p=Math.min(.7,Math.max(.3,wr(by[id])));return Math.log(p/(1-p))};
+  const l=H.filter(h=>!used.has(h.id)&&!mios.includes(h.id)&&!pool.has(h.id)).map(h=>{
+    const sale=tot?(h[br+'_pick']||0)/tot*10:0; // cuántas partidas de cada una lo tienen
+    const baja=mios.reduce((t,p)=>t+(M?sig(hw(h.id)-pw(p,h.id)):sig(lg(h.id))),0)/mios.length-.5;
+    return {h,sale,baja,v:sale*baja,r:riv[h.id]};
+  }).filter(x=>x.baja>0).sort((x,y)=>y.v-x.v).slice(0,6);
+  return {l,n:mios.length};
+}
+function renderBans(){
+  const box=$('bans');
+  if(st.a.length||st.e.length||!H.length){box.innerHTML='';return}
+  const {l,n}=banList();
+  box.innerHTML='<h2>Qué banear</h2>'+(l.length?`<div class="its">${l.map(x=>`<button class="it" data-id="${x.h.id}"><img src="${esc(img(x.h))}" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(x.h.localized_name)}</b><small>Te baja ${(x.baja*100).toFixed(1)} puntos · sale en ${Math.round(x.sale*100)}% de las partidas</small>${x.r&&x.r.g>=5?`<small>Le has ganado ${x.r.w} de ${x.r.g}</small>`:''}</span></button>`).join('')}</div><div class="note" style="margin:-10px 0 18px">Calculado contra ${pool.size?'tu pool':'los héroes que más juegas'} (${n}). Tócalo cuando quede baneado.</div>`:`<div class="note" style="margin:6px 0 18px">Marca al menos 3 héroes en tu pool para saber qué te conviene banear.</div>`);
+}
+function suggest(){
+  if(st.a.length>=5)return [];
+  const used=new Set([...st.a,...st.e,...st.b]),miss=st.a.length?missing(st.a):[],now=predict();
+  // Mientras no tengas héroe, las sugerencias son para ti y cuenta tu historial; después son para tu equipo.
+  const mio=st.a.includes(own)?()=>0:me;
+  // con tu héroe elegido, lo que falta es de tus compañeros: sus posiciones, si el lector las leyó
+  const mia=st.a.includes(own),falta=libres.length?libres:null;
+  return H.filter(h=>!used.has(h.id)&&(mia?plays(h.id,falta):plays(h.id))&&(!role||h.roles.includes(role))&&(!onlyPool||pool.has(h.id))).map(h=>{
+    const fill=h.roles.filter(r=>miss.includes(r)),a=[...st.a,h.id];
+    let s,base,vs;
+    if(M){
+      base=sig(hw(h.id))-.5;vs=st.e.map(e=>({e,a:sig(pw(h.id,e))-.5}));
+      s=sig(logit(a,st.e)+me(own)*st.a.includes(own)+mio(h.id))-now;
+    }else{
+      base=wr(h)-.5;vs=st.e.map(e=>({e,a:adv(h.id,e)}));
+      s=base+vs.reduce((t,x)=>t+x.a,0)/2+sig(mio(h.id))-.5;
+    }
+    return {h,s:s+fill.length*.004,base,vs,fill};
+  }).sort((x,y)=>y.s-x.s).slice(0,10);
+}
+function predict(){
+  const yo=st.a.includes(own)?me(own):0; // tu historial solo cuenta para tu héroe, no para el de tus compañeros
+  let L;
+  if(M)L=logit(st.a,st.e);
+  else{
+    L=0;const lo=id=>{const p=Math.min(.7,Math.max(.3,wr(by[id])));return Math.log(p/(1-p))};
+    for(const a of st.a)L+=lo(a);for(const e of st.e)L-=lo(e);
+    for(const a of st.a)for(const e of st.e)L+=2*adv(a,e);
+  }
+  return Math.min(.95,Math.max(.05,sig(L+yo)));
+}
+
+function slot(id,side,i){
+  const h=by[id];
+  if(!h)return `<button class="slot" data-side="${side}" aria-label="Espacio vacío"></button>`;
+  return `<button class="slot ${h.id===own&&side==='a'?'own':''}" data-side="${side}" data-id="${h.id}" title="Quitar ${esc(h.localized_name)}"><img src="${esc(img(h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(h.localized_name)}</span></button>`;
+}
+function render(){
+  S.set('draft',st);S.set('own',own);S.set('auto',auto);S.set('ign',[...ign]);
+  $('aS').innerHTML=[0,1,2,3,4].map(i=>slot(st.a[i],'a',i)).join('');
+  $('eS').innerHTML=[0,1,2,3,4].map(i=>slot(st.e[i],'e',i)).join('');
+  $('bS').innerHTML=st.b.map(id=>`<button data-side="b" data-id="${id}" title="Quitar ban">${esc(by[id].localized_name)}</button>`).join('');
+  document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tgt));
+  $('aS').classList.toggle('sel',tgt==='a');$('eS').classList.toggle('sel',tgt==='e');
+  const avg=t=>t.length?`winrate base medio ${(t.reduce((s,id)=>s+wr(by[id]),0)/t.length*100).toFixed(1)}%`:'';
+  $('aWr').textContent=avg(st.a);$('eWr').textContent=avg(st.e);
+  const m=st.a.length>=3?missing(st.a):[];
+  $('warn').textContent=m.length?'Le falta a tu equipo: '+m.map(r=>ROLES[r]).join(', '):'';
+
+  const p=predict();
+  $('pct').textContent=Math.round(p*100)+'%';
+  $('pct').style.color=p>=.5?'var(--al)':'var(--en)';
+  $('pbar').style.width=(p*100)+'%';
+  $('pnote').textContent=(st.a.length||st.e.length)
+    ?`Con ${st.a.length} de tu equipo y ${st.e.length} del enemigo. El draft inclina la partida unos puntos; no la decide.`
+    :'Agrega héroes a los dos equipos. Es una estimación a partir de winrates y matchups, no una certeza.';
+
+  $('how').textContent=(M
+    ?`Modelo entrenado con ${M.matches.toLocaleString('es')} partidas All Pick de tu rango${M.patch?' del parche '+M.patch:''} (${M.trained_at.slice(0,10)}). Acierta ${(M.test_accuracy*100).toFixed(1)}% en partidas que no había visto; sin mirar el draft se acierta ${(M.test_baseline*100).toFixed(1)}%.${M.useful?'':' Por ahora el draft casi no ayuda a predecir: úsalo solo como guía.'}`
+    :'Todavía no hay modelo: el puntaje usa los winrates de tu rango y los enfrentamientos de OpenDota.')
+    +' El número es cuántos puntos sube tu probabilidad de ganar. Toca una sugerencia para agregarla.';
+  $('roles').hidden=st.a.length>=5;
+  $('sugT').textContent=st.a.length>=5?'Qué comprar':st.a.includes(own)?'Qué le conviene a tu equipo':'Qué pickear';
+  $('how').hidden=st.a.length>=5;
+  renderVs();
+  $('posc').hidden=st.a.length>=5||st.a.includes(own);
+  $('posc').innerHTML=Object.entries(POS).sort((a,b)=>'mis345 1 2all'.indexOf(a[0])-'mis345 1 2all'.indexOf(b[0])).map(([k,v])=>`<button data-p="${k}" aria-pressed="${String(pos)===k}">${v[0]}</button>`).join('')+(posAuto?'<span class="note" style="align-self:center;margin:0">La leyó el lector. Si no es, toca otra.</span>':'');
+  renderBans();
+  $('roles').innerHTML=`<select id="rolsel" aria-label="Tipo de héroe"><option value="">Cualquier tipo</option>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${role===k?'selected':''}>${v}</option>`).join('')}</select>`+
+    `<button data-pool aria-pressed="${onlyPool}">★ Solo mi pool (${pool.size})</button>`+
+    (Object.keys(myGames()).length?`<button data-fill>Llenar pool con mis héroes</button>`:'');
+
+  const sg=H.length?suggest():[];
+  $('sug').innerHTML=sg.length?sg.map(x=>{
+    const top=x.vs.filter(v=>Math.abs(v.a)>.003).sort((a,b)=>b.a-a.a).slice(0,3)
+      .map(v=>`${pct(v.a)} vs ${esc(by[v.e].localized_name)}`).join(' · ');
+    const mg=myGames(),r=mg[x.h.id],po=PO[x.h.id]||[],w=st.a.includes(own)?libres:(POS[pos]||POS.mis)[1]||[],ps=['','carry','mid','offlane','support','hard support'][po.find(p=>w.includes(p))||po[0]||0],you=r?`tú ${Math.round(r.w/r.g*100)}% en ${r.g}`:(Object.keys(mine).length?'no lo juegas':'');
+    const why=[ps,`base ${pct(x.base)}`,top,you,x.fill.length?'aporta '+x.fill.map(r=>ROLES[r]).join(', '):''].filter(Boolean).join(' · ');
+    return `<li data-id="${x.h.id}"><img src="${esc(img(x.h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(x.h.localized_name)}</b><small>${why}</small></div><span class="sc ${x.s<0?'n':''}">${pct(x.s)}</span></li>`;
+  }).join(''):st.a.length>=5?'':`<li style="cursor:default"><span></span><small>${onlyPool&&!pool.size?'Tu pool está vacío: usa “★ Editar mi pool” y toca tus héroes.':'Ningún héroe cumple estos filtros. Prueba con otra posición o quita “Solo mi pool”.'}</small></li>`;
+
+  $('attr').innerHTML=Object.entries(ATTR).map(([k,v])=>`<button data-a="${k}" aria-pressed="${attr===k}">${v}</button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  const used=new Set([...st.a,...st.e,...st.b]);
+  $('grid').innerHTML=H.filter(h=>(attr==='all'||h.primary_attr===attr||(attr==='uni'&&h.primary_attr==='all'))&&(!q||score(h,q)>0))
+    .sort((x,y)=>q?score(y,q)-score(x,q):0)
+    .map(h=>`<button class="h ${used.has(h.id)?'used':''} ${pool.has(h.id)?'star':''}" data-id="${h.id}" title="${esc(h.localized_name)}">${img(h)?`<img src="${esc(img(h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="noimg">${esc(h.localized_name.slice(0,2))}</span>`}<span>${esc(h.localized_name)}</span></button>`).join('');
+}
+
+const drop=id=>{for(const k of ['a','e','b'])st[k]=st[k].filter(x=>x!==id);delete auto[id]};
+function clearDraft(){if(pos!=='mis')S.set('pos',pos='mis');posAuto=posMano=false;libres=[];st={a:[],e:[],b:[]};own=0;auto={};ign.clear();tgt='e'}
+function add(id,k=tgt){
+  if(k==='p'){pool.has(id)?pool.delete(id):pool.add(id);S.set('pool',[...pool]);return render()}
+  if([...st.a,...st.e,...st.b].includes(id))return;
+  if(k!=='b'&&st[k].length>=5)return msg(k==='a'?'Tu equipo ya tiene 5 héroes.':'Los enemigos ya tienen 5 héroes.');
+  hist.push({op:'add',id});ign.delete(id);st[k].push(id);
+  $('q').value='';render();ensure();
+}
+function remove(k,id){hist.push({op:'rm',id,k,own:own===id});drop(id);ign.add(id);if(own===id)own=0;render()}
+function undo(){
+  const h=hist.pop();if(!h)return;
+  if(h.op==='add'){drop(h.id);ign.add(h.id);if(own===h.id)own=0}
+  else if(h.op==='rm'){ign.delete(h.id);if(![...st.a,...st.e,...st.b].includes(h.id)&&(h.k==='b'||st[h.k].length<5)){st[h.k].push(h.id);if(h.own)own=h.id}}
+  else{st=h.st;own=h.own;auto=h.auto;ign.clear()}
+  render();ensure();
+}
+
+document.querySelector('.mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tgt=b.dataset.t;render()}});
+document.querySelector('.teams').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-side]');if(!b)return;
+  if(b.dataset.id)remove(b.dataset.side,+b.dataset.id);
+  else{tgt=b.dataset.side;render()}
+});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.h');if(!b)return;if(view==='items'){showItems(+b.dataset.id);window.scrollTo({top:0,behavior:'smooth'})}else add(+b.dataset.id)});
+$('sug').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li){const id=+li.dataset.id;if(!st.a.includes(own))own=id;add(id,'a')}});
+$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('fill' in b.dataset){Object.entries(myGames()).filter(([,r])=>r.g>=3).sort((x,y)=>y[1].g-x[1].g).slice(0,20).forEach(([id])=>pool.add(+id));S.set('pool',[...pool]);onlyPool=true}else if('pool' in b.dataset)onlyPool=!onlyPool;render()});
+$('roles').addEventListener('change',e=>{role=e.target.value||null;render()});
+$('posc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pos=b.dataset.p;posMano=true;posAuto=false;S.set('pos',pos);render()}});
+$('bans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(+b.dataset.id,'b')});
+$('attr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){attr=b.dataset.a;render()}});
+$('q').addEventListener('input',render);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('grid').querySelector(view==='items'?'.h':'.h:not(.used)');if(f)view==='items'?showItems(+f.dataset.id):add(+f.dataset.id,e.shiftKey?'a':(e.ctrlKey||e.metaKey)?'b':tgt)}});
+$('br').addEventListener('change',e=>{br=e.target.value;S.set('br',br);msg(status());render()});
+$('side').addEventListener('change',e=>{side=e.target.value;S.set('side',side);render()});
+$('acc').addEventListener('change',e=>{acc=e.target.value.replace(/\D/g,'');S.set('acc',acc);loadMe()});
+$('undo').addEventListener('click',undo);
+$('reset').addEventListener('click',()=>{hist.push({op:'reset',st,own,auto});clearDraft();render()});
+$('cfg').addEventListener('click',()=>{const h=$('ajustes').hidden=!$('ajustes').hidden;$('cfg').setAttribute('aria-expanded',!h)});
+$('refresh').addEventListener('click',async()=>{fresh=true;mu={};IT={};try{await init()}finally{fresh=false}});
+
+let view='draft',IT={},IID={},patch='',ih=null;
+const PH=[['start_game_items','Inicio'],['early_game_items','Early (0–10 min)'],['mid_game_items','Mid (10–25 min)'],['late_game_items','Late (25+ min)']];
+async function loadItemsMeta(){
+  if(Object.keys(IT).length)return;
+  const [items,ids,pat]=await Promise.all([cached('it3',`${API}/constants/items`,6048e5,slimItems),cached('cIds',`${API}/constants/item_ids`,6048e5),cached('cPatch',`${API}/constants/patch`,864e5)]);
+  IT=items;IID=ids;const l=pat[pat.length-1];patch=l?l.name:'';
+}
+async function loadPop(id){return pop[id]=await cached('ip'+id,`${API}/heroes/${id}/itemPopularity`,864e5)}
+async function loadThreats(){
+  try{const r=await fetch('posiciones.json',{cache:'no-cache'});if(r.ok)PO=await r.json()}catch(e){}
+  try{const r=await fetch('amenazas.json',{cache:'no-cache'});if(r.ok)TH=await r.json()}catch(e){}}
+
+// --- Qué comprar contra estos enemigos ---
+// Amenazas: amenazas.json, revisadas con los datos del parche. Reglas: qué amenaza responde cada item y cuánto.
+const NEED={ctrl:['su control',1],magia:['su daño mágico',.7],fis:['su daño físico',.7],cura:['su curación',1.1],eva:['su evasión',1.6],inv:['sus invisibles',1.7],ilu:['sus ilusiones e invocaciones',1.1],unit:['sus hechizos dirigidos',1],dis:['sus silencios y raíces',.8],pas:['sus pasivas',.9],esc:['sus escapes',.8]};
+const RULES={
+  black_king_bar:[{ctrl:1,dis:.6,magia:.5},'Los hechizos no te afectan mientras dura'],
+  pipe:[{magia:1},'Escudo mágico para todo el equipo'],
+  eternal_shroud:[{magia:.8},'Resistes más cuanto más daño mágico recibes'],
+  mage_slayer:[{magia:.75},'Al que golpeas le baja el daño de hechizos'],
+  glimmer_cape:[{magia:.7},'Salva a un aliado: invisibilidad y barrera mágica'],
+  sphere:[{unit:1.2},'Bloquea un hechizo dirigido cada cierto tiempo'],
+  lotus_orb:[{unit:1,dis:.6},'Devuelve hechizos dirigidos y disipa'],
+  manta:[{dis:1.2},'Disipa silencios y raíces de ti mismo'],
+  cyclone:[{dis:1.1},'Te disipa y te vuelve invulnerable un momento'],
+  spirit_vessel:[{cura:1.1},'Recorta la curación del objetivo'],
+  skadi:[{cura:.9},'Tus golpes recortan su curación y lo frenan'],
+  monkey_king_bar:[{eva:1.3},'Tus golpes atraviesan la evasión'],
+  silver_edge:[{pas:1.2},'Apaga las pasivas del que golpeas'],
+  dust:[{inv:1.2},'Revela a los invisibles cerca de ti'],
+  ward_sentry:[{inv:1.1},'Visión de invisibles en una zona'],
+  gem:[{inv:.9},'Visión de invisibles permanente; se cae si mueres'],
+  heavens_halberd:[{fis:1},'Desarma a su golpeador'],
+  ghost:[{fis:.9},'Inmune a golpes unos segundos'],
+  shivas_guard:[{fis:.9},'Armadura y les baja la velocidad de ataque'],
+  crimson_guard:[{fis:.7,ilu:.9},'Bloquea parte de cada golpe a todo el equipo'],
+  blade_mail:[{fis:.65,magia:.3},'Les devuelve el daño que te hacen'],
+  mjollnir:[{ilu:1.1},'Rayos que saltan entre varias unidades'],
+  radiance:[{ilu:1},'Quema a todo lo que esté cerca'],
+  orchid:[{esc:1},'Los silencia antes de que escapen'],
+  sheepstick:[{esc:1.1},'Los convierte en animal: no escapan'],
+  rod_of_atos:[{esc:.9},'Los deja enraizados para que no escapen']};
+const CHEAP=['dust','ward_sentry','gem'];
+// Qué tan usual es el item en tu héroe (0 a 1), según OpenDota
+function usual(hero,key){
+  const d=pop[hero];if(!d)return null;
+  let m=0;
+  for(const k of ['early_game_items','mid_game_items','late_game_items']){
+    const e=Object.entries(d[k]||{}).filter(([i])=>IID[i]&&IT[IID[i]]&&IT[IID[i]].qual!=='consumable'&&!IID[i].startsWith('recipe_'));
+    const max=Math.max(1,...e.map(x=>x[1])),f=e.find(([i])=>IID[i]===key);
+    if(f)m=Math.max(m,f[1]/max);
+  }
+  return m;
+}
+function counters(hero){
+  const out=[];
+  for(const [key,[cov,why]] of Object.entries(RULES)){
+    const it=IT[key];if(!it)continue; // si un parche lo quita, deja de salir
+    let sum=0;const by2={};
+    for(const e of st.e)for(const [tag,w,ab] of TH[e]||[])if(cov[tag]){
+      const v=w*cov[tag]*NEED[tag][1];sum+=v;const b=by2[tag]=by2[tag]||{v:0,l:[]};b.v+=v;b.l.push([w,`${ab} (${by[e].localized_name})`]);
+    }
+    if(sum<1.8)continue; // amenaza menor: no amerita cambiar la compra
+    const u=CHEAP.includes(key)?null:usual(hero,key),fit=u===null?1:u>=.25?1.35:u>=.08?1.1:u>=.02?.75:.35;
+    const [tag,b]=Object.entries(by2).sort((x,y)=>y[1].v-x[1].v)[0];
+    out.push({key,it,why,tag,u,s:sum*fit,src:b.l.sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>x[1])});
+  }
+  const n={};
+  return out.sort((a,b)=>b.s-a.s).filter(x=>(n[x.tag]=(n[x.tag]||0)+1)<=2);
+}
+// Oro que falta para un item, descontando las piezas que ya tienes (cada una se usa una sola vez)
+function owned(key,bag){
+  const i=bag.indexOf(key);if(i>=0){bag.splice(i,1);return IT[key]?IT[key].cost||0:0}
+  const rc='recipe_'+key,r=bag.indexOf(rc);let base=0;
+  if(r>=0&&IT[rc]){bag.splice(r,1);base=IT[rc].cost||0}
+  return base+((IT[key]||{}).comp||[]).reduce((t,c)=>t+(IT[c]?owned(c,bag):0),0);
+}
+function progress(key){
+  if(!live||!live.items)return null;
+  if(!CHEAP.includes(key)&&live.items.includes(key))return {have:true};
+  const cost=IT[key].cost||0,pieces=owned(key,[...live.items]);
+  return {have:false,pieces,left:Math.max(0,cost-pieces-(live.gold||0))};
+}
+const progText=(x,g=progress(x.key))=>!g?`${esc(x.it.cost)} oro`:g.have?'<b class="w">Ya lo tienes</b>':(g.left?`Te faltan <b>${g.left}</b> de oro`:'<b class="w">Te alcanza ya</b>')+(g.pieces?` · tienes piezas por ${g.pieces}`:'');
+function vsHtml(list){
+  if(live&&live.items)list=[...list].sort((a,b)=>!!progress(a.key).have-!!progress(b.key).have); // lo comprado, al final
+  return `<div class="its">${list.map(x=>`<div class="it ${(progress(x.key)||{}).have?'have':''}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b><small>${progText(x)}${x.u===null?'':x.u>=.25?' · muy usado en tu héroe':x.u>=.02?'':' · poco usual en tu héroe'}</small><small><em>${esc(x.why)}.</em> Contra ${NEED[x.tag][0]}: ${esc(x.src.join(', '))}</small></div></div>`).join('')}</div>`;
+}
+let vsBusy=0;
+function renderVs(){
+  const full=st.a.length>=5,hero=view==='items'?ih:own;
+  $('iVs').innerHTML='';$('sugVs').innerHTML='';
+  const box=view==='items'?$('iVs'):full?$('sugVs'):null;
+  if(!box||!H.length)return;
+  if(!st.e.length){if(full)box.innerHTML='<div class="note">Cuando haya enemigos, aquí verás qué comprar contra ellos.</div>';return}
+  if(!Object.keys(IT).length||(hero&&!pop[hero])){ // faltan datos: se piden una vez y se vuelve a pintar
+    if(vsBusy===(hero||-1))return;
+    vsBusy=hero||-1;
+    Promise.all([loadItemsMeta(),hero?loadPop(hero).catch(()=>{pop[hero]={}}):0]).then(()=>{vsBusy=0;renderVs()})
+      .catch(e=>{box.innerHTML='<div class="note">No se pudieron cargar los items: '+esc(e.message)+'</div>'});
+    return;
+  }
+  const l=counters(hero).slice(0,view==='items'?8:6),who=hero&&by[hero]?' con '+esc(by[hero].localized_name):'';
+  const body=l.length?vsHtml(l):'<div class="note">Ninguna amenaza pide un item especial: sigue tu compra normal.</div>';
+  box.innerHTML=view==='items'
+    ?`<section class="ph vs"><h3>Contra estos enemigos${who}</h3>${body}<div class="note">Son opciones, no una lista para comprar entera: elige según quién te esté matando.</div></section>`
+    :`<h3>Contra estos enemigos${who}</h3>${body}`;
+}
+
+// --- Historial: lo guarda el LXC; aquí se muestra y se completa ---
+const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+let savedDraft='';
+function saveDraft(s){ // cada cambio del draft de la partida en curso, con el porcentaje que mostró la página
+  if(!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
+  const [r,d]=s.team==='radiant'?[st.a,st.e]:[st.e,st.a];
+  const b={match_id:s.match_id,team:s.team,own:own||0,radiant:r,dire:d,p:st.a.length===5&&st.e.length===5?predict():null},k=JSON.stringify(b);
+  if(k===savedDraft)return;
+  savedDraft=k;post('gsi/draft',b).then(r=>{if(!r.ok)savedDraft=''}).catch(()=>{savedDraft=''});
+}
+// Tus partidas del último año en OpenDota: una llamada, como mucho cada hora
+async function importOD(force){
+  const k='imp'+acc;
+  if(!acc||(!force&&Date.now()-S.get(k,0)<36e5))return false;
+  try{
+    const r=await fetch(`${API}/players/${acc}/matches?date=365&project=heroes`);if(!r.ok)return false;
+    const matches=(await r.json()).map(m=>({...m,heroes:Object.fromEntries(Object.entries(m.heroes||{}).map(([i,p])=>[i,{hero_id:p&&p.hero_id}]))}));
+    if(!matches.length)return false;
+    if(!(await post('gsi/import',{matches})).ok)return false;
+    S.set(k,Date.now());return true;
+  }catch(e){return false}
+}
+async function loadHist(){
+  try{const r=await fetch('gsi/history',{cache:'no-store'});if(!r.ok)throw 0;HG=await r.json()}catch(e){HG=null}
+  hist2mine={};
+  for(const g of HG||[])if(g.own&&g.win!==null){const m=hist2mine[g.own]=hist2mine[g.own]||{g:0,w:0};m.g++;m.w+=g.win}
+  if((HG||[]).some(g=>(g.items||[]).length))await loadItemsMeta().catch(()=>{});
+  if(view==='historial'&&H.length)renderHist();
+  // Si saliste antes de que Dota anunciara el ganador, se le pregunta a OpenDota
+  const pend=(HG||[]).filter(g=>g.win===null&&Date.now()/1000-g.t>5400&&!S.get('sin'+g.id)).slice(0,3);
+  let ch=false;
+  for(const g of pend){
+    try{
+      const r=await fetch(`${API}/matches/${g.id}`);
+      if(r.status===404){if(Date.now()/1000-g.t>172800)S.set('sin'+g.id,1);continue}
+      if(!r.ok)break;
+      const m=await r.json();
+      if(typeof m.radiant_win==='boolean'){await post('gsi/result',{match_id:g.id,win:m.radiant_win===(g.team==='radiant')});ch=true}
+    }catch(e){break}
+  }
+  if(ch)return loadHist();
+}
+const share=(w,g)=>Math.round(w/g*100)+'%';
+function renderHist(){
+  const box=$('vHist');
+  if(!HG){box.innerHTML='<section class="ph">No se pudo leer el historial del servidor.</section>';return}
+  if(!HG.length){box.innerHTML='<section class="ph"><h3>Todavía no hay partidas</h3><div class="note">Se guardan solas desde la próxima que juegues con Dota conectado, y si tu perfil de OpenDota es público también se traen las del último año: los 10 héroes, el porcentaje que te dio la página y si ganaste.</div></section>';return}
+  const done=HG.filter(g=>g.win!==null),w=done.reduce((t,g)=>t+g.win,0);
+  const pr=done.filter(g=>g.p!==null),hit=pr.filter(g=>(g.p>=.5)===!!g.win).length;
+  // Partidas de antes: qué habría dicho el modelo de hoy, sin usar tu historial (sería hacer trampa)
+  const old=M?done.filter(g=>g.p===null&&g.mode===22&&g.radiant.length===5&&g.dire.length===5).map(g=>({...g,q:sig(M.intercept+g.radiant.reduce((t,x)=>t+hw(x),0)-g.dire.reduce((t,x)=>t+hw(x),0)+g.radiant.reduce((t,x)=>t+g.dire.reduce((u,z)=>u+pw(x,z),0),0))})).map(g=>({win:g.win,q:g.team==='radiant'?g.q:1-g.q})):[];
+  const oh=old.filter(g=>(g.q>=.5)===!!g.win).length,of=old.filter(g=>g.q>=.5),oc=old.filter(g=>g.q<.5);
+  const fav=pr.filter(g=>g.p>=.5),con=pr.filter(g=>g.p<.5),sum=l=>l.reduce((t,g)=>t+g.win,0);
+  const agg=pick=>{const m={};for(const g of done)for(const id of pick(g)){const x=m[id]=m[id]||{id,g:0,w:0};x.g++;x.w+=g.win}return Object.values(m)};
+  const mis=agg(g=>g.own?[g.own]:[]).sort((a,b)=>b.g-a.g||b.w-a.w).slice(0,8);
+  const riv=agg(g=>g.team==='radiant'?g.dire:g.radiant).filter(x=>x.g>=(done.length>=100?8:3)&&x.w/x.g<.5).sort((a,b)=>a.w/a.g-b.w/b.g||b.g-a.g).slice(0,8);
+  const pic=(id,c='')=>by[id]?`<img class="${c}" src="${esc(img(by[id]))}" alt="${esc(by[id].localized_name)}" title="${esc(by[id].localized_name)}" loading="lazy">`:'';
+  const row=x=>`<div class="hl">${pic(x.id)}<span>${esc((by[x.id]||{}).localized_name||x.id)}</span><b>${x.w} de ${x.g}</b></div>`;
+  box.innerHTML=`<div class="nums">
+    <div><b>${done.length?share(w,done.length):'–'}</b><small>de victorias: ${w} de ${done.length}</small></div>
+    ${pr.length?`<div><b>${share(hit,pr.length)}</b><small>acertó el predictor: ${hit} de ${pr.length}</small></div>
+    <div><b>${fav.length?`${sum(fav)} de ${fav.length}`:'–'}</b><small>ganadas cuando te daba ventaja</small></div>
+    <div><b>${con.length?`${sum(con)} de ${con.length}`:'–'}</b><small>ganadas cuando te daba desventaja</small></div>`:''}</div>
+    ${!pr.length?'<div class="note">Desde tu próxima partida con la página abierta, aquí verás cuántas veces acierta el predictor.</div>':pr.length<30?`<div class="note">Con ${pr.length} ${pr.length===1?'partida':'partidas'} esto todavía es casi suerte. Desde unas 30 empieza a decir algo, y con 100 bastante más.</div>`:''}
+    ${old.length?`<section class="ph"><h3>El modelo de hoy en tus ${old.length} partidas All Pick anteriores</h3><div>Habría acertado <b>${oh} de ${old.length}</b> (${share(oh,old.length)}). Ganaste ${of.length?`${share(sum(of),of.length)} de las ${of.length} donde te veía con ventaja`:'0 con ventaja'} y ${oc.length?`${share(sum(oc),oc.length)} de las ${oc.length} donde te veía en desventaja`:'0 en desventaja'}.</div><div class="note">Si los dos últimos porcentajes son parecidos, el draft no está decidiendo tus partidas.</div></section>`:''}
+    <div class="two"><section class="ph"><h3>Tus héroes</h3>${mis.map(row).join('')||'<div class="note">Aún sin datos.</div>'}</section>
+    <section class="ph"><h3>Rivales que más te ganan</h3>${riv.map(row).join('')||'<div class="note">Aparecen cuando te hayas cruzado varias veces con un héroe.</div>'}${riv.length?'<div class="note">Victorias tuyas contra cada uno.</div>':''}</section></div>
+    <section class="ph"><h3>Partidas${HG.length>50?' (las 50 más recientes)':''}</h3>${HG.slice(0,50).map(g=>{
+      const [a,e]=g.team==='radiant'?[g.radiant,g.dire]:[g.dire,g.radiant];
+      return `<div class="g" data-m="${esc(g.id)}"><div class="l"><b class="${g.win===null?'':g.win?'w':'x'}">${g.win===null?'Sin resultado':g.win?'Ganada':'Perdida'}</b><span>${new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>${g.p!==null?`<span>Te daba ${Math.round(g.p*100)}%</span>`:''}${g.kills!==null?`<span>${g.kills}/${g.deaths}/${g.assists}</span>`:''}${g.dur>0?`<span>${Math.round(g.dur/60)} min</span>`:''}${g.mode===23?'<span>Turbo</span>':''}</div>
+      <div class="r"><span style="--c:var(--al)">${a.map(id=>pic(id,id===g.own?'yo':'')).join('')||'sin draft'}</span><span style="--c:var(--en)">${e.map(id=>pic(id)).join('')||'sin draft'}</span></div>
+      ${(g.items||[]).some(k=>IT[k]&&IT[k].cost>=1000)?`<div class="r"><span style="--c:transparent">${g.items.filter(k=>IT[k]&&IT[k].cost>=1000).map(k=>`<img src="${esc(IT[k].img?CDN+IT[k].img:'')}" alt="${esc(IT[k].dname||k)}" title="${esc(IT[k].dname||k)}" loading="lazy">`).join('')}</span></div>`:''}
+      <div class="l">${g.win===null?'<button data-w="1">La gané</button><button data-w="0">La perdí</button>':''}<button data-del>Borrar</button></div></div>`}).join('')}<div class="note"><a href="gsi/history" download="historial-dota.json" style="color:var(--acc)">Descargar una copia del historial</a></div></section>`;
+}
+$('vHist').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const id=b.closest('.g').dataset.m;
+  if('del' in b.dataset&&!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Borrar? Toca otra vez';return}
+  try{await ('del' in b.dataset?post('gsi/forget',{match_id:id}):post('gsi/result',{match_id:id,win:b.dataset.w==='1'}))}catch(x){}
+  loadHist();
+});
+async function showItems(id){
+  ih=id;const h=by[id];if(!h)return;
+  renderVs();
+  $('iHead').innerHTML=`<img src="${esc(img(h))}" alt="" onerror="this.style.visibility='hidden'"><div><h2>${esc(h.localized_name)}</h2><div class="note" id="iSub">Cargando items…</div></div>`;
+  $('iBody').innerHTML='';
+  try{
+    await loadItemsMeta();
+    const d=await loadPop(id);
+    $('iBody').innerHTML=PH.map(([k,t],pi)=>{
+      const list=Object.entries(d[k]||{}).map(([iid,n])=>{const key=IID[iid],it=key&&IT[key];return it?{key,it,n}:null})
+        .filter(x=>x&&!x.key.startsWith('recipe_')&&(pi===0||x.it.qual!=='consumable'))
+        .sort((a,b)=>b.n-a.n).slice(0,pi===0?10:8);
+      if(!list.length)return '';
+      const max=list[0].n;
+      return `<section class="ph"><h3>${t}</h3><div class="its">${list.map(x=>`<div class="it" title="${esc(x.it.dname||x.key)}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b><small>${x.it.cost?esc(x.it.cost)+' oro · ':''}${esc(x.n)} partidas</small><div class="bar"><i style="width:${Math.round(x.n/max*100)}%"></i></div></div></div>`).join('')}</div></section>`;
+    }).join('')||'<div class="note">OpenDota no tiene datos de items para este héroe todavía.</div>';
+    const r=myGames()[id];
+    $('iSub').textContent=`Parche ${patch||'actual'}`+(r?` · tú: ${Math.round(r.w/r.g*100)}% en ${r.g} partidas`:'');
+  }catch(e){$('iSub').textContent='No se pudieron cargar los items: '+e.message}
+}
+function setView(v){
+  view=v;document.body.classList.toggle('iv',v==='items');
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  $('vDraft').style.display=v==='draft'?'':'none';$('vItems').style.display=v==='items'?'block':'none';$('vHist').style.display=v==='historial'?'block':'none';
+  document.querySelector('.pool').style.display=v==='historial'?'none':'';
+  if(v==='historial')loadHist();
+  const q=[...st.a,...st.e];
+  $('iQuick').innerHTML=q.length?q.map(id=>`<button data-id="${id}" style="border-color:${st.a.includes(id)?'var(--al)':'var(--en)'}">${esc(by[id].localized_name)}</button>`).join(''):'';
+  if(v==='items'){const m=st.a.includes(own)?own:0;if(m&&!st.a.includes(ih))showItems(m);else renderVs()}
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+$('iQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showItems(+b.dataset.id)});
+
+function qPreview(){
+  const v=$('qq').value;if(!v.trim()){$('qp').textContent='';return}
+  const h=best(v,true);$('qp').textContent=h?'→ '+h.localized_name:'sin coincidencia';
+}
+$('qq').addEventListener('input',qPreview);
+$('qq').addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('qq').value='';qPreview();return}
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  const h=best($('qq').value,true);if(!h)return;
+  if(view==='items'){showItems(h.id)}
+  else add(h.id,e.shiftKey?'a':(e.ctrlKey||e.metaKey)?'b':tgt==='p'?'e':tgt);
+  $('qq').value='';qPreview();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)){e.preventDefault();$('qq').focus()}
+});
+
+// --- Dota (GSI) envía tu héroe, tu lado y la fase; el lector de pantalla, las 10 casillas y los bans ---
+const LECTOR=2,LECTOR_NUEVO=3,SEL='DOTA_GAMERULES_STATE_HERO_SELECTION',DRAFT=[SEL,'DOTA_GAMERULES_STATE_STRATEGY_TIME'];
+let gsiLast=S.get('gs',''),gsiTimer=0;
+const GS={[SEL]:'selección de héroes',DOTA_GAMERULES_STATE_STRATEGY_TIME:'estrategia',DOTA_GAMERULES_STATE_PRE_GAME:'pre-partida',DOTA_GAMERULES_STATE_GAME_IN_PROGRESS:'en partida',DOTA_GAMERULES_STATE_POST_GAME:'post-partida',DOTA_GAMERULES_STATE_WAIT_FOR_PLAYERS_TO_LOAD:'cargando'};
+const pill=(t,on)=>{$('gsi').textContent=t;$('gsi').className='pill'+(on?' on':'')};
+function syncReader(pk,team){
+  const other=team==='radiant'?'dire':'radiant',want={};
+  for(const id of pk.bans||[])want[id]='b';
+  for(const id of pk[team]||[])if(id>0)want[id]='a';
+  for(const id of pk[other]||[])if(id>0)want[id]='e';
+  let ch=false;
+  for(const id of Object.keys(auto).map(Number))if(want[id]!==auto[id]){drop(id);ch=true} // el lector se corrigió
+  for(const [i,k] of Object.entries(want)){
+    const id=+i;if(!by[id]||ign.has(id))continue;
+    if(k!=='b'&&st.b.includes(id)){drop(id);ch=true}
+    if([...st.a,...st.e,...st.b].includes(id)||(k!=='b'&&st[k].length>=5))continue;
+    st[k].push(id);auto[id]=k;ch=true;
+  }
+  return ch;
+}
+function applyState(s){
+  const gs=s.game_state||'',team=s.team,drafting=DRAFT.includes(gs);
+  let ch=false,extra='';
+  // partida nueva → draft limpio, aunque la página estuviera cerrada cuando empezó
+  if(drafting&&(s.match_id?s.match_id!==lastMatch:gs===SEL&&gsiLast!==SEL)){
+    if(st.a.length+st.e.length+st.b.length)hist.push({op:'reset',st,own,auto});
+    clearDraft();ch=true;if(view!=='draft')setView('draft');
+    if(matchMedia('(pointer:fine)').matches)$('qq').focus();
+  }
+  if(drafting&&s.match_id)S.set('match',lastMatch=s.match_id);
+  if(gs!==gsiLast){S.set('gs',gsiLast=gs);if(gs==='DOTA_GAMERULES_STATE_POST_GAME')setTimeout(loadHist,3000)}
+  const sd=team==='radiant'?'1':team==='dire'?'-1':'';
+  if(sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
+  const h=H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
+  if(h&&drafting&&own!==h.id&&!ign.has(h.id)){
+    if(!st.a.includes(h.id)){drop(h.id);if(st.a.length<5)st.a.push(h.id)}
+    if(st.a.includes(h.id)){own=h.id;ch=true}
+  }
+  const pk=s.picks;
+  if(pk&&drafting){
+    if((pk.version||1)<LECTOR)extra=' · lector viejo: descarga lector.py otra vez';
+    else if(pk.age>15)extra=' · lector detenido';
+    else if(!team)extra=' · esperando a saber tu lado';
+    else{
+      ch=syncReader(pk,team)||ch;
+      const ro=pk.roles||[],mi=ro[s.slot];
+      if(mi&&!posMano&&String(pos)!==String(mi)){pos=String(mi);posAuto=true;S.set('pos',pos);ch=true}
+      const lb=ro.length===5?ro.filter((r,i)=>r&&i!==s.slot&&!(pk[team]||[])[i]):[];
+      if(String(lb)!==String(libres)){libres=lb;ch=true}
+      const v=[...(pk.radiant||[]),...(pk.dire||[])],faltan=v.filter(x=>x!==0).length-st.a.length-st.e.length;
+      extra=` · lector activo${faltan>0?`: ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}, escríbelo a mano`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
+    }
+  }else if(drafting)extra=' · lector apagado';
+  // en partida: tu oro y tus items
+  const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
+  if(JSON.stringify(lv)!==JSON.stringify(live)){live=lv;if(!ch)renderVs()}
+  if(lv&&!lv.items)extra+=' · para ver tus compras, renueva el .cfg de Dota';
+  if(lv&&lv.items&&lv.gold!==null)extra+=` · ${lv.gold} de oro`;
+  pill('Dota: conectado'+(GS[gs]?' · '+GS[gs]:'')+(team?' · '+(team==='radiant'?'Radiant':'Dire'):'')+extra,true);
+  if(ch){render();ensure()}
+  if(drafting||gs==='DOTA_GAMERULES_STATE_PRE_GAME'||gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS')saveDraft(s);
+  return drafting;
+}
+async function pollGsi(){
+  clearTimeout(gsiTimer);
+  if(document.hidden)return; // al volver a la página se consulta de inmediato
+  let wait=2500;
+  try{
+    const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
+    const s=await r.json();
+    if(!s.connected){pill('Dota: sin conectar');if(live){live=null;renderVs()}}
+    else if(H.length&&applyState(s))wait=800;
+  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError)pill('Sin conexión con el receptor');else console.error(e)}
+  gsiTimer=setTimeout(pollGsi,wait);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollGsi()});
+
+async function init(){
+  msg('Cargando héroes…');
+  try{
+    H=(await cached('hs2',`${API}/heroStats`,864e5,slimHeroes)).sort((a,b)=>a.localized_name.localeCompare(b.localized_name));
+    by={};for(const h of H)by[h.id]=h;
+    for(const k of ['a','e','b'])st[k]=(st[k]||[]).filter(id=>by[id]);
+    if(acc===null){try{acc=(await(await fetch('config.json',{cache:'no-cache'})).json()).account||''}catch(e){acc=''}$('acc').value=acc}
+    await Promise.all([loadModel(),loadThreats()]);loadHist().then(()=>{if(H.length)render()});importOD(fresh).then(ok=>{if(ok)loadHist().then(render)});
+    if(['#items','#historial'].includes(location.hash))setView(location.hash.slice(1));
+    msg(status());render();await loadMe();await ensure();
+  }catch(e){msg('No se pudo cargar OpenDota: '+e.message+' — revisa la conexión a internet del servidor y del navegador.');render()}
+}
+init().then(()=>{pollGsi();if(matchMedia('(pointer:fine)').matches)try{$('qq').focus()}catch(e){}});
+}
+</script>
+</body>
+</html>

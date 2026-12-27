@@ -1,0 +1,154 @@
+"""Lógica del lector (con imágenes sintéticas) y del receptor."""
+import os, sys
+import numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import gsi_server as G
+import lector as L
+
+rng = np.random.default_rng(1)
+
+
+def portrait():
+    small = rng.integers(0, 255, (9, 16, 3), dtype=np.uint8)
+    return L.cv2.resize(small, (256, 144), interpolation=L.cv2.INTER_CUBIC)
+
+
+def frame(slots, P):
+    f = np.full((1080, 1920, 3), (58, 48, 40), np.uint8)
+    for team, vals in slots.items():
+        for v, dx in zip(vals, L.SLOTS[team]):
+            if v:
+                x = 960 + dx
+                f[4:74, x - 62:x + 62] = L.cv2.resize(P[v], (124, 70), interpolation=L.cv2.INTER_AREA)
+    return f
+
+
+def test_reconoce_y_no_inventa():
+    P = {i: portrait() for i in range(1, 31)}
+    m = L.Matcher({i: [P[i]] for i in range(1, 30)})  # el 30 es una skin que no conoce
+    s = {"radiant": [5, 0, 9, 30, 0], "dire": [1, 2, 3, 4, 6]}
+    got, _ = m.read(frame(s, P))
+    assert got == {"radiant": [5, 0, 9, L.UNKNOWN, 0], "dire": s["dire"]}
+    for size in ((2560, 1440), (1280, 720)):
+        big = L.cv2.resize(frame(s, P), size, interpolation=L.cv2.INTER_AREA)
+        assert m.read(L.normalize(big))[0] == got
+
+
+def test_draft():
+    d, e = L.Draft(), [0] * 5
+    s = lambda r, x=e: {"radiant": r, "dire": x}
+    d.step(s(e), [40, 41]); d.step(s(e), [40, 41])
+    assert d.result()["bans"] == [40, 41]
+    d.step(s([7, 0, 0, 0, 0]), [40, 41, 7])
+    assert d.result()["radiant"][0] == 0              # una sola captura no basta
+    d.step(s([7, 0, 0, 0, 0]), [40, 41, 7])
+    assert d.result() == {"radiant": [7, 0, 0, 0, 0], "dire": e, "bans": [40, 41], "roles": e}  # un pick no es un ban
+    for _ in range(3):
+        d.step(s([-1, 0, 0, 0, 0]), [])
+    assert d.result()["radiant"][0] == 7              # una animación no borra el pick
+    for _ in range(2):
+        d.step(s([8, 0, 0, 0, 0]), [])
+    assert d.result()["radiant"][0] == 8              # pero sí se corrige
+
+
+def test_receptor():
+    sel = lambda m, st=G.SELECTION: {"map": {"game_state": st, "matchid": m}, "player": {"team_name": "dire"}, "hero": {"id": -1}}
+    G.on_game(sel("1"), 100)
+    G.on_picks({"radiant": [1, 0, -1, True, "x", 5000], "dire": None, "bans": [9], "version": 2}, 101)
+    s = G.snapshot(102)
+    assert s["connected"] and s["team"] == "dire" and s["hero_id"] == 0
+    assert s["picks"] == {"radiant": [1, 0, -1], "dire": [], "bans": [9], "roles": [], "version": 2, "age": 1}
+    G.on_game(sel("1", "DOTA_GAMERULES_STATE_STRATEGY_TIME"), 103)
+    assert "picks" in G.snapshot(104)
+    G.on_game(sel("2"), 105)                          # partida nueva: se olvida la anterior
+    assert "picks" not in G.snapshot(106)
+    assert not G.snapshot(200)["connected"]
+    G.on_game({"map": None, "player": 3, "hero": []}, 201)  # datos raros no lo tumban
+
+
+def test_historial(tmp_path):
+    f = str(tmp_path / "h.db")
+    G.DB = G.History(f)
+    LV, PO, ST = G.LIVE, G.POST, G.DRAFTING[1]
+    def gsi(st, now, m="77", team="dire", hero=0, **mp):
+        G.on_game({"map": {"game_state": st, "matchid": m, **mp}, "player": {"team_name": team, "kills": 5, "deaths": 0, "assists": 9},
+                   "hero": {"id": hero}}, now)
+    pk = lambda r, d, now, m="77": G.on_picks({"match_id": m, "version": 2, "radiant": r, "dire": d, "bans": []}, now)
+    R, D = [1, 2, 3, 4, 5], [6, 7, 8, 9, 10]
+    gsi(G.SELECTION, 1); pk(R, [6, 0, 0, 0, 0], 2)
+    assert G.DB.list() == []                                   # un draft que no llegó a partida no cuenta
+    assert G.on_web("/gsi/draft", {"match_id": "77", "team": "dire", "own": 6, "radiant": R, "dire": D[:4], "p": None}, 3) == 200
+    gsi(ST, 4, hero=6); pk(R, [6, 7, 8, -1, 10], 5)
+    assert G.on_web("/gsi/draft", {"match_id": "77", "team": "dire", "own": 6, "radiant": R, "dire": D, "p": .561}, 6) == 200
+    gsi(LV, 7, hero=6); pk([], [], 8)                          # fuera de la selección ya no se toca el draft
+    g = G.DB.list()[0]
+    assert (g["dire"], g["radiant"], g["p"], g["win"], g["own"]) == (D, R, .561, None, 6)
+    gsi(PO, 9, hero=6, win_team="dire", clock_time=2400)
+    g = G.DB.list()[0]
+    assert (g["win"], g["kills"], g["deaths"], g["assists"], g["dur"]) == (1, 5, 0, 9, 2400)
+    # página cerrada: vale lo que vio el lector, sin porcentaje
+    gsi(G.SELECTION, 10, "78", "radiant"); G.on_web("/gsi/draft", {"match_id": "78", "team": "radiant", "radiant": [1], "dire": []}, 10)
+    pk(R, D, 11, "78"); gsi(LV, 12, "78", "radiant", 1)
+    g = G.DB.list()[0]
+    assert (g["id"], g["dire"], g["p"], g["win"]) == ("78", D, None, None)
+    assert G.on_web("/gsi/result", {"match_id": "78", "win": False}, 13) == 200 and G.DB.list()[0]["win"] == 0
+    gsi(LV, 14, "0", hero=3); gsi(LV, 14, "80", hero=3, customgamename="x"); gsi(LV, 14, "81", team="spectator")
+    assert len(G.DB.list()) == 2                               # ni Demo Hero, ni arcade, ni espectador
+    for bad in ({"match_id": 5}, {"match_id": "a'"}, {"match_id": "78"}, {"match_id": "78", "win": 1}):
+        assert G.on_web("/gsi/result", bad, 15) == 400
+    G.on_web("/gsi/forget", {"match_id": "78"}, 16)
+    G.DB = G.History(f)                                        # sobrevive a un reinicio
+    assert [g["id"] for g in G.DB.list()] == ["77"]
+    # OpenDota: crea, completa, respeta lo borrado y descarta eventos y basura
+    he = lambda r, d: {**{str(i): {"hero_id": h} for i, h in enumerate(r)}, **{str(128 + i): {"hero_id": h} for i, h in enumerate(d)}}
+    od = lambda i, **k: {"match_id": i, "start_time": 1000 + i, "player_slot": 129, "radiant_win": False, "hero_id": 7, "game_mode": 22,
+                         "duration": 2000, "kills": 1, "deaths": 2, "assists": 3, "heroes": he(R, D), **k}
+    rows = [od(77, hero_id=6), od(78), od(90), od(91, game_mode=19), od(92, heroes=None), od(93, radiant_win=None), "x", None]
+    for _ in range(2):
+        assert G.on_web("/gsi/import", {"matches": rows}, 20) == 200
+    g = {x["id"]: x for x in G.DB.list()}
+    assert set(g) == {"77", "90", "92"}
+    assert g["77"]["p"] == .561 and g["90"]["p"] is None and g["90"]["win"] == 1 and g["90"]["own"] == 7 and g["92"]["radiant"] == []
+    G.on_web("/gsi/import", {"matches": [od(77, heroes=he(R, [6, 7, 8, 9, 11]))]}, 21)
+    assert next(x for x in G.DB.list() if x["id"] == "77")["p"] is None  # el draft real era otro: el porcentaje no vale
+    G.DB = None
+
+
+def test_posiciones():
+    f = np.full((1080, 1920, 3), (62, 52, 44), np.uint8)
+    want = [4, 1, 5, 0, 2]
+    for dx, r in zip(L.SLOTS["radiant"], want):
+        if r:
+            t = L.ROLE_TPL[r]
+            x = 960 + dx - t.shape[1] // 2
+            f[107:107 + t.shape[0], x:x + t.shape[1]] = t[..., None]
+    assert L.read_roles(f, "radiant") == want and L.read_roles(f, "dire") == [0] * 5
+    d = L.Draft()
+    for r in ([0] * 5, want, [0, 1, 0, 0, 0]):
+        d.add_roles(r)
+    assert d.result()["roles"] == want
+
+
+def test_oro_items_y_copia(tmp_path):
+    f = str(tmp_path / "h.db")
+    G.DB = G.History(f)
+    base = {"map": {"game_state": G.LIVE, "matchid": "5"}, "player": {"team_name": "dire", "team_slot": 3, "gold": 1200}, "hero": {"id": 14}}
+    G.on_game(base, 1)
+    s = G.snapshot(2)
+    assert (s["slot"], s["gold"], s["items"]) == (3, 1200, None)      # .cfg viejo: sin items
+    it = {"slot0": {"name": "item_blink"}, "slot1": {"name": "empty"}, "stash0": {"name": "item_ogre_axe"},
+          "teleport0": {"name": "item_tpscroll"}, "neutral0": {"name": "item_x"}, "slot2": None}
+    G.on_game({**base, "items": it}, 3)
+    assert G.snapshot(4)["items"] == ["blink", "ogre_axe"]
+    G.on_game({**base, "items": it, "map": {"game_state": G.POST, "matchid": "5", "win_team": "radiant"}}, 5)
+    assert G.DB.list()[0]["items"] == ["blink", "ogre_axe"] and G.DB.list()[0]["win"] == 0
+    d = tmp_path / "copias"
+    d.mkdir()
+    for i in range(10, 28):
+        (d / f"historial-2020-01-{i}.db").write_bytes(b"")
+    G.backup(f, str(d))                                               # con el receptor abierto
+    files = sorted(x.name for x in d.iterdir())
+    assert len(files) == 14 and files[0] == "historial-2020-01-15.db"
+    assert [x["id"] for x in G.History(str(d / files[-1])).list()] == ["5"]
+    G.backup(str(tmp_path / "nohay.db"), str(d))
+    G.DB = None

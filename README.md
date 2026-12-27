@@ -1,0 +1,149 @@
+# Draft Dota 2
+
+**Un asistente que te ayuda a elegir héroe mientras estás en la selección de Dota 2.** Ve los héroes que van saliendo, te dice qué pickear en tu posición, qué banear y qué comprar contra ese equipo, y calcula tu probabilidad de ganar con un modelo entrenado con partidas de tu propio rango.
+
+Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegador, en otro monitor o en el celular.
+
+![Pantalla de draft con las sugerencias de héroe](docs/img/draft.jpg)
+
+<sub>Todas las capturas usan partidas y estadísticas de ejemplo.</sub>
+
+## Qué hace
+
+| Momento | Qué te da |
+|---|---|
+| **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
+| **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, tu historial con él y lo que le falta a tu equipo. |
+| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. |
+| **Después** | Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
+
+Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/bans.jpg" alt="Sugerencias de bans"><br><b>Qué banear</b>, según los héroes que juegas</td>
+<td width="50%"><img src="docs/img/compras.jpg" alt="Items recomendados contra los enemigos"><br><b>Qué comprar</b>, con tu oro en vivo</td>
+</tr>
+<tr>
+<td><img src="docs/img/historial.jpg" alt="Historial de partidas"><br><b>Historial</b>, con los aciertos del predictor</td>
+<td align="center"><img src="docs/img/celular.jpg" alt="La página en un celular" width="260"><br><b>En el celular</b>, al lado del teclado</td>
+</tr>
+</table>
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+  subgraph PC["Tu PC con Windows"]
+    dota["Dota 2"]
+    lector["lector.py<br>lee la pantalla de selección"]
+  end
+  subgraph LXC["Tu servidor Linux"]
+    gsi["gsi_server.py<br>estado e historial"]
+    train["entrenar.py<br>modelo, cada día"]
+    web["Página web"]
+  end
+  od[("OpenDota")]
+  dota -- "tu héroe, oro e items" --> gsi
+  lector -- "héroes, bans y posiciones" --> gsi
+  gsi --> web
+  od -- "partidas de tu rango" --> train
+  train -- "model.json" --> web
+  od -- "tus partidas y los items" --> web
+```
+
+- **Dota avisa** con su función oficial Game State Integration: tu lado, tu héroe, tu oro y tus items. Valve no envía nada de los demás jugadores.
+- **El lector completa el resto** mirando la pantalla, igual que tú: compara los retratos de la barra superior con los oficiales.
+- **El modelo** es una regresión logística: cuánto pesa cada héroe y cada enfrentamiento entre dos héroes. Usa solo partidas All Pick de tu medalla y las vecinas, del parche actual, y se reentrena cada día.
+
+### ¿Qué tanto acierta?
+
+En una prueba real con 100.000 partidas del parche 7.42 (de Herald a Crusader), acertó el **57.8 %** de 10.000 partidas que no había visto. Sin mirar el draft se acierta el 50.8 %.
+
+Es una ventaja real, pero modesta: se equivoca en unas 4 de cada 10. Sirve para decidir entre dos héroes, no para dar una partida por perdida.
+
+## Instalación
+
+Necesitas un servidor Debian o Ubuntu en tu red (sirve un LXC de Proxmox con 1 núcleo, 2 GB de RAM y 6 GB de disco) y Dota 2 en un PC con Windows.
+
+### 1. En el servidor, como root
+
+Copia `instalar-completo.sh` (trae todo adentro) y córrelo:
+
+```bash
+bash instalar-completo.sh
+```
+
+Te pide tu ID de cuenta de Dota, instala todo y entrena el primer modelo, que puede tardar unos 15 minutos. Al terminar, la página queda en `http://IP-DEL-SERVIDOR:8080`.
+
+### 2. Conecta Dota
+
+1. Descarga `http://IP-DEL-SERVIDOR:8080/gamestate_integration_draft.cfg`.
+2. Cópialo en `steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\`, en el disco donde tengas Dota. Si la carpeta no existe, créala.
+3. En Steam: Dota 2 → Propiedades → Opciones de lanzamiento → `-gamestateintegration`.
+4. Reinicia Dota y entra a Demo Hero: la página debe decir **Dota: conectado**. En el menú principal es normal que no conecte.
+
+### 3. El lector de pantalla
+
+1. Instala [Python 3](https://www.python.org/downloads/).
+2. Descarga en una misma carpeta `lector.py` e `iniciar-lector.bat`, desde `http://IP-DEL-SERVIDOR:8080/`. Descárgalos de ahí y no del repositorio: el `.bat` ya viene con tu dirección y tu clave.
+3. Pon Dota en ventana sin bordes y en inglés, y abre el `.bat` antes de jugar.
+
+Corre en una ventana visible y se detiene al cerrarla.
+
+### Actualizar
+
+```bash
+dota-draft-actualizar
+```
+
+Si el repositorio es privado, la primera vez muestra una llave de solo lectura para pegarla en *Settings → Deploy keys*. Conserva tu configuración, tus partidas y el modelo.
+
+## Preguntas comunes
+
+**¿Me pueden banear?** No lee la memoria del juego, no lo modifica ni consulta perfiles de otros jugadores durante el draft, que es lo que Valve bloqueó. Usa la función oficial de Dota y lo que se ve en tu pantalla. Aun así, el lector de pantalla no tiene aprobación de Valve: úsalo bajo tu criterio.
+
+**No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Escríbelo en la página (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
+
+**Dice 0 partidas en mi historial.** Activa *Expose Public Match Data* en las opciones sociales de Dota.
+
+**¿Quién puede entrar a la página?** Cualquiera en tu red local, porque no tiene contraseña. No la publiques en internet; desde fuera de casa usa una VPN como Tailscale.
+
+<details>
+<summary><b>Para desarrolladores</b></summary>
+
+| Archivo | Qué hace |
+|---|---|
+| `web/index.html` | La página, sin dependencias ni compilación. |
+| `gsi_server.py` | Recibe a Dota y al lector, y guarda el historial en SQLite. Solo biblioteca estándar. |
+| `entrenar.py` | Descarga partidas de OpenDota y entrena el modelo. |
+| `lector.py`, `iniciar-lector.bat` | Lector de pantalla para Windows (OpenCV). |
+| `instalar.sh`, `actualizar.sh` | Instalación y actualización en el servidor. |
+| `tools/build_installer.py` | Genera `instalar-completo.sh`. Córrelo después de cambiar cualquier archivo. |
+| `tools/amenazas.txt` | Qué amenaza representa cada héroe, para los items. |
+| `tools/posiciones.txt` | En qué posiciones se juega cada héroe. |
+
+**Pruebas**
+
+```bash
+pip install -r requirements.txt pytest opencv-python-headless
+python -m pytest tests
+```
+
+**Después de un parche**, revisa las amenazas contra los datos nuevos y regenera los archivos:
+
+```bash
+npm pack dotaconstants && tar xzf dotaconstants-*.tgz
+python tools/amenazas.py --revisar package/build
+python tools/amenazas.py && python tools/posiciones.py && python tools/build_installer.py
+```
+
+**Opciones del instalador:** `PORT` (8080), `ACCOUNT`, `TRAIN_TZ` (la zona horaria del servidor) y `SKIP_TRAIN=1`.
+
+**En el servidor:** la configuración queda en `/opt/dota-draft`, el historial en `/var/lib/dota-draft` (con copia diaria, las últimas 14) y el registro en `/var/log/dota-draft.log`.
+
+</details>
+
+## Créditos
+
+Datos de [OpenDota](https://www.opendota.com) y [dotaconstants](https://github.com/odota/dotaconstants). Proyecto personal, sin relación con Valve. Dota 2 y sus imágenes son propiedad de Valve Corporation.

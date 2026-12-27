@@ -1,0 +1,14 @@
+*.db
+partidas.db
+model.json
+*.tmp
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+heroes.json
+lector.log*
+retratos/
+diagnostico.png
+.DS_Store
