@@ -152,3 +152,32 @@ def test_oro_items_y_copia(tmp_path):
     assert [x["id"] for x in G.History(str(d / files[-1])).list()] == ["5"]
     G.backup(str(tmp_path / "nohay.db"), str(d))
     G.DB = None
+
+
+def test_reloj_y_rendimiento(tmp_path):
+    f = str(tmp_path / "h.db")
+    old = G.sqlite3.connect(f)                                        # historial de una versión anterior
+    old.execute("CREATE TABLE partidas (id TEXT PRIMARY KEY, t INTEGER, team TEXT, own INTEGER, started INTEGER, win INTEGER, "
+                "kills INTEGER, deaths INTEGER, assists INTEGER, dur INTEGER, lector TEXT, web TEXT, p REAL)")
+    old.execute("INSERT INTO partidas (id, t, team, started) VALUES ('1', 1, 'dire', 1)")
+    old.commit(); old.close()
+    G.DB = G.History(f)
+    assert G.DB.list()[0]["gpm"] is None
+    pl = {"team_name": "dire", "gold": 900, "kills": 2, "deaths": 6, "assists": 14, "gpm": 310, "xpm": 520, "last_hits": 40, "denies": 3}
+    G.on_game({"map": {"game_state": G.LIVE, "matchid": "5", "clock_time": 1510, "paused": True}, "player": pl,
+               "hero": {"id": 26, "buyback_cost": 1250, "buyback_cooldown": 0}}, 1)
+    s = G.snapshot(2)
+    assert (s["clock"], s["paused"], s["buyback"], s["buyback_cd"]) == (1510, True, 1250, 0)
+    G.on_game({"map": {"game_state": G.LIVE, "matchid": "5", "clock_time": "x"}, "player": pl, "hero": {"id": 26, "buyback_cost": None}}, 3)
+    s = G.snapshot(4)
+    assert (s["clock"], s["paused"], s["buyback"], s["buyback_cd"]) == (None, False, None, 0)
+    G.on_web("/gsi/draft", {"match_id": "5", "team": "dire", "own": 26, "pos": 5, "radiant": [], "dire": [26]}, 5)
+    G.on_web("/gsi/draft", {"match_id": "5", "team": "dire", "own": 26, "pos": 0, "radiant": [1], "dire": [26]}, 5)  # 0 no borra la posición
+    G.on_game({"map": {"game_state": G.POST, "matchid": "5", "clock_time": 2400, "win_team": "dire"}, "player": pl, "hero": {"id": 26}}, 6)
+    g = next(x for x in G.DB.list() if x["id"] == "5")
+    assert [g[k] for k in ("gpm", "xpm", "lh", "dn", "hd", "td", "pos", "win")] == [310, 520, 40, 3, None, None, 5, 1]
+    G.on_web("/gsi/import", {"matches": [{"match_id": 5, "start_time": 9, "player_slot": 130, "radiant_win": False, "hero_id": 26, "game_mode": 22,
+             "duration": 2410, "gold_per_min": 312, "hero_damage": 9000, "tower_damage": 100}]}, 7)
+    g = next(x for x in G.DB.list() if x["id"] == "5")
+    assert [g[k] for k in ("gpm", "xpm", "hd", "td", "pos", "dur")] == [312, 520, 9000, 100, 5, 2410]
+    G.DB = None

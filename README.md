@@ -14,8 +14,8 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 |---|---|
 | **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
 | **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, tu historial con él y lo que le falta a tu equipo. |
-| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. |
-| **Después** | Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
+| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Además, avisos por voz: runas, stack, Tormentor y si te quedas sin oro para recompra. |
+| **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
 
 Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
 
@@ -23,6 +23,10 @@ Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconoz
 <tr>
 <td width="50%"><img src="docs/img/bans.jpg" alt="Sugerencias de bans"><br><b>Qué banear</b>, según los héroes que juegas</td>
 <td width="50%"><img src="docs/img/compras.jpg" alt="Items recomendados contra los enemigos"><br><b>Qué comprar</b>, con tu oro en vivo</td>
+</tr>
+<tr>
+<td><img src="docs/img/avisos.jpg" alt="Avisos por voz con el reloj de la partida"><br><b>Avisos por voz</b>, con el reloj de la partida</td>
+<td><img src="docs/img/nota.jpg" alt="Nota de la partida"><br><b>Nota de la partida</b>, ganes o pierdas</td>
 </tr>
 <tr>
 <td><img src="docs/img/historial.jpg" alt="Historial de partidas"><br><b>Historial</b>, con los aciertos del predictor</td>
@@ -55,6 +59,9 @@ flowchart LR
 - **Dota avisa** con su función oficial Game State Integration: tu lado, tu héroe, tu oro y tus items. Valve no envía nada de los demás jugadores.
 - **El lector completa el resto** mirando la pantalla, igual que tú: compara los retratos de la barra superior con los oficiales.
 - **El modelo** es una regresión logística: cuánto pesa cada héroe y cada enfrentamiento entre dos héroes. Usa solo partidas All Pick de tu medalla y las vecinas, del parche actual, y se reentrena cada día.
+
+- **Los avisos** usan solo el reloj de la partida y tu propio oro. No dicen nada de los rivales.
+- **La nota** compara tus muertes, asistencias, oro, experiencia y daño con los de otros jugadores del mismo héroe, tu medalla y tu tipo de rol (core o support), según OpenDota. 50 es lo normal.
 
 ### ¿Qué tanto acierta?
 
@@ -91,6 +98,10 @@ Te pide tu ID de cuenta de Dota, instala todo y entrena el primer modelo, que pu
 
 Corre en una ventana visible y se detiene al cerrarla.
 
+### 4. Los avisos por voz
+
+En la pestaña **Avisos**, toca *Activar avisos*. Se activan por separado en cada dispositivo y suenan donde tengas la página abierta: el PC donde juegas, aunque Dota la tape, o el celular con la pantalla encendida. Si recargas la página, tócala una vez: el navegador no deja sonar nada antes.
+
 ### Actualizar
 
 ```bash
@@ -104,6 +115,8 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 **¿Me pueden banear?** No lee la memoria del juego, no lo modifica ni consulta perfiles de otros jugadores durante el draft, que es lo que Valve bloqueó. Usa la función oficial de Dota y lo que se ve en tu pantalla. Aun así, el lector de pantalla no tiene aprobación de Valve: úsalo bajo tu criterio.
 
 **No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Escríbelo en la página (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
+
+**No suenan los avisos.** Usa *Probar voz* en la pestaña Avisos. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
 
 **Dice 0 partidas en mi historial.** Activa *Expose Public Match Data* en las opciones sociales de Dota.
 
@@ -130,7 +143,7 @@ pip install -r requirements.txt pytest opencv-python-headless
 python -m pytest tests
 ```
 
-**Después de un parche**, revisa las amenazas contra los datos nuevos y regenera los archivos:
+**Después de un parche**, revisa los tiempos de los avisos (`AV` en `web/index.html`). Revisa también las amenazas contra los datos nuevos y regenera los archivos:
 
 ```bash
 npm pack dotaconstants && tar xzf dotaconstants-*.tgz

@@ -65,6 +65,7 @@ select{background:var(--pan);border:1px solid var(--line);border-radius:8px;min-
 <div class="tabs" role="tablist">
   <button role="tab" data-v="draft" aria-selected="true">Draft</button>
   <button role="tab" data-v="items" aria-selected="false">Items</button>
+  <button role="tab" data-v="avisos" aria-selected="false">Avisos</button>
   <button role="tab" data-v="historial" aria-selected="false">Historial</button>
 </div>
 <div id="vDraft">
@@ -205,6 +206,44 @@ body.iv .h.used{opacity:1}
 #bans .it b{font-size:15px}#bans .it small{display:block}
 #rolsel{min-height:36px;font-size:14px}
 </style>
+<style>
+#vAvisos{display:none}
+.rel{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.rel #avC{font:700 48px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.rel div:nth-child(2){flex:1 1 200px}
+#avOn{font-weight:600;min-height:48px;padding:0 20px;border-color:var(--acc)}
+#avOn[aria-pressed=false]{background:var(--acc);color:#14181b}
+.nx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:18px}
+.nx b{font:700 24px/1.2 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.nx .y{color:var(--acc)}
+.op{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 14px}
+.op label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:center;min-height:48px;cursor:pointer}
+.op input{width:22px;height:22px;accent-color:var(--acc)}
+.op small{display:block;color:var(--mut);font-size:13px}
+.vol{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.vol input{flex:1 1 140px;max-width:260px;accent-color:var(--acc)}
+#notaBox .ph{margin:0 0 10px}
+.nota{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px;align-items:start}
+.nota .n{font:700 64px/1 'Barlow Condensed',sans-serif}
+.nota p{margin:6px 0}
+.mt{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px}
+.mt .bar{height:8px;margin:0;background:var(--line);position:relative;overflow:visible}
+.mt .bar i{border-radius:4px;background:var(--b)}
+.mt .bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--mut)}
+.mt span:nth-child(3n){font-variant-numeric:tabular-nums;color:var(--mut)}
+</style>
+<div id="vAvisos">
+  <section class="ph"><div class="rel"><div id="avC">--:--</div><div id="avT"></div><button id="avOn" aria-pressed="false">Activar avisos</button></div></section>
+  <div class="two">
+    <section class="ph"><h3>Lo que viene</h3><div class="nx" id="avN"></div></section>
+    <section class="ph"><h3>Recompra</h3><div id="avB"></div></section>
+  </div>
+  <section class="ph"><h3>Qué avisar</h3><div class="op" id="avO"></div>
+    <div class="vol"><label for="avV">Volumen</label><input id="avV" type="range" min="10" max="100" step="5"><button id="avP">Probar voz</button></div>
+    <div class="note" id="avK">Deja esta página abierta en el PC donde juegas, o en el celular con la pantalla encendida. Puede quedar detrás de Dota, pero no minimizada. Se activa por separado en cada dispositivo.</div>
+    <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor sale antes.</div>
+  </section>
+</div>
 <div id="vHist"></div>
 <div id="vItems">
   <div class="ih" id="iHead"><div><h2>Elige un héroe</h2><div class="note">Toca un héroe abajo para ver sus items más comprados en el parche actual.</div></div></div>
@@ -620,17 +659,26 @@ let savedDraft='';
 function saveDraft(s){ // cada cambio del draft de la partida en curso, con el porcentaje que mostró la página
   if(!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
   const [r,d]=s.team==='radiant'?[st.a,st.e]:[st.e,st.a];
-  const b={match_id:s.match_id,team:s.team,own:own||0,radiant:r,dire:d,p:st.a.length===5&&st.e.length===5?predict():null},k=JSON.stringify(b);
+  const b={match_id:s.match_id,team:s.team,own:own||0,pos:st.a.includes(own)&&+pos||0,radiant:r,dire:d,p:st.a.length===5&&st.e.length===5?predict():null},k=JSON.stringify(b);
   if(k===savedDraft)return;
   savedDraft=k;post('gsi/draft',b).then(r=>{if(!r.ok)savedDraft=''}).catch(()=>{savedDraft=''});
 }
 // Tus partidas del último año en OpenDota: una llamada, como mucho cada hora
+const CAMPOS=['heroes','start_time','hero_id','kills','deaths','assists','gold_per_min','xp_per_min','last_hits','denies','hero_damage','tower_damage'];
+async function traerOD(){
+  const get=async u=>{const r=await fetch(`${API}/players/${acc}/${u}`);if(!r.ok)throw new Error('OpenDota '+r.status);return r.json()};
+  const l=await get('matches?date=365&'+CAMPOS.map(c=>'project='+c).join('&'));
+  if(!l.length||(l[0].start_time&&l[0].heroes&&l[0].hero_id))return l;
+  // OpenDota no aceptó pedir varios campos juntos: se piden por partes y se unen
+  const [base,he,rec]=[await get('matches?date=365'),await get('matches?date=365&project=heroes'),await get('recentMatches').catch(()=>[])];
+  const x={};for(const p of [base,he,rec])for(const m of p)if(p!==rec||x[m.match_id])x[m.match_id]={...x[m.match_id],...m};
+  return Object.values(x);
+}
 async function importOD(force){
-  const k='imp'+acc;
+  const k='impt'+acc;
   if(!acc||(!force&&Date.now()-S.get(k,0)<36e5))return false;
   try{
-    const r=await fetch(`${API}/players/${acc}/matches?date=365&project=heroes`);if(!r.ok)return false;
-    const matches=(await r.json()).map(m=>({...m,heroes:Object.fromEntries(Object.entries(m.heroes||{}).map(([i,p])=>[i,{hero_id:p&&p.hero_id}]))}));
+    const matches=(await traerOD()).filter(m=>m.start_time).map(m=>({...m,heroes:Object.fromEntries(Object.entries(m.heroes||{}).map(([i,p])=>[i,{hero_id:p&&p.hero_id}]))}));
     if(!matches.length)return false;
     if(!(await post('gsi/import',{matches})).ok)return false;
     S.set(k,Date.now());return true;
@@ -656,6 +704,60 @@ async function loadHist(){
   }
   if(ch)return loadHist();
 }
+// --- Nota de la partida: tu rendimiento frente a lo normal con ese héroe (OpenDota, por medalla y core/support) ---
+// campo, nombre, dato de OpenDota, por minuto, [peso core, peso support], qué decir si quedó flojo
+const MET=[
+  ['deaths','Muertes','deaths_per_min',1,[3,3],'Antes de avanzar, cuenta cuántos rivales no ves en el mapa.'],
+  ['assists','Asistencias','assists_per_min',1,[1,3],'Acércate a donde esté peleando tu equipo y lleva siempre un TP.'],
+  ['kills','Kills','kills_per_min',1,[1,1],'Busca pelear cuando tus habilidades fuertes estén listas.'],
+  ['gpm','Oro / min','gold_per_min',0,[3,1],'Entre pelea y pelea, limpia una oleada o un campamento.'],
+  ['xpm','XP / min','xp_per_min',0,[2,2],'Quédate cerca de las oleadas y no dejes pasar la sabiduría cada 7 minutos.'],
+  ['lh','Last hits','last_hits_per_min',1,[2,0],'Recoge las oleadas que nadie está tomando.'],
+  ['hd','Daño a héroes','hero_damage_per_min',1,[2,2],'Entra a la pelea a tiempo de usar todas tus habilidades.'],
+  ['td','Daño a torres','tower_damage',0,[1,0],'Después de ganar una pelea, pega a una torre.']];
+function percentil(l,v){ // l: [percentil, valor] de menor a mayor
+  let p0=0,v0=0;
+  for(const {percentile:p,value:x} of l){
+    if(v<x)return p0+(p-p0)*(v-v0)/(x-v0||1);
+    if(v===x){const u=l.filter(r=>r.value===x);return (u[0].percentile+u[u.length-1].percentile)/2}
+    p0=p;v0=x;
+  }
+  return .99;
+}
+const rolDe=g=>S.get('rol'+g.id,null)||(g.pos?g.pos<4?'core':'support':(PO[g.own]||[]).length?PO[g.own].every(p=>p>3)?'support':PO[g.own].every(p=>p<4)?'core':'':'');
+const conNota=g=>g.own&&g.win!==null&&g.mode!==23&&g.dur>=900&&g.gpm!==null&&g.gpm!==undefined&&g.deaths!==null;
+async function nota(g){
+  const rol=rolDe(g),u=`${API}/benchmarks?hero_id=${g.own}&bracket=${br}`+(rol?'&role='+rol:'');
+  const d=(await cached(`bm${g.own}_${br}_${rol}`,u,864e5)).result||{},min=g.dur/60,m=[];
+  for(const [k,name,key,per,w,tip] of MET){
+    const l=(d[key]||[]).filter(x=>typeof x.value==='number'),v=g[k];
+    if(v===null||v===undefined||l.length<8)continue;
+    const p=percentil(l,per?v/min:v),n=l.find(x=>x.percentile===.5);
+    m.push({k,name,v,tip,w:w[rol==='support'?1:0],p:k==='deaths'?1-p:p,n:Math.round((n?n.value:0)*(per?min:1))});
+  }
+  const c=m.filter(x=>x.w),t=c.reduce((s,x)=>s+x.w,0);
+  if(c.length<5)return null;
+  return {rol,m:c,n:Math.round(c.reduce((s,x)=>s+x.w*x.p,0)/t*100)};
+}
+const num=x=>x.toLocaleString('es',{useGrouping:'always'});
+const frase=x=>({deaths:`Moriste ${num(x.v)} ${x.v===1?'vez':'veces'}; lo normal eran ${num(x.n)}.`}[x.k]||`${x.name}: ${num(x.v)}; lo normal eran ${num(x.n)}.`);
+let notaId='';
+async function verNota(g){
+  const box=$('notaBox');if(!box||!g)return;
+  notaId=g.id;
+  let r;try{r=await nota(g)}catch(e){r=undefined}
+  if(notaId!==g.id||!$('notaBox'))return;
+  const nom=(by[g.own]||{}).localized_name||'';
+  if(!r){$('notaBox').innerHTML=`<section class="ph"><h3>${esc(nom)}</h3><div class="note">${r===null?'OpenDota todavía no tiene suficientes partidas de este héroe en tu medalla para comparar.':'No se pudo pedir la comparación a OpenDota. Prueba en un minuto.'}</div></section>`;return}
+  const o=[...r.m].sort((a,b)=>b.p-a.p),b=o[0],w=o[o.length-1],med=$('br').selectedOptions[0].textContent;
+  const t=r.n>=65?'Muy por encima de lo normal':r.n>=55?'Mejor que lo normal':r.n>=45?'Una partida normal':r.n>=35?'Por debajo de lo normal':'Una partida difícil';
+  $('notaBox').innerHTML=`<section class="ph"><h3>${g.id===(HG.find(conNota)||{}).id?'Tu última partida':'Partida del '+new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'long'})} con ${esc(nom)}</h3><div class="nota"><div>
+    <div class="n" style="color:${r.n>=45?'var(--al)':'var(--acc)'}">${r.n}</div><b>${t}</b>
+    ${b.p>=.55?`<p><b class="w">Lo mejor.</b> ${esc(frase(b))}</p>`:''}${w.p<.45?`<p><b style="color:var(--acc)">Para mejorar.</b> ${esc(frase(w))} ${esc(w.tip)}</p>`:'<p>Nada quedó por debajo de lo normal.</p>'}</div>
+    <div class="mt">${r.m.map(x=>`<span>${x.name}</span><div class="bar"><i style="width:${Math.round(x.p*100)}%;--b:${x.p>=.45?'var(--al)':'var(--acc)'}"></i></div><span>${num(x.v)} / ${num(x.n)}</span>`).join('')}</div></div>
+    <div class="note">50 es lo normal para ${esc(nom)}${r.rol?' de '+r.rol:''} en ${esc(med)}, ganes o pierdas. A la derecha: lo tuyo / lo normal en ese tiempo.${g.hd===null?' El daño se suma cuando OpenDota procese la partida.':''}${g.mode===null?' Si fue Turbo, no la tengas en cuenta.':''}</div>
+    <div class="chips" data-rol="${esc(g.id)}">${['core','support'].map(x=>`<button data-r="${x}" aria-pressed="${r.rol===x}">Jugué de ${x}</button>`).join('')}</div></section>`;
+}
 const share=(w,g)=>Math.round(w/g*100)+'%';
 function renderHist(){
   const box=$('vHist');
@@ -672,7 +774,8 @@ function renderHist(){
   const riv=agg(g=>g.team==='radiant'?g.dire:g.radiant).filter(x=>x.g>=(done.length>=100?8:3)&&x.w/x.g<.5).sort((a,b)=>a.w/a.g-b.w/b.g||b.g-a.g).slice(0,8);
   const pic=(id,c='')=>by[id]?`<img class="${c}" src="${esc(img(by[id]))}" alt="${esc(by[id].localized_name)}" title="${esc(by[id].localized_name)}" loading="lazy">`:'';
   const row=x=>`<div class="hl">${pic(x.id)}<span>${esc((by[x.id]||{}).localized_name||x.id)}</span><b>${x.w} de ${x.g}</b></div>`;
-  box.innerHTML=`<div class="nums">
+  const ver=HG.find(g=>g.id===notaId&&conNota(g))||HG.find(conNota);
+  box.innerHTML=`<div id="notaBox"></div><div class="nums">
     <div><b>${done.length?share(w,done.length):'–'}</b><small>de victorias: ${w} de ${done.length}</small></div>
     ${pr.length?`<div><b>${share(hit,pr.length)}</b><small>acertó el predictor: ${hit} de ${pr.length}</small></div>
     <div><b>${fav.length?`${sum(fav)} de ${fav.length}`:'–'}</b><small>ganadas cuando te daba ventaja</small></div>
@@ -686,11 +789,14 @@ function renderHist(){
       return `<div class="g" data-m="${esc(g.id)}"><div class="l"><b class="${g.win===null?'':g.win?'w':'x'}">${g.win===null?'Sin resultado':g.win?'Ganada':'Perdida'}</b><span>${new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>${g.p!==null?`<span>Te daba ${Math.round(g.p*100)}%</span>`:''}${g.kills!==null?`<span>${g.kills}/${g.deaths}/${g.assists}</span>`:''}${g.dur>0?`<span>${Math.round(g.dur/60)} min</span>`:''}${g.mode===23?'<span>Turbo</span>':''}</div>
       <div class="r"><span style="--c:var(--al)">${a.map(id=>pic(id,id===g.own?'yo':'')).join('')||'sin draft'}</span><span style="--c:var(--en)">${e.map(id=>pic(id)).join('')||'sin draft'}</span></div>
       ${(g.items||[]).some(k=>IT[k]&&IT[k].cost>=1000)?`<div class="r"><span style="--c:transparent">${g.items.filter(k=>IT[k]&&IT[k].cost>=1000).map(k=>`<img src="${esc(IT[k].img?CDN+IT[k].img:'')}" alt="${esc(IT[k].dname||k)}" title="${esc(IT[k].dname||k)}" loading="lazy">`).join('')}</span></div>`:''}
-      <div class="l">${g.win===null?'<button data-w="1">La gané</button><button data-w="0">La perdí</button>':''}<button data-del>Borrar</button></div></div>`}).join('')}<div class="note"><a href="gsi/history" download="historial-dota.json" style="color:var(--acc)">Descargar una copia del historial</a></div></section>`;
+      <div class="l">${g.win===null?'<button data-w="1">La gané</button><button data-w="0">La perdí</button>':''}${conNota(g)?'<button data-nota>Ver nota</button>':''}<button data-del>Borrar</button></div></div>`}).join('')}<div class="note"><a href="gsi/history" download="historial-dota.json" style="color:var(--acc)">Descargar una copia del historial</a></div></section>`;
+  verNota(ver);
 }
 $('vHist').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r){const id=b.closest('[data-rol]').dataset.rol;S.set('rol'+id,b.dataset.r);return verNota(HG.find(g=>g.id===id))}
   const id=b.closest('.g').dataset.m;
+  if('nota' in b.dataset){await verNota(HG.find(g=>g.id===id));$('notaBox').scrollIntoView({block:'start'});return}
   if('del' in b.dataset&&!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Borrar? Toca otra vez';return}
   try{await ('del' in b.dataset?post('gsi/forget',{match_id:id}):post('gsi/result',{match_id:id,win:b.dataset.w==='1'}))}catch(x){}
   loadHist();
@@ -718,9 +824,10 @@ async function showItems(id){
 function setView(v){
   view=v;document.body.classList.toggle('iv',v==='items');
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
-  $('vDraft').style.display=v==='draft'?'':'none';$('vItems').style.display=v==='items'?'block':'none';$('vHist').style.display=v==='historial'?'block':'none';
-  document.querySelector('.pool').style.display=v==='historial'?'none':'';
+  $('vDraft').style.display=v==='draft'?'':'none';$('vItems').style.display=v==='items'?'block':'none';$('vHist').style.display=v==='historial'?'block':'none';$('vAvisos').style.display=v==='avisos'?'block':'none';
+  document.querySelector('.pool').style.display=v==='historial'||v==='avisos'?'none':'';
   if(v==='historial')loadHist();
+  if(v==='avisos')renderAv();
   const q=[...st.a,...st.e];
   $('iQuick').innerHTML=q.length?q.map(id=>`<button data-id="${id}" style="border-color:${st.a.includes(id)?'var(--al)':'var(--en)'}">${esc(by[id].localized_name)}</button>`).join(''):'';
   if(v==='items'){const m=st.a.includes(own)?own:0;if(m&&!st.a.includes(ih))showItems(m);else renderVs()}
@@ -746,6 +853,82 @@ $('qq').addEventListener('keydown',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='/'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)){e.preventDefault();$('qq').focus()}
 });
+
+// --- Avisos por voz: solo el reloj de la partida y tu propio oro ---
+// id, nombre, detalle, encendido, primera vez, cada cuánto, última, segundos antes, qué dice
+const AV=[
+  ['agua','Runas de agua','2:00 y 4:00',1,120,120,240,20,'runas de agua'],
+  ['poder','Runas de poder','Desde 6:00, cada 2 min, hasta 20:00',1,360,120,1200,20,'runa de poder'],
+  ['oro','Runas de oro (bounty)','Cada 4 min, hasta 28:00',1,240,240,1680,20,'runas de oro'],
+  ['sab','Sabiduría','Cada 7 min, con 30 segundos de anticipación',1,420,420,2520,30,'sabiduría'],
+  ['stack','Stack','Cada minuto, de 1:55 a 14:55',1,115,60,895,15,'stack'],
+  ['torm','Tormentor','El primero, a los 15:00, un minuto antes',1,900,900,900,60,'Tormentor'],
+  ['loto','Lotos','Cada 3 min, hasta 18:00',0,180,180,1080,20,'lotos']];
+const BB=1500; // recompra: desde el minuto 25
+let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},avPoll=0,voz=null;
+const avVe=x=>av.si[x[0]]||(x[3]&&!av.no[x[0]]);
+const mmss=t=>{const s=Math.abs(Math.floor(t));return (t<0?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+// El reloj sigue corriendo entre un dato de Dota y el siguiente, salvo en pausa
+const hora=()=>reloj?reloj.c+(reloj.p?0:Math.min(15,(performance.now()-reloj.t)/1000)):null;
+const tocada=()=>!navigator.userActivation||navigator.userActivation.hasBeenActive; // sin un toque, el navegador no deja sonar
+function eligeVoz(){
+  const l=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)):[];
+  voz=['es-CO','es-MX','es-US','es-419','es'].map(c=>l.find(v=>v.lang.replace('_','-').startsWith(c))).find(Boolean)||null;
+}
+if(window.speechSynthesis){eligeVoz();speechSynthesis.addEventListener('voiceschanged',eligeVoz)}
+let dicho=null,ac=null;
+function pito(){
+  try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=av.vol/400;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}
+}
+function decir(t){
+  if(!window.speechSynthesis||!speechSynthesis.getVoices().length)return pito();
+  dicho=new SpeechSynthesisUtterance(t);dicho.lang=voz?voz.lang:'es';if(voz)dicho.voice=voz;dicho.volume=av.vol/100;dicho.rate=1.05;
+  speechSynthesis.speak(dicho);
+}
+const junta=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' y '+l[l.length-1];
+// Lo que hay que decir entre dos momentos del reloj, juntando lo que coincide
+function avisosEntre(a,b){
+  const m={};
+  for(const x of AV)if(avVe(x))for(let t=x[4];t<=x[6];t+=x[5])if(t-x[7]>a&&t-x[7]<=b)(m[x[7]]=m[x[7]]||[]).push(x[8]);
+  return Object.entries(m).sort((p,q)=>q[0]-p[0]).map(([s,l])=>{const t=junta(l)+(+s===60?' en un minuto':` en ${s} segundos`);return t[0].toUpperCase()+t.slice(1)}).join('. ');
+}
+const recFalta=()=>reloj&&reloj.bb>0&&!(reloj.cd>0)&&reloj.g!==null?reloj.bb-reloj.g:null;
+function avisar(){
+  const c=hora();
+  if(c===null){avUlt=null;return}
+  if(avUlt===null||c<avUlt-5||c>avUlt+30){avUlt=c;rec={falta:0,listo:true,t:-999};return} // partida nueva o página recién abierta
+  const f=recFalta();let t=avisosEntre(Math.max(avUlt,c-6),c);avUlt=Math.max(avUlt,c);
+  if(c>=BB&&f!==null&&!av.no.rec){
+    if(f<=0){rec.falta=0;rec.listo=true}
+    else if(!rec.falta)rec.falta=c;
+    else if(rec.listo&&c-rec.falta>=4&&c-rec.t>=180){rec.listo=false;rec.t=c;t+=(t?'. ':'')+`Sin oro para recompra. Te faltan ${Math.ceil(f/10)*10}`}
+  }
+  if(t&&av.on){decir(t);$('avT').dataset.u=t}
+}
+function renderAv(){
+  const c=hora(),tk=tocada();
+  $('avC').textContent=c===null?'--:--':mmss(c);
+  $('avOn').textContent=av.on?'Desactivar avisos':'Activar avisos';$('avOn').setAttribute('aria-pressed',av.on);
+  $('avT').textContent=av.on&&!tk?'Toca cualquier parte de la página para que pueda sonar.':c===null?(av.on?'Activados. Empiezan solos cuando arranque la partida.':'Te digo en voz alta cuándo salen las runas, cuándo stackear y si te quedas sin recompra.'):reloj.p?'Partida en pausa.':av.on?($('avT').dataset.u?'Último aviso: '+$('avT').dataset.u:'Activados.'):'Los avisos están apagados.';
+  const l=[];
+  if(c!==null)for(const x of AV)if(avVe(x)){let t=x[4];while(t<c&&t<=x[6])t+=x[5];if(t<=x[6])l.push([t,x[1]])}
+  l.sort((a,b)=>a[0]-b[0]);
+  $('avN').innerHTML=c===null?'<span class="note" style="margin:0">Aparece cuando estés en partida.</span>':l.slice(0,5).map(([t,n])=>`<span>${esc(n)}</span><b class="${t-c<=30?'y':''}">${mmss(t-c)}</b>`).join('')||'<span class="note" style="margin:0">Ya no quedan avisos de reloj.</span>';
+  const f=recFalta();
+  $('avB').innerHTML=c===null?'<span class="note">Aparece cuando estés en partida.</span>':reloj.cd>0?`Vuelve a estar lista en <b>${mmss(reloj.cd)}</b>.`:f===null?'Dota todavía no manda el costo.':f>0?`Te faltan <b style="color:var(--acc)">${num(f)}</b> de oro. Cuesta ${num(reloj.bb)}.`:`<b class="w">La tienes.</b> Cuesta ${num(reloj.bb)} y te sobran ${num(-f)}.`;
+}
+$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+$('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
+$('avV').value=av.vol;
+$('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
+$('avP').addEventListener('click',()=>decir('Runa de poder y runas de oro en 20 segundos'));
+$('avOn').addEventListener('click',()=>{av.on=!av.on;S.set('avisos',av);if(av.on)decir('Avisos activados');else if(window.speechSynthesis)speechSynthesis.cancel();renderAv()});
+// Con Dota encima, el navegador frena los temporizadores de la página; los de un worker no
+function latido(){
+  avisar();if(view==='avisos')renderAv();
+  if(document.hidden&&av.on&&++avPoll%2===0)pollGsi();
+}
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'])));w.onmessage=latido}catch(e){setInterval(latido,1000)}
 
 // --- Dota (GSI) envía tu héroe, tu lado y la fase; el lector de pantalla, las 10 casillas y los bans ---
 const LECTOR=2,LECTOR_NUEVO=3,SEL='DOTA_GAMERULES_STATE_HERO_SELECTION',DRAFT=[SEL,'DOTA_GAMERULES_STATE_STRATEGY_TIME'];
@@ -777,7 +960,7 @@ function applyState(s){
     if(matchMedia('(pointer:fine)').matches)$('qq').focus();
   }
   if(drafting&&s.match_id)S.set('match',lastMatch=s.match_id);
-  if(gs!==gsiLast){S.set('gs',gsiLast=gs);if(gs==='DOTA_GAMERULES_STATE_POST_GAME')setTimeout(loadHist,3000)}
+  if(gs!==gsiLast){S.set('gs',gsiLast=gs);if(gs==='DOTA_GAMERULES_STATE_POST_GAME'){notaId='';setTimeout(()=>setView('historial'),3000);setTimeout(()=>importOD(true).then(ok=>{if(ok)loadHist()}),9e5)}}
   const sd=team==='radiant'?'1':team==='dire'?'-1':'';
   if(sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
   const h=H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
@@ -800,6 +983,8 @@ function applyState(s){
       extra=` · lector activo${faltan>0?`: ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}, escríbelo a mano`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
     }
   }else if(drafting)extra=' · lector apagado';
+  reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
+  if(av.on&&!tocada())extra+=' · toca la página para oír los avisos';
   // en partida: tu oro y tus items
   const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
   if(JSON.stringify(lv)!==JSON.stringify(live)){live=lv;if(!ch)renderVs()}
@@ -812,15 +997,15 @@ function applyState(s){
 }
 async function pollGsi(){
   clearTimeout(gsiTimer);
-  if(document.hidden)return; // al volver a la página se consulta de inmediato
+  if(document.hidden&&!av.on)return; // al volver a la página se consulta de inmediato
   let wait=2500;
   try{
     const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
     const s=await r.json();
-    if(!s.connected){pill('Dota: sin conectar');if(live){live=null;renderVs()}}
+    if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
     else if(H.length&&applyState(s))wait=800;
   }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError)pill('Sin conexión con el receptor');else console.error(e)}
-  gsiTimer=setTimeout(pollGsi,wait);
+  if(!document.hidden)gsiTimer=setTimeout(pollGsi,wait); // en segundo plano lo llama el worker
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollGsi()});
 
@@ -832,7 +1017,7 @@ async function init(){
     for(const k of ['a','e','b'])st[k]=(st[k]||[]).filter(id=>by[id]);
     if(acc===null){try{acc=(await(await fetch('config.json',{cache:'no-cache'})).json()).account||''}catch(e){acc=''}$('acc').value=acc}
     await Promise.all([loadModel(),loadThreats()]);loadHist().then(()=>{if(H.length)render()});importOD(fresh).then(ok=>{if(ok)loadHist().then(render)});
-    if(['#items','#historial'].includes(location.hash))setView(location.hash.slice(1));
+    if(['#items','#historial','#avisos'].includes(location.hash))setView(location.hash.slice(1));
     msg(status());render();await loadMe();await ensure();
   }catch(e){msg('No se pudo cargar OpenDota: '+e.message+' — revisa la conexión a internet del servidor y del navegador.');render()}
 }

@@ -24,7 +24,8 @@ POST = "DOTA_GAMERULES_STATE_POST_GAME"
 class History:
     """Una fila por partida. Se llena sola con lo que manda Dota y el lector; la página agrega
     tus correcciones y el porcentaje que calculó. Solo se escribe cuando algo cambia."""
-    COLS = ("t", "team", "own", "started", "win", "kills", "deaths", "assists", "dur", "lector", "web", "p", "od", "mode", "items")
+    COLS = ("t", "team", "own", "started", "win", "kills", "deaths", "assists", "dur", "lector", "web", "p", "od", "mode", "items",
+            "gpm", "xpm", "lh", "dn", "hd", "td", "pos")  # rendimiento: hd y td (daño a héroes y a torres) solo los da OpenDota
 
     def __init__(self, path):
         self.db = sqlite3.connect(path, check_same_thread=False)
@@ -32,7 +33,8 @@ class History:
                         "started INTEGER, win INTEGER, kills INTEGER, deaths INTEGER, assists INTEGER, dur INTEGER, "
                         "lector TEXT, web TEXT, p REAL)")
         have = {r[1] for r in self.db.execute("PRAGMA table_info(partidas)")}
-        for c, kind in (("od", "TEXT"), ("mode", "INTEGER"), ("items", "TEXT")):
+        for c, kind in (("od", "TEXT"), ("mode", "INTEGER"), ("items", "TEXT"),
+                        *((c, "INTEGER") for c in ("gpm", "xpm", "lh", "dn", "hd", "td", "pos"))):
             if c not in have:
                 self.db.execute(f"ALTER TABLE partidas ADD COLUMN {c} {kind}")
         self.db.execute("CREATE TABLE IF NOT EXISTS borradas (id TEXT PRIMARY KEY)")
@@ -114,7 +116,8 @@ def record(d, s, now):
         new.update(team=s["team"], own=s["hero_id"] or None, started=1)
         if m.get("win_team") in ("radiant", "dire"):
             new.update(win=int(m["win_team"] == s["team"]), kills=num(p.get("kills")), deaths=num(p.get("deaths")),
-                       assists=num(p.get("assists")), dur=num(m.get("clock_time")),
+                       assists=num(p.get("assists")), dur=num(m.get("clock_time")), gpm=num(p.get("gpm")), xpm=num(p.get("xpm")),
+                       lh=num(p.get("last_hits")), dn=num(p.get("denies")),
                        items=json.dumps(s["items"]) if s["items"] else None)
     if new:
         DB.save(s["match_id"], now, **new)
@@ -148,6 +151,10 @@ def compact(d):
         "slot": p["team_slot"] % 5 if type(p.get("team_slot")) is int and p["team_slot"] >= 0 else None,
         "gold": p["gold"] if type(p.get("gold")) is int else None,
         "items": bag(d),
+        "clock": m["clock_time"] if type(m.get("clock_time")) is int else None,
+        "paused": m.get("paused") is True,
+        "buyback": h["buyback_cost"] if type(h.get("buyback_cost")) is int else None,
+        "buyback_cd": h["buyback_cooldown"] if type(h.get("buyback_cooldown")) is int else 0,
     }
 
 
@@ -201,6 +208,8 @@ def from_opendota(m):
     return {"id": str(mid), "t": t, "team": "radiant" if slot < 128 else "dire", "own": hero if type(hero) is int and hero > 0 else None,
             "win": int(m["radiant_win"] == (slot < 128)), "kills": num("kills"), "deaths": num("deaths"), "assists": num("assists"),
             "dur": num("duration"), "mode": m["game_mode"],
+            "gpm": num("gold_per_min"), "xpm": num("xp_per_min"), "lh": num("last_hits"), "dn": num("denies"),
+            "hd": num("hero_damage"), "td": num("tower_damage"),
             "od": json.dumps(side) if len(side["radiant"]) == len(side["dire"]) == 5 else None}
 
 
@@ -225,6 +234,7 @@ def on_web(path, d, now):
             return 400
         p = d.get("p")
         DB.save(mid, now, team=d["team"], own=(ids([d.get("own")], 1) or [None])[0],
+                pos=d.get("pos") if type(d.get("pos")) is int and 1 <= d["pos"] <= 5 else None,
                 web=json.dumps({k: ids(d.get(k), 5) for k in ("radiant", "dire")}),
                 p=round(float(p), 4) if type(p) in (int, float) and 0 < p < 1 else None)
     return 200
