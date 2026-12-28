@@ -59,11 +59,11 @@ flowchart LR
 - **El modelo** es una regresión logística: cuánto pesa cada héroe, cada enfrentamiento entre dos héroes y cada pareja de aliados. Las parejas de aliados solo se usan si mejoran la predicción en partidas apartadas para comprobarlo. Usa solo partidas All Pick de tu medalla y las vecinas, del parche actual, y se reentrena cada día.
 
 - **Los avisos** usan solo el reloj de la partida y tu propio oro. No dicen nada de los rivales.
+- **Core o support** sale de tu posición en el draft; si no se pudo leer, de tus last hits por minuto. La nota dice cuál usó y se puede cambiar.
 - **La nota** compara tus muertes, asistencias, oro, experiencia y daño con los de otros jugadores del mismo héroe, tu medalla y tu tipo de rol (core o support), según OpenDota. 50 es lo normal.
 
 - **El progreso** mira tus últimas 100 partidas y solo señala una falla si se repite más de lo que daría la suerte.
 - **El pool ideal** suma la fuerza de cada héroe en tu rango y tu historial con él.
-
 
 - **El orden de habilidades** es el más común en tu rango, separado en core y support. El servidor lo arma cada madrugada: pide el detalle de unas 900 partidas y busca primero los héroes con menos ejemplos. Es lo que hace la gente, no siempre lo mejor.
 - **La ruta de compra** sale de OpenDota: los items de 1.400 de oro o más que más se compran con cada héroe, y los minutos en que lo hace la mitad de los jugadores, en todas las medallas. Si empiezas a armar otro item, el siguiente cambia solo.
