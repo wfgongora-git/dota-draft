@@ -67,7 +67,7 @@ flowchart LR
 
 - **El orden de habilidades** es el más común en tu rango, separado en core y support. El servidor lo arma cada madrugada: pide el detalle de unas 900 partidas y busca primero los héroes con menos ejemplos. Es lo que hace la gente, no siempre lo mejor.
 - **La ruta de compra** sale de OpenDota: los items de 1.400 de oro o más que más se compran con cada héroe, y los minutos en que lo hace la mitad de los jugadores, en todas las medallas. Si empiezas a armar otro item, el siguiente cambia solo.
-- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó. No mira la pantalla y los clics pasan derecho a Dota.
+- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. No mira la pantalla y los clics pasan derecho a Dota.
 
 ![Overlay en el draft y en la partida](docs/img/overlay.jpg)
 
@@ -114,6 +114,7 @@ Descarga también `overlay.py` en esa carpeta y el mismo `.bat` lo abre. Si no l
 - En el draft va a la derecha y en partida a la izquierda; cada posición se guarda aparte. No lo pongas sobre la cuadrícula de héroes: el lector no vería esos bans.
 - **Ctrl+Alt+M** permite arrastrarlo y cambiar su tamaño con la rueda; otra vez Ctrl+Alt+M lo fija.
 - Se ve solo con Dota al frente, en ventana sin bordes, durante el draft y la partida.
+- Los retratos e iconos se descargan de Steam la primera vez que salen y quedan guardados en tu PC.
 - Deja la página abierta en algún dispositivo: ella calcula las sugerencias. Sin la página solo salen el reloj y la recompra.
 
 ### 5. Los avisos por voz
@@ -150,7 +151,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 | `entrenar.py` | Descarga partidas de OpenDota y entrena el modelo. |
 | `habilidades.py` | Recoge y resume el orden de habilidades de tu rango. |
 | `lector.py`, `iniciar-lector.bat` | Lector de pantalla para Windows (OpenCV). |
-| `overlay.py` | Franja encima del juego para Windows. Solo biblioteca estándar. |
+| `overlay.py` | Franja encima del juego para Windows. OpenCV solo para los iconos: sin él muestra texto. |
 | `instalar.sh`, `actualizar.sh` | Instalación y actualización en el servidor. |
 | `tools/build_installer.py` | Genera `instalar-completo.sh`. Córrelo después de cambiar cualquier archivo. |
 | `tools/amenazas.txt` | Qué amenaza representa cada héroe, para los items. |

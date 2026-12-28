@@ -8,13 +8,21 @@ una ventana que deja pasar los clics. Dota debe estar en ventana sin bordes.
   Ctrl+Alt+O  ocultar o mostrar
   Ctrl+Alt+M  mover: arrastra, usa la rueda para el tamaño, y otra vez Ctrl+Alt+M para fijarlo
 
-Lo abre iniciar-lector.bat. Solo usa la biblioteca estándar de Python.
+Los retratos e iconos se descargan una vez de los servidores de Steam y quedan guardados. Si falta OpenCV
+(lo instala iniciar-lector.bat), sale solo el texto.
 """
-import argparse, json, os, sys, threading, time, urllib.request
+import argparse, json, os, re, sys, threading, time, urllib.request
+
+try:
+    import cv2
+    import numpy as np
+except ImportError:
+    cv2 = None
 
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
+CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/"
 E = "DOTA_GAMERULES_STATE_"
 DRAFT, LIVE = (E + "HERO_SELECTION", E + "STRATEGY_TIME"), E + "GAME_IN_PROGRESS"
 BG, LINE, INK, MUT, WARN, OK = "#10262A", "#2F484D", "#F6EEDC", "#BFCDC7", "#E9C46A", "#7ED6A2"  # los de la página
@@ -41,7 +49,7 @@ def reloj(s, passed):
 
 
 def lineas(s, passed=0):
-    """Qué mostrar: lista de (texto, valor, color), donde valor None es un título. Vacía = no se ve nada."""
+    """Qué mostrar: lista de (texto, valor, color, icono). Valor None es un título. Vacía = no se ve nada."""
     if not s.get("connected"):
         return []
     gs, v = s.get("game_state"), s.get("vista") or {}
@@ -49,33 +57,33 @@ def lineas(s, passed=0):
         v = {}  # la página se cerró: mejor nada que algo viejo
     if gs in DRAFT:
         if not v:
-            return [("Abre la página del draft", None, MUT)]
+            return [("Abre la página del draft", None, MUT, "")]
         out = []
         if v.get("pct"):
-            out.append(("Prob. de ganar", f"{v['pct']}%", OK if v["pct"] >= 50 else WARN))
+            out.append(("Prob. de ganar", f"{v['pct']}%", OK if v["pct"] >= 50 else WARN, ""))
         if v.get("rows"):
-            out.append((v.get("title") or "", None, MUT))
-            out += [(a, b, OK if b.startswith("+") else INK) for a, b in v["rows"]]
+            out.append((v.get("title") or "", None, MUT, ""))
+            out += [(a, b, OK if b.startswith("+") else INK, (i or [""])[0]) for a, b, *i in v["rows"]]
         return out
     c = reloj(s, passed)
     if gs != LIVE or c is None:
         return []
     on = v["avisos"] if "avisos" in v else NORMAL
     # recién subiste de nivel: qué habilidad subir. La página la quita sola a los pocos segundos
-    sube = [(v["sube"], f"Nivel {v['nivel']}", WARN)] if v.get("sube") and v.get("nivel") else []
+    sube = [(v["sube"], f"Nivel {v['nivel']}", WARN, v.get("sube_ico") or "talento")] if v.get("sube") and v.get("nivel") else []
     nxt = []
     for k, name, first, every, last in AVISOS:
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
         if t is not None and k in on and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
-            nxt.append((t - c, name))
-    out = sube + [(n, mmss(d), WARN if d <= 30 else INK) for d, n in sorted(nxt)[:3]]
+            nxt.append((t - c, name, k))
+    out = sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)[:3]]
     cost, gold, cd = s.get("buyback"), s.get("gold"), s.get("buyback_cd") or 0
     if c >= 1200 and cost and gold is not None:
-        out.append(("Recompra", mmss(cd), MUT) if cd > 0 else ("Recompra", "Lista", OK) if gold >= cost
-                   else ("Recompra", f"Faltan {miles(cost - gold)}", WARN))
+        out.append(("Recompra", mmss(cd), MUT, "rec") if cd > 0 else ("Recompra", "Lista", OK, "rec") if gold >= cost
+                   else ("Recompra", f"Faltan {miles(cost - gold)}", WARN, "rec"))
     if v.get("item"):
-        name, left = v["item"]
-        out.append((name, f"Faltan {miles(left)}" if left else "Te alcanza", INK if left else OK))
+        name, left, *i = v["item"]
+        out.append((name, f"Faltan {miles(left)}" if left else "Te alcanza", INK if left else OK, (i or [""])[0]))
     return out
 
 
@@ -103,6 +111,117 @@ class Datos(threading.Thread):
     def lineas(self):
         passed = time.monotonic() - self.t
         return lineas(self.s, passed) if self.t and passed < 20 else []
+
+
+def dibujo(k):
+    """Símbolo propio de cada aviso, 128 x 128 con transparencia. None si no hay."""
+    m = np.zeros((128, 128, 4), np.uint8)
+    col = lambda h: (int(h[4:], 16), int(h[2:4], 16), int(h[:2], 16), 255)
+    pol = lambda p, h: cv2.fillPoly(m, [np.array(p, np.int32)], col(h))
+    cir = lambda x, y, r, h, g=-1: cv2.circle(m, (x, y), r, col(h), g)
+    if k == "agua":
+        pol([(64, 8), (96, 62), (32, 62)], "4FA9E8"); cir(64, 78, 37, "4FA9E8"); cir(51, 84, 11, "BFE4FF")
+    elif k == "poder":
+        pol([(64, 6), (110, 42), (96, 112), (32, 112), (18, 42)], "D9573F"); pol([(64, 26), (90, 62), (64, 98), (38, 62)], "FFD9A0")
+    elif k == "oro":
+        cir(64, 64, 54, "E9A92E"); cir(64, 64, 40, "FFE08A"); pol([(64, 38), (84, 64), (64, 90), (44, 64)], "B87514")
+    elif k == "sab":
+        pol([(64, 4), (80, 48), (124, 64), (80, 80), (64, 124), (48, 80), (4, 64), (48, 48)], "A98BF0"); cir(64, 64, 13, "F1EAFF")
+    elif k == "stack":
+        for y, h in ((92, "3E8F62"), (64, "5DB985"), (36, "A5E8BF")):
+            pol([(64, y - 26), (116, y), (64, y + 26), (12, y)], h)
+    elif k == "torm":
+        pol([(64, 8), (112, 34), (64, 60), (16, 34)], "BDF3F0"); pol([(16, 34), (64, 60), (64, 120), (16, 92)], "2F9AA0")
+        pol([(112, 34), (64, 60), (64, 120), (112, 92)], "58C7C9")
+    elif k == "loto":
+        for a, h in ((-68, "D9659A"), (68, "D9659A"), (-35, "EE8DB6"), (35, "EE8DB6"), (0, "FFC4DA")):
+            t = np.deg2rad(a); cv2.ellipse(m, ((float(64 + 42 * np.sin(t)), float(104 - 42 * np.cos(t))), (34.0, 84.0), float(a)), col(h), -1)
+    elif k == "rec":
+        cv2.ellipse(m, (64, 66), (42, 42), 0, -50, 215, col("7ED6A2"), 17); pol([(64, 2), (110, 26), (68, 62)], "7ED6A2")
+    elif k == "talento":
+        for a, b in (((64, 122), (64, 14)), ((64, 98), (24, 66)), ((64, 98), (104, 66)), ((64, 64), (34, 34)), ((64, 64), (94, 34))):
+            cv2.line(m, a, b, col("E9C46A"), 12)
+    else:
+        return None
+    return m
+
+
+class Iconos(threading.Thread):
+    """Retratos e iconos: los pide a Steam una sola vez, los guarda en el disco y no frena la ventana."""
+    def __init__(self, carpeta=None, bajar=None):
+        super().__init__(daemon=True)
+        self.dir, self.bajar = carpeta or os.path.join(APPDIR, "img"), bajar or self.steam
+        self.im, self.falta, self.luego, self.hay = {}, [], {}, threading.Event()
+
+    @staticmethod
+    def steam(k):
+        with urllib.request.urlopen(urllib.request.Request(CDN + k + ".png", headers={"User-Agent": "dota-draft-overlay"}), timeout=10) as r:
+            return r.read(3_000_000)
+
+    def get(self, k):
+        """La imagen, o None si no existe o todavía no llega."""
+        if k not in self.im:
+            if "/" not in k:
+                self.im[k] = dibujo(k)
+            elif not re.fullmatch(r"(heroes|items|abilities)/[a-z0-9_]{1,80}", k):
+                self.im[k] = None
+            elif k not in self.falta and time.monotonic() >= self.luego.get(k, 0):
+                self.falta.append(k)
+                self.hay.set()
+        return self.im.get(k)
+
+    def traer(self, k):
+        ruta, leer = os.path.join(self.dir, k.replace("/", "_") + ".png"), lambda b: cv2.imdecode(np.frombuffer(b, np.uint8), cv2.IMREAD_UNCHANGED) if b else None
+        m = None
+        if os.path.exists(ruta):
+            with open(ruta, "rb") as f:
+                m = leer(f.read())
+        if m is None:
+            b = self.bajar(k)
+            m = leer(b)
+            if m is None:
+                raise ValueError("no es una imagen")
+            try:
+                os.makedirs(self.dir, exist_ok=True)
+                with open(ruta, "wb") as f:
+                    f.write(b)
+            except OSError:
+                pass  # sin copia en disco: se vuelve a pedir la próxima vez
+        if m.dtype == np.uint16:
+            m = (m >> 8).astype(np.uint8)
+        if m.ndim == 2:
+            m = cv2.cvtColor(m, cv2.COLOR_GRAY2BGR)
+        return m if m.shape[2] == 4 else cv2.cvtColor(m, cv2.COLOR_BGR2BGRA)
+
+    def run(self):
+        while True:
+            self.hay.wait()
+            self.hay.clear()
+            while self.falta:
+                k = self.falta[0]
+                try:
+                    self.im[k] = self.traer(k)
+                except Exception:
+                    self.luego[k] = time.monotonic() + 60  # sin internet: se intenta otra vez en un minuto
+                self.falta.pop(0)
+
+    @staticmethod
+    def celda(m, w, h):
+        """La imagen en una casilla de w x h sobre el fondo, en PNG. Lo cuadrado va entero; lo ancho llena la casilla."""
+        ih, iw = m.shape[:2]
+        k = min(w, h - 2) / max(iw, ih) if iw <= ih * 1.1 else max(w / iw, h / ih)
+        W, H = max(1, round(iw * k)), max(1, round(ih * k))
+        a = m[:, :, 3:].astype(np.float32) / 255
+        m = np.dstack([m[:, :, :3] * a, a * 255]).astype(np.float32)  # sin bordes oscuros al reducir
+        m = cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR)
+        x, y = max(0, (W - w) // 2), max(0, (H - h) // 2)
+        m = m[y:y + h, x:x + w]
+        out = np.empty((h, w, 3), np.float32)
+        out[:] = [int(BG[i:i + 2], 16) for i in (5, 3, 1)]
+        y, x = (h - m.shape[0]) // 2, (w - m.shape[1]) // 2
+        s = out[y:y + m.shape[0], x:x + m.shape[1]]
+        s[:] = s * (1 - m[:, :, 3:] / 255) + m[:, :, :3]
+        return cv2.imencode(".png", np.clip(out + .5, 0, 255).astype(np.uint8))[1].tobytes()
 
 
 class Windows:
@@ -168,9 +287,11 @@ class Overlay:
     # ancho y tamaño de letra a 1080p. En el draft va en la columna libre de la derecha: a la izquierda taparía
     # los retratos de los héroes, que además es donde lector.py ve los bans
     SIZE = {"": (270, 17), "d": (188, 14)}
+    ICONO = {"": (50, 31), "d": (44, 27)}  # casilla del icono, y alto de su fila
 
-    def __init__(self, datos, win, opacidad=.85):
+    def __init__(self, datos, win, opacidad=.85, iconos=None):
         import tkinter as tk
+        self.foto, self.fotos, self.ic = tk.PhotoImage, {}, iconos
         self.d, self.win = datos, win
         self.cfg = {"x": .015, "y": .19, "k": 1.0, "dx": .9, "dy": .17, "dk": 1.0}  # fracción de la ventana de Dota; d = draft
         try:
@@ -231,8 +352,8 @@ class Overlay:
         ls = self.d.lineas()
         self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
-            ls = (ls or [("Runa de poder", "0:18", WARN), ("Sabiduría", "2:18", INK), ("Recompra", "Lista", OK)]) + \
-                 [("Ctrl+Alt+M para fijar", None, MUT)]
+            ls = (ls or [("Runa de poder", "0:18", WARN, "poder"), ("Sabiduría", "2:18", INK, "sab"), ("Recompra", "Lista", OK, "rec")]) + \
+                 [("Ctrl+Alt+M para fijar", None, MUT, "")]
         show = bool(ls) and self.rect and not self.hidden and (front or self.move)
         if bool(show) != self.shown:
             self.shown, self.drawn = bool(show), None
@@ -247,38 +368,52 @@ class Overlay:
     @staticmethod
     def destacada(ls):
         """La fila que va en dorado: tu mejor pick, la habilidad que toca o lo que falta menos de 30 segundos."""
-        return next((i for i, (_, v, col) in enumerate(ls) if v and (v.startswith(("+", "Nivel")) or (col == WARN and v[0].isdigit() and ":" in v))), None)
+        return next((i for i, (_, v, col, _) in enumerate(ls) if v and (v.startswith(("+", "Nivel")) or (col == WARN and v[0].isdigit() and ":" in v))), None)
+
+    def icono(self, k, w, h):
+        if (k, w, h) not in self.fotos:
+            self.fotos[k, w, h] = self.foto(master=self.tk, data=self.ic.celda(self.ic.get(k), w, h), format="png")
+        return self.fotos[k, w, h]
 
     def draw(self, ls):
         x, y, w, h = self.rect
         k = h / 1080 * self.cfg[self.m + "k"]
         px = lambda v: max(1, round(v * k))
         wide, letra = self.SIZE[self.m]
-        W, H = px(wide), px(16) + sum(px(24 if v is None else 27) for _, v, _ in ls)
+        iw, ih = self.ICONO[self.m] if self.ic else (0, 27)
+        alto = [px(24 if v is None else ih if i else 27) for _, v, _, i in ls]
+        W, H = px(wide + iw - (20 if iw else 0)), px(16) + sum(alto)
+        pics = [self.ic.get(i) is not None if self.ic and i else False for *_, i in ls]
         # dentro de la pantalla y debajo de la barra de héroes, que es lo que lee lector.py
         self.cfg[self.m + "x"] = min(max(self.cfg[self.m + "x"], 0), 1 - W / w)
         self.cfg[self.m + "y"] = min(max(self.cfg[self.m + "y"], .14), 1 - H / h)
         X, Y = x + round(self.cfg[self.m + "x"] * w), y + round(self.cfg[self.m + "y"] * h)
         geo = f"{W}x{H}+{X}+{Y}"
-        if (geo, ls) == self.drawn and (self.tk.winfo_x(), self.tk.winfo_y()) == (X, Y):
+        if (geo, ls, pics) == self.drawn and (self.tk.winfo_x(), self.tk.winfo_y()) == (X, Y):
             return
-        self.drawn = (geo, ls)
+        self.drawn = (geo, ls, pics)
         self.tk.geometry(geo)
         c, yy = self.cv, px(8)
         c.delete("all")
+        if len(self.fotos) > 80:
+            self.fotos.clear()
         c.create_rectangle(0, 0, W, px(4), fill=WARN, width=0)
         oro = self.destacada(ls)
-        for n, (text, val, col) in enumerate(ls):
-            row = px(24 if val is None else 27)
+        for n, (text, val, col, ico) in enumerate(ls):
+            row, left = alto[n], px(10)
             if n == oro:
                 c.create_rectangle(0, yy, W, yy + row, fill=WARN, width=0)
                 col = BG
+            if iw and ico:
+                left = px(iw) + px(8)
+                if pics[n]:
+                    c.create_image(0, yy, anchor="nw", image=self.icono(ico, px(iw), row))
             mid, size = yy + row // 2, -px(13 if val is None and self.m else 14 if val is None else letra)
             right = 0
             if val is not None:
                 i = c.create_text(W - px(10), mid, anchor="e", text=val, fill=col, font=(NUMERO, size, "bold"))
                 right = W - c.bbox(i)[0] + px(8)
-            i = c.create_text(px(10), mid, anchor="w", text=text, fill=col if col in (WARN, MUT, BG) else INK, font=(TEXTO, size))
+            i = c.create_text(left, mid, anchor="w", text=text, fill=col if col in (WARN, MUT, BG) else INK, font=(TEXTO, size))
             while text and c.bbox(i)[2] > W - (right or px(6)):  # nombres largos: se recortan
                 text = text[:-1]
                 c.itemconfigure(i, text=text.rstrip() + "…")
@@ -298,7 +433,12 @@ def main():
         sys.exit("Overlay: a tu Python le falta tkinter. Instálalo desde python.org con la opción tcl/tk. El lector sigue igual.")
     win, d = Windows(), Datos(a.server)
     d.start()
-    o = Overlay(d, win, min(1, max(.3, a.opacidad)))
+    ic = Iconos() if cv2 else None
+    if ic:
+        ic.start()
+    else:
+        print("Overlay: sin iconos porque falta OpenCV. Abre iniciar-lector.bat, que lo instala.", flush=True)
+    o = Overlay(d, win, min(1, max(.3, a.opacidad)), ic)
     print("Overlay listo. Ctrl+Alt+O lo oculta o muestra; Ctrl+Alt+M permite arrastrarlo y cambiar su tamaño con la rueda.", flush=True)
     o.tick()
     o.tk.mainloop()

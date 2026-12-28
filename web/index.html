@@ -1398,6 +1398,7 @@ function proximo(){
 }
 // --- Overlay: la página calcula y overlay.py solo dibuja ---
 let ovOn=false,ovK='',ovT=0,ovCarga=false;
+const ico=p=>((p||'').match(/dota_react\/((?:heroes|items|abilities)\/[a-z0-9_]+)\.png/)||[])[1]||''; // imagen que dibuja el overlay
 function publicar(s){
   ovOn=!!s.overlay;
   const drafting=DRAFT.includes(s.game_state);
@@ -1405,17 +1406,17 @@ function publicar(s){
   if((st.e.length||own)&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
     ovCarga=true;Promise.all([loadItemsMeta(),own?loadPop(own).catch(()=>{pop[own]={}}):0]).catch(()=>{}).then(()=>setTimeout(()=>{ovCarga=false},2e4));
   }
-  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:AV.filter(avVe).map(x=>x[0]),pct:n?Math.round(predict()*100):null,title:'',rows:[],item:null};
+  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:AV.filter(avVe).map(x=>x[0]),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null};
   if(drafting){
-    if(!n){const l=banList().l.slice(0,3);if(l.length){d.title='Qué banear';d.rows=l.map(x=>[x.h.localized_name,''])}}
+    if(!n){const l=banList().l.slice(0,3);if(l.length){d.title='Qué banear';d.rows=l.map(x=>[x.h.localized_name,'']);d.icos=l.map(x=>ico(x.h.img))}}
     if(!d.rows.length){
-      if(st.a.length>=5){d.title='Qué comprar contra ellos';d.rows=buy.slice(0,3).map(x=>[x.it.dname||x.key,''])}
-      else{d.title=st.a.includes(own)?'Para tu equipo':'Qué pickear'+(pos==='mis'||pos==='all'?'':', '+POS[pos][0].toLowerCase());d.rows=suggest().slice(0,3).map(x=>[x.h.localized_name,pct(x.s)])}
+      if(st.a.length>=5){d.title='Qué comprar contra ellos';d.rows=buy.slice(0,3).map(x=>[x.it.dname||x.key,'']);d.icos=buy.slice(0,3).map(x=>ico(x.it.img))}
+      else{d.title=st.a.includes(own)?'Para tu equipo':'Qué pickear'+(pos==='mis'||pos==='all'?'':', '+POS[pos][0].toLowerCase());const l=suggest().slice(0,3);d.rows=l.map(x=>[x.h.localized_name,pct(x.s)]);d.icos=l.map(x=>ico(x.h.img))}
     }
   }else{
     const x=proximo(),h=own&&Date.now()-nivelT<2e4?toca(own):null;
-    if(h&&h.ya){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n}
-    if(x)d.item=[x.it.dname||x.key,progress(x.key).left];
+    if(h&&h.ya){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n;d.sube_ico=ico(h.img)}
+    if(x){d.item=[x.it.dname||x.key,progress(x.key).left];d.item_ico=ico(x.it.img)}
   }
   const k=JSON.stringify(d);
   if(k===ovK&&Date.now()-ovT<8000)return;

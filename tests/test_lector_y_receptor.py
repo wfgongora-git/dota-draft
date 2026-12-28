@@ -1,5 +1,5 @@
 """Lógica del lector (con imágenes sintéticas) y del receptor."""
-import os, sys
+import os, sys, time
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import gsi_server as G
@@ -189,18 +189,19 @@ def test_overlay():
     base = lambda st, **m: {"map": {"game_state": st, "matchid": "9", **m}, "player": {"team_name": "dire", "gold": 700}, "hero": {"id": 2, "buyback_cost": 1500}}
     G.on_game(base(G.SELECTION), 100)
     assert O.lineas(G.snapshot(101))[0][0].startswith("Abre la página")
-    v = {"match_id": "9", "pct": 54, "title": "Qué pickear, offlane", "rows": [["Axe", "+3.1"], ["x" * 500, 5], 7, ["", "a"]], "item": None, "avisos": ["poder", "sab"]}
+    v = {"match_id": "9", "pct": 54, "title": "Qué pickear, offlane", "rows": [["Axe", "+3.1"], ["x" * 500, 5], 7, ["", "a"]], "icos": ["heroes/axe", "../../x", 3], "item": None, "avisos": ["poder", "sab"]}
     assert G.on_web("/gsi/vista", v, 101) == 200
     assert G.on_web("/gsi/vista", {**v, "match_id": "8"}, 101) == 400          # de otra partida
     ls = O.lineas(G.snapshot(102))
-    assert ls[0][:2] == ("Prob. de ganar", "54%") and ls[1][:2] == ("Qué pickear, offlane", None) and ls[2][:2] == ("Axe", "+3.1")
-    assert ls[3][:2] == ("x" * 48, "") and len(ls) == 4
+    assert ls[0][:2] == ("Prob. de ganar", "54%") and ls[1][:2] == ("Qué pickear, offlane", None) and ls[2] == ("Axe", "+3.1", O.OK, "heroes/axe")
+    assert ls[3][:2] == ("x" * 48, "") and ls[3][3] == "" and len(ls) == 4
     assert len(O.lineas(G.snapshot(102), 40)) == 1                             # la página se cerró
-    G.on_web("/gsi/vista", {**v, "item": ["Black King Bar", 1150]}, 103)
+    G.on_web("/gsi/vista", {**v, "item": ["Black King Bar", 1150], "item_ico": "items/black_king_bar"}, 103)
     G.on_game(base(G.LIVE, clock_time=342), 103)
-    assert O.lineas(G.snapshot(103)) == [("Runa de poder", "0:18", O.WARN), ("Sabiduría", "1:18", O.INK), ("Black King Bar", "Faltan 1.150", O.INK)]
+    assert O.lineas(G.snapshot(103)) == [("Runa de poder", "0:18", O.WARN, "poder"), ("Sabiduría", "1:18", O.INK, "sab"),
+                                          ("Black King Bar", "Faltan 1.150", O.INK, "items/black_king_bar")]
     G.on_game(base(G.LIVE, clock_time=1300), 104)
-    assert ("Recompra", "Faltan 800", O.WARN) in O.lineas(G.snapshot(104))
+    assert ("Recompra", "Faltan 800", O.WARN, "rec") in O.lineas(G.snapshot(104))
     G.on_game(base(G.SELECTION) | {"map": {"game_state": G.SELECTION, "matchid": "10"}}, 105)
     assert "vista" not in G.snapshot(106) and O.lineas(G.snapshot(300)) == []
     for bad in ({}, {"match_id": "10", "rows": 5, "item": "x", "pct": "a", "avisos": 3}):
@@ -209,3 +210,31 @@ def test_overlay():
     for k, _, first, every, last in O.AVISOS:                                   # mismos tiempos que la página
         row = next(x for x in html.splitlines() if x.strip().startswith(f"['{k}',"))
         assert f",{first},{every},{last}," in row
+
+
+def test_iconos_del_overlay(tmp_path):
+    import cv2, numpy as np
+    png = cv2.imencode(".png", np.full((144, 256, 4), 200, np.uint8))[1].tobytes()
+    pedidos = []
+    def bajar(k):
+        pedidos.append(k)
+        if k == "heroes/caido":
+            raise OSError("sin internet")
+        return b"<html>" if k == "items/raro" else png
+    ic = O.Iconos(str(tmp_path / "img"), bajar)
+    for k in ("heroes/axe", "heroes/axe", "heroes/caido", "items/raro", "../secreto", "http://x/y"):
+        assert ic.get(k) is None
+    assert ic.falta == ["heroes/axe", "heroes/caido", "items/raro"]                # una vez cada uno, y solo nombres válidos
+    ic.start()
+    for _ in range(100):
+        if not ic.falta: break
+        time.sleep(.02)
+    assert ic.get("heroes/axe").shape == (144, 256, 4)
+    assert ic.get("heroes/caido") is None and ic.falta == []                       # espera antes de repetir
+    assert os.listdir(tmp_path / "img") == ["heroes_axe.png"]
+    otro = O.Iconos(str(tmp_path / "img"), lambda k: 1 / 0)
+    assert otro.traer("heroes/axe").shape == (144, 256, 4)                         # la segunda vez sale del disco
+    for k in [a[0] for a in O.AVISOS] + ["rec", "talento", "heroes/axe"]:
+        m = cv2.imdecode(np.frombuffer(ic.celda(ic.get(k), 50, 31), np.uint8), 1)
+        assert m.shape == (31, 50, 3) and m.std() > 0 or k == "heroes/axe"
+    assert ic.get("nada") is None
