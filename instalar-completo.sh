@@ -2448,10 +2448,10 @@ def lineas(s, passed=0):
         v = {}  # la página se cerró: mejor nada que algo viejo
     if gs in DRAFT:
         if not v:
-            return [("Abre la página para ver sugerencias", None, MUT)]
+            return [("Abre la página del draft", None, MUT)]
         out = []
         if v.get("pct"):
-            out.append(("Probabilidad de ganar", f"{v['pct']}%", OK if v["pct"] >= 50 else WARN))
+            out.append(("Prob. de ganar", f"{v['pct']}%", OK if v["pct"] >= 50 else WARN))
         if v.get("rows"):
             out.append((v.get("title") or "", None, MUT))
             out += [(a, b, OK if b.startswith("+") else INK) for a, b in v["rows"]]
@@ -2562,17 +2562,20 @@ class Windows:
 
 
 class Overlay:
-    W = 270  # ancho a 1080p
+    # ancho y tamaño de letra a 1080p. En el draft va en la columna libre de la derecha: a la izquierda taparía
+    # los retratos de los héroes, que además es donde lector.py ve los bans
+    SIZE = {"": (270, 17), "d": (188, 14)}
 
     def __init__(self, datos, win, opacidad=.85):
         import tkinter as tk
         self.d, self.win = datos, win
-        self.cfg = {"x": .015, "y": .19, "k": 1.0}  # posición como fracción de la ventana de Dota
+        self.cfg = {"x": .015, "y": .19, "k": 1.0, "dx": .9, "dy": .17, "dk": 1.0}  # fracción de la ventana de Dota; d = draft
         try:
             with open(CFG, encoding="utf-8") as f:
                 self.cfg.update({k: float(v) for k, v in json.load(f).items() if k in self.cfg})
         except (OSError, ValueError, TypeError, AttributeError):
             pass
+        self.m = ""
         self.hidden = self.move = self.shown = False
         self.keys, self.rect, self.drawn, self.grab = [], None, None, None
         self.tk = r = tk.Tk()
@@ -2591,14 +2594,14 @@ class Overlay:
 
     def zoom(self, d):
         if self.move:
-            self.cfg["k"] = min(2.0, max(.6, self.cfg["k"] + .05 * d))
+            self.cfg[self.m + "k"] = min(2.0, max(.6, self.cfg[self.m + "k"] + .05 * d))
             self.tick(False)
 
     def drag(self, e):
         if self.move and self.rect and self.grab:
             x, y, w, h = self.rect
-            self.cfg["x"] = (e.x_root - self.grab[0] - x) / w
-            self.cfg["y"] = (e.y_root - self.grab[1] - y) / h
+            self.cfg[self.m + "x"] = (e.x_root - self.grab[0] - x) / w
+            self.cfg[self.m + "y"] = (e.y_root - self.grab[1] - y) / h
             self.tick(False)
 
     def save(self):
@@ -2623,6 +2626,7 @@ class Overlay:
         if front:
             self.rect = front
         ls = self.d.lineas()
+        self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
             ls = (ls or [("Runa de poder", "0:18", WARN), ("Sabiduría", "2:18", INK), ("Recompra", "Lista", OK)]) + \
                  [("Ctrl+Alt+M para fijar", None, MUT)]
@@ -2639,13 +2643,14 @@ class Overlay:
 
     def draw(self, ls):
         x, y, w, h = self.rect
-        k = h / 1080 * self.cfg["k"]
+        k = h / 1080 * self.cfg[self.m + "k"]
         px = lambda v: max(1, round(v * k))
-        W, H = px(self.W), px(16) + sum(px(24 if v is None else 27) for _, v, _ in ls)
+        wide, letra = self.SIZE[self.m]
+        W, H = px(wide), px(16) + sum(px(24 if v is None else 27) for _, v, _ in ls)
         # dentro de la pantalla y debajo de la barra de héroes, que es lo que lee lector.py
-        self.cfg["x"] = min(max(self.cfg["x"], 0), 1 - W / w)
-        self.cfg["y"] = min(max(self.cfg["y"], .14), 1 - H / h)
-        X, Y = x + round(self.cfg["x"] * w), y + round(self.cfg["y"] * h)
+        self.cfg[self.m + "x"] = min(max(self.cfg[self.m + "x"], 0), 1 - W / w)
+        self.cfg[self.m + "y"] = min(max(self.cfg[self.m + "y"], .14), 1 - H / h)
+        X, Y = x + round(self.cfg[self.m + "x"] * w), y + round(self.cfg[self.m + "y"] * h)
         geo = f"{W}x{H}+{X}+{Y}"
         if (geo, ls) == self.drawn and (self.tk.winfo_x(), self.tk.winfo_y()) == (X, Y):
             return
@@ -2655,12 +2660,12 @@ class Overlay:
         c.delete("all")
         for text, val, col in ls:
             row = px(24 if val is None else 27)
-            mid, size = yy + row // 2, -px(14 if val is None else 17)
+            mid, size = yy + row // 2, -px(12 if val is None and self.m else 14 if val is None else letra)
             right = 0
             if val is not None:
-                i = c.create_text(W - px(12), mid, anchor="e", text=val, fill=col, font=("Segoe UI", size, "bold"))
+                i = c.create_text(W - px(10), mid, anchor="e", text=val, fill=col, font=("Segoe UI", size, "bold"))
                 right = W - c.bbox(i)[0] + px(8)
-            i = c.create_text(px(12), mid, anchor="w", text=text, fill=col if col in (WARN, MUT) else INK, font=("Segoe UI", size))
+            i = c.create_text(px(10), mid, anchor="w", text=text, fill=col if col in (WARN, MUT) else INK, font=("Segoe UI", size))
             while text and c.bbox(i)[2] > W - (right or px(6)):  # nombres largos: se recortan
                 text = text[:-1]
                 c.itemconfigure(i, text=text.rstrip() + "…")

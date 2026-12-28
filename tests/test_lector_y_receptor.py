@@ -193,7 +193,7 @@ def test_overlay():
     assert G.on_web("/gsi/vista", v, 101) == 200
     assert G.on_web("/gsi/vista", {**v, "match_id": "8"}, 101) == 400          # de otra partida
     ls = O.lineas(G.snapshot(102))
-    assert ls[0][:2] == ("Probabilidad de ganar", "54%") and ls[1][:2] == ("Qué pickear, offlane", None) and ls[2][:2] == ("Axe", "+3.1")
+    assert ls[0][:2] == ("Prob. de ganar", "54%") and ls[1][:2] == ("Qué pickear, offlane", None) and ls[2][:2] == ("Axe", "+3.1")
     assert ls[3][:2] == ("x" * 48, "") and len(ls) == 4
     assert len(O.lineas(G.snapshot(102), 40)) == 1                             # la página se cerró
     G.on_web("/gsi/vista", {**v, "item": ["Black King Bar", 1150]}, 103)
