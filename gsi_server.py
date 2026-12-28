@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
+OVERLAY_NUEVO = 2  # la versión de overlay.py que va con este servidor
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
 DB = None
@@ -224,14 +225,16 @@ def on_vista(d, now):
     pair = lambda v: v if isinstance(v, list) and len(v) == 2 else ["", ""]
     ico = lambda v: v if isinstance(v, str) and re.fullmatch(r"(heroes|items|abilities)/[a-z0-9_]{1,80}", v) else ""
     icos = d["icos"] if isinstance(d.get("icos"), list) else []
-    rows = [[txt(a), txt(b), ico(icos[i]) if i < len(icos) else ""] for i, (a, b) in enumerate(map(pair, d["rows"][:4]))] if isinstance(d.get("rows"), list) else []
+    rows = [(txt(a), txt(b), ico(icos[i]) if i < len(icos) else "") for i, (a, b) in enumerate(map(pair, d["rows"][:4]))] if isinstance(d.get("rows"), list) else []
     name, left = pair(d.get("item"))
     with LOCK:
         if str(d.get("match_id") or "") != STATE.get("match_id", ""):
             return 400  # de otra partida
         VISTA.clear()
-        VISTA.update(pct=num(d.get("pct"), 100), title=txt(d.get("title")), rows=[r for r in rows if r[0]],
-                     item=[txt(name), num(left, 99999), ico(d.get("item_ico"))] if txt(name) and num(left, 99999) is not None else None,
+        VISTA.update(pct=num(d.get("pct"), 100), title=txt(d.get("title")), rows=[r[:2] for r in rows if r[0]],
+                     icos=[r[2] for r in rows if r[0]],  # aparte: un overlay viejo espera filas de dos
+                     item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
+                     item_ico=ico(d.get("item_ico")),
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
                      avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
     return 200
@@ -279,7 +282,7 @@ def snapshot(now):
     if v:
         out["vista"] = {**v, "age": round(now - v.pop("t"), 1)}
         out["vista"].pop("t")
-    out["overlay"] = now - OVERLAY[0] < 10
+    out["overlay"], out["overlay_v"] = now - OVERLAY[0] < 10, OVERLAY_NUEVO
     return out
 
 

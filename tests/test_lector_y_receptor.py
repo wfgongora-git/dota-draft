@@ -204,6 +204,11 @@ def test_overlay():
     assert ("Recompra", "Faltan 800", O.WARN, "rec") in O.lineas(G.snapshot(104))
     G.on_game(base(G.SELECTION) | {"map": {"game_state": G.SELECTION, "matchid": "10"}}, 105)
     assert "vista" not in G.snapshot(106) and O.lineas(G.snapshot(300)) == []
+    G.on_web("/gsi/vista", {**v, "match_id": "10"}, 105)                        # un overlay viejo espera pares
+    s = G.snapshot(106)
+    assert all(len(r) == 2 for r in s["vista"]["rows"]) and s["overlay_v"] == O.VERSION
+    assert O.lineas({**s, "overlay_v": 99})[0][0] == "Descarga el overlay nuevo"
+    G.VISTA.clear()
     for bad in ({}, {"match_id": "10", "rows": 5, "item": "x", "pct": "a", "avisos": 3}):
         G.on_web("/gsi/vista", bad, 107); O.lineas(G.snapshot(108))
     html = open(os.path.join(os.path.dirname(__file__), "..", "web", "index.html"), encoding="utf-8").read()

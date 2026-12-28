@@ -79,6 +79,9 @@ header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
 .bans img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) brightness(.8)}
 #sugT{font-size:32px}
 .cols,ol#sug li{display:grid;grid-template-columns:128px minmax(0,1fr) 120px 120px 150px 110px;align-items:center}
+.con{display:none}
+.sinergia .cols,.sinergia ol#sug li{grid-template-columns:128px minmax(0,1fr) 112px 120px 130px 140px 116px}
+.sinergia .con{display:block}
 .cols{font-weight:600;margin:12px 0 6px}
 ol#sug{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 ol#sug li{background:var(--pan);font-size:22px;font-weight:600;min-height:68px;cursor:pointer}
@@ -279,14 +282,16 @@ header{gap:10px}
 #sugT{font-size:28px;margin-bottom:10px}
 ol#sug li{grid-template-columns:108px minmax(0,1fr) auto}
 ol#sug li>img{width:108px;height:64px}
+.sinergia ol#sug li{grid-template-columns:108px minmax(0,1fr) auto}
+.sinergia ol#sug li:first-child[data-id]{grid-template-columns:124px minmax(0,1fr) auto}
 ol#sug li>span:not(.sc){display:none}
 ol#sug li b{font-size:26px;padding-left:14px}
 ol#sug li small{display:block;font:600 17px/1.2 'Saira Condensed','Arial Narrow',sans-serif}
 ol#sug li .sc{font-size:30px;padding-right:14px}
 ol#sug li:first-child[data-id]{grid-template-columns:124px minmax(0,1fr) auto}
 ol#sug li:first-child[data-id]>img{width:124px;height:104px}
-ol#sug li:first-child[data-id] b{font-size:30px}
-ol#sug li:first-child[data-id] .sc{font-size:36px}
+ol#sug li:first-child[data-id] b{font-size:26px}
+ol#sug li:first-child[data-id] .sc{font-size:30px;padding-left:8px}
 #bans .its{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
 #bans .it:first-child{grid-column:span 2;grid-row:auto}
 #bans .it:first-child img{height:170px;min-height:0}
@@ -383,7 +388,7 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
   <div id="sugTabla" style="margin-top:18px">
     <h2 id="sugT">Tu mejor pick</h2>
     <div id="sugVs" class="vsl" style="margin-top:12px"></div>
-    <div id="sugC"><div class="cols" aria-hidden="true"><span></span><span></span><span>En tu rango</span><span>Contra ellos</span><span>Tu historial</span><span>Suma</span></div>
+    <div id="sugC"><div class="cols" aria-hidden="true"><span></span><span></span><span>En tu rango</span><span>Contra ellos</span><span class="con">Con tu equipo</span><span>Tu historial</span><span>Suma</span></div>
     <ol id="sug"><li class="nada">Las sugerencias aparecen cuando cargan los datos.</li></ol>
     <div class="fila" style="margin-top:14px"><div><div id="porque"></div><div id="warn"></div></div><div class="chips"><span id="roles" class="chips"></span><button id="mas" aria-expanded="false">Ver más</button></div></div></div>
   </div>
@@ -499,7 +504,9 @@ const status=()=>`${H.length} héroes · rango ${$('br').selectedOptions[0].text
 const sig=x=>1/(1+Math.exp(-x));
 const hw=id=>M&&M.hero[id]||0;
 function pw(x,y){if(!M||x===y)return 0;return x<y?(M.pair[x+'_'+y]||0):-(M.pair[y+'_'+x]||0)}
-function logit(a,e){let L=(+side)*(M?M.intercept:0);for(const x of a)L+=hw(x);for(const z of e)L-=hw(z);for(const x of a)for(const z of e)L+=pw(x,z);return L}
+const aw=(x,y)=>M&&M.ally&&x!==y?M.ally[Math.min(x,y)+'_'+Math.max(x,y)]||0:0; // cuánto suman dos héroes en el mismo equipo
+const juntos=t=>t.reduce((s,x,i)=>s+t.slice(i+1).reduce((r,y)=>r+aw(x,y),0),0);
+function logit(a,e){let L=(+side)*(M?M.intercept:0);for(const x of a)L+=hw(x);for(const z of e)L-=hw(z);for(const x of a)for(const z of e)L+=pw(x,z);return L+juntos(a)-juntos(e)}
 // Tu rendimiento con un héroe: con pocas partidas casi no pesa (cuenta como si sumaras 100 parejas)
 // Si OpenDota ve tu perfil privado, sirve el historial propio
 const myGames=()=>Object.keys(mine).length?mine:hist2mine;
@@ -574,15 +581,15 @@ function suggest(){
   const mia=st.a.includes(own),falta=libres.length?libres:null;
   return H.filter(h=>!used.has(h.id)&&(mia?plays(h.id,falta):plays(h.id))&&(!role||h.roles.includes(role))&&(!onlyPool||pool.has(h.id))).map(h=>{
     const fill=h.roles.filter(r=>miss.includes(r)),a=[...st.a,h.id];
-    let s,base,vs;
+    let s,base,vs,con=[];
     if(M){
-      base=sig(hw(h.id))-.5;vs=st.e.map(e=>({e,a:sig(pw(h.id,e))-.5}));
+      base=sig(hw(h.id))-.5;vs=st.e.map(e=>({e,a:sig(pw(h.id,e))-.5}));con=st.a.map(e=>({e,a:sig(aw(h.id,e))-.5}));
       s=sig(logit(a,st.e)+me(own)*st.a.includes(own)+mio(h.id))-now;
     }else{
       base=wr(h)-.5;vs=st.e.map(e=>({e,a:adv(h.id,e)}));
       s=base+vs.reduce((t,x)=>t+x.a,0)/2+sig(mio(h.id))-.5;
     }
-    return {h,s:s+fill.length*.004,base,vs,fill};
+    return {h,s:s+fill.length*.004,base,vs,con,fill};
   }).sort((x,y)=>y.s-x.s).slice(0,10);
 }
 function predict(){
@@ -623,6 +630,7 @@ function render(){
   $('how').textContent=(M
     ?`Modelo entrenado con ${M.matches.toLocaleString('es')} partidas All Pick de tu rango${M.patch?' del parche '+M.patch:''} (${M.trained_at.slice(0,10)}). Acierta ${dec(M.test_accuracy*100)}% en partidas que no había visto; sin mirar el draft se acierta ${dec(M.test_baseline*100)}%.${M.useful?'':' Por ahora el draft casi no ayuda a predecir: úsalo solo como guía.'}`
     :'Todavía no hay modelo: el puntaje usa los winrates de tu rango y los enfrentamientos de OpenDota.')
+    +(M&&M.ally?Object.keys(M.ally).length?' También cuenta qué héroes ganan más juntos.':' Los héroes que ganan juntos no se cuentan: con tus partidas no mejoraban la predicción.':'')
     +' “Suma” es cuántos puntos sube tu probabilidad de ganar si se elige ese héroe.';
   $('roles').hidden=st.a.length>=5;
   $('sugT').textContent=st.a.length>=5?'Qué comprar contra ellos':st.a.includes(own)?'Para tu equipo':'Tu mejor pick';
@@ -636,9 +644,10 @@ function render(){
     (Object.keys(myGames()).length?`<button data-fill>Llenar pool con mis héroes</button>`:'');
 
   const sg=H.length?suggest():[],mg=myGames();
+  $('sugC').classList.toggle('sinergia',!!(M&&M.ally&&Object.keys(M.ally).length));
   $('sug').innerHTML=sg.length?sg.map(x=>{
-    const r=mg[x.h.id],vs=x.vs.reduce((t,v)=>t+v.a,0),det=x.vs.filter(v=>Math.abs(v.a)>.003).sort((a,b)=>b.a-a.a).map(v=>`${pct(v.a)} contra ${by[v.e].localized_name}`).join(', ');
-    return `<li data-id="${x.h.id}" tabindex="0" title="${esc(det)}">${foto(x.h)}<div><b>${esc(x.h.localized_name)}</b><small style="padding-left:14px">${r?`Ganaste ${r.w} de ${r.g}`:Object.keys(mg).length?'No lo juegas':''}</small></div><span>${pct(x.base)}</span><span>${x.vs.length?pct(vs):''}</span><span>${r?`${r.w} de ${r.g}`:Object.keys(mg).length?'No lo juegas':''}</span><span class="sc ${x.s<0?'n':''}">${pct(x.s)}</span></li>`;
+    const r=mg[x.h.id],tot=l=>l.reduce((t,v)=>t+v.a,0),lista=(l,p)=>l.filter(v=>Math.abs(v.a)>.003).sort((a,b)=>b.a-a.a).map(v=>`${pct(v.a)} ${p} ${by[v.e].localized_name}`),det=[...lista(x.vs,'contra'),...lista(x.con,'junto a')].join(', ');
+    return `<li data-id="${x.h.id}" tabindex="0" title="${esc(det)}">${foto(x.h)}<div><b>${esc(x.h.localized_name)}</b><small style="padding-left:14px">${r?`Ganaste ${r.w} de ${r.g}`:Object.keys(mg).length?'No lo juegas':''}</small></div><span>${pct(x.base)}</span><span>${x.vs.length?pct(tot(x.vs)):''}</span><span class="con">${x.con.length?pct(tot(x.con)):''}</span><span>${r?`${r.w} de ${r.g}`:Object.keys(mg).length?'No lo juegas':''}</span><span class="sc ${x.s<0?'n':''}">${pct(x.s)}</span></li>`;
   }).join(''):st.a.length>=5?'':`<li class="nada">${onlyPool&&!pool.size?'Tu pool está vacío: abre Corregir héroes, toca “★ Editar mi pool” y marca tus héroes.':'Ningún héroe cumple estos filtros. Prueba con otra posición o quita “Solo mi pool”.'}</li>`;
   $('mas').hidden=sg.length<5;
   $('porque').textContent=sg.length?porque(sg[0]):'';
@@ -657,7 +666,8 @@ function render(){
 // En una frase, por qué el primero es el primero
 function porque(x){
   const n=x.h.localized_name,b=x.vs.filter(v=>v.a>.005).sort((a,b)=>b.a-a.a).slice(0,2).map(v=>by[v.e].localized_name),f=x.fill.map(r=>ROLES[r].toLowerCase());
-  const t=[b.length?`${n} es fuerte contra ${b.join(' y ')}.`:'',f.length?`Le aporta ${f.slice(0,2).join(' y ')} a tu equipo.`:''].filter(Boolean);
+  const c=x.con.filter(v=>v.a>.005).sort((a,b)=>b.a-a.a).slice(0,2).map(v=>by[v.e].localized_name);
+  const t=[b.length?`${n} es fuerte contra ${b.join(' y ')}.`:'',c.length?`${b.length?'Combina':n+' combina'} bien con ${c.join(' y ')}.`:'',f.length?`Le aporta ${f.slice(0,2).join(' y ')} a tu equipo.`:''].filter(Boolean);
   return t.length?t.join(' '):`${n} es de los más fuertes de tu rango ahora.`;
 }
 const drop=id=>{for(const k of ['a','e','b'])st[k]=st[k].filter(x=>x!==id);delete auto[id]};
@@ -1232,7 +1242,7 @@ const AV=[
   ['torm','Tormentor','El primero, a los 15:00, un minuto antes',1,900,900,900,60,'Tormentor'],
   ['loto','Lotos','Cada 3 min, hasta 18:00',0,180,180,1080,20,'lotos']];
 const BB=1500; // recompra: desde el minuto 25
-let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},avPoll=0,voz=null;
+let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},compra={k:null,falta:false,ok:0,dichos:{}},avPoll=0,voz=null;
 const avVe=x=>av.si[x[0]]||(x[3]&&!av.no[x[0]]);
 const mmss=t=>{const s=Math.abs(Math.floor(t));return (t<0?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 // El reloj sigue corriendo entre un dato de Dota y el siguiente, salvo en pausa
@@ -1270,16 +1280,31 @@ function avisosEntre(a,b){
   return Object.entries(m).sort((p,q)=>q[0]-p[0]).map(([s,l])=>{const t=junta(l)+(+s===60?' en un minuto':` en ${s} segundos`);return t[0].toUpperCase()+t.slice(1)}).join('. ');
 }
 const recFalta=()=>reloj&&reloj.bb>0&&!(reloj.cd>0)&&reloj.g!==null?reloj.bb-reloj.g:null;
+// Cuando juntas el oro de tu próximo item: una vez por item, y solo si se mantiene unos segundos
+function alcanza(c){
+  if(av.no.item||c<0)return '';
+  const x=proximo(),g=x&&progress(x.key);if(!g||g.have)return '';
+  if(compra.k!==x.key){
+    if(compra.nueva&&!g.left)compra.dichos[x.key]=1; // al abrir la página ya te alcanzaba: no es novedad
+    Object.assign(compra,{k:x.key,ok:0,nueva:false});
+  }
+  if(g.left){compra.ok=0;return ''}
+  if(compra.dichos[x.key]||++compra.ok<3)return '';
+  compra.dichos[x.key]=1;
+  const resto=live.gold-Math.max(0,(x.it.cost||0)-g.pieces),b=reloj&&reloj.bb>0&&!(reloj.cd>0)&&c>=BB&&live.gold>=reloj.bb&&resto<reloj.bb;
+  return `Ya te alcanza para ${x.it.dname||x.key}${b?', pero te quedas sin recompra':''}`;
+}
 function avisar(){
   const c=hora();
   if(c===null){avUlt=null;return}
-  if(avUlt===null||c<avUlt-5||c>avUlt+30){avUlt=c;rec={falta:0,listo:true,t:-999};return} // partida nueva o página recién abierta
+  if(avUlt===null||c<avUlt-5||c>avUlt+30){avUlt=c;rec={falta:0,listo:true,t:-999};compra={k:null,falta:false,ok:0,dichos:{},nueva:true};return} // partida nueva o página recién abierta
   const f=recFalta();let t=avisosEntre(Math.max(avUlt,c-6),c);avUlt=Math.max(avUlt,c);
   if(c>=BB&&f!==null&&!av.no.rec){
     if(f<=0){rec.falta=0;rec.listo=true}
     else if(!rec.falta)rec.falta=c;
     else if(rec.listo&&c-rec.falta>=4&&c-rec.t>=180){rec.listo=false;rec.t=c;t+=(t?'. ':'')+`Sin oro para recompra. Te faltan ${Math.ceil(f/10)*10}`}
   }
+  const y=av.on?alcanza(c):'';if(y)t+=(t?'. ':'')+y;
   if(t&&av.on){decir(t);$('avT').dataset.u=t}
 }
 function renderAv(){
@@ -1309,7 +1334,7 @@ function renderAv(){
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
-$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
@@ -1673,8 +1698,8 @@ def patch_start(api, db, online):
     return meta(db, "patch") or ["", 0]
 
 
-def features(rows, heroes, pair_scale):
-    """Columnas: un peso por héroe (+Radiant, -Dire) y uno por cada pareja enfrentada."""
+def features(rows, heroes, pair_scale, ally_scale=0):
+    """Columnas: un peso por héroe (+Radiant, -Dire), uno por cada pareja enfrentada y uno por cada pareja de aliados."""
     import numpy as np
     from scipy.sparse import csr_matrix
     n = len(heroes)
@@ -1691,7 +1716,14 @@ def features(rows, heroes, pair_scale):
         ri.append(np.repeat(ro, 25))
         ci.append(n + np.minimum(x, z) * n + np.maximum(x, z))
         va.append(np.where(x < z, pair_scale, -pair_scale))
-    return csr_matrix((np.concatenate(va), (np.concatenate(ri), np.concatenate(ci))), shape=(m, n + n * n))
+    if ally_scale:
+        i, j = np.triu_indices(5, 1)  # las 10 parejas de cada equipo
+        for T, sg in ((A, ally_scale), (D, -ally_scale)):
+            x, z = T[:, i].ravel(), T[:, j].ravel()
+            ri.append(np.repeat(ro, 10))
+            ci.append(n + n * n + np.minimum(x, z) * n + np.maximum(x, z))
+            va.append(np.full(10 * m, float(sg)))
+    return csr_matrix((np.concatenate(va), (np.concatenate(ri), np.concatenate(ci))), shape=(m, n + 2 * n * n))
 
 
 def train(rows):
@@ -1715,8 +1747,19 @@ def train(rows):
             loss = log_loss(y[c1:c2], m.predict_proba(X[c1:c2])[:, 1], labels=[0, 1])
             if best is None or loss < best[0]:
                 best = (loss, scale, C)
-    _, scale, C = best
-    X = features(rows, heroes, scale)
+    sin, scale, C = best
+    # Aliados: solo se usan si así predice mejor las partidas apartadas para elegir
+    ally = 0
+    for s in (.15, .3, .5):
+        X = features(rows, heroes, scale, s)
+        for c in (C / 3, C, C * 3):
+            loss = log_loss(y[c1:c2], fit(X[:c1], y[:c1], c).predict_proba(X[c1:c2])[:, 1], labels=[0, 1])
+            if loss < min(best[0], sin - .0001):  # menos que eso es ruido
+                best, ally = (loss, scale, c), s
+    C = best[2]
+    print(f"Parejas de aliados: ayudan a predecir (error {sin:.5f} sin ellas, {best[0]:.5f} con ellas)." if ally else
+          "Parejas de aliados: con estas partidas no mejoran la predicción, así que no se usan.", flush=True)
+    X = features(rows, heroes, scale, ally)
     p = fit(X[:c2], y[:c2], C).predict_proba(X[c2:])[:, 1]
     test, prior = y[c2:], y[:c2].mean()
     acc = float(((p > .5) == test).mean())
@@ -1725,17 +1768,19 @@ def train(rows):
     loss0 = float(log_loss(test, np.full(len(test), prior), labels=[0, 1]))
     m = fit(X, y, C)
     w = m.coef_[0]
-    pair = {}
-    if scale:
-        for i in range(n):
+    def parejas(start, sc):
+        out = {}
+        for i in range(n if sc else 0):
             for j in range(i + 1, n):
-                v = float(w[n + i * n + j]) * scale
+                v = float(w[start + i * n + j]) * sc
                 if abs(v) >= .004:
-                    pair[f"{heroes[i]}_{heroes[j]}"] = round(v, 4)
+                    out[f"{heroes[i]}_{heroes[j]}"] = round(v, 4)
+        return out
+    pair, amigos = parejas(n, scale), parejas(n + n * n, ally)
     return {"v": 2, "intercept": round(float(m.intercept_[0]), 4),
-            "hero": {str(h): round(float(w[i]), 4) for i, h in enumerate(heroes)}, "pair": pair,
+            "hero": {str(h): round(float(w[i]), 4) for i, h in enumerate(heroes)}, "pair": pair, "ally": amigos,
             "test_accuracy": round(acc, 4), "test_baseline": round(base, 4), "test_matches": len(test),
-            "useful": loss < loss0, "C": C, "pair_scale": scale}
+            "useful": loss < loss0, "C": C, "pair_scale": scale, "ally_scale": ally}
 
 
 def main():
@@ -1993,6 +2038,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
+OVERLAY_NUEVO = 2  # la versión de overlay.py que va con este servidor
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
 DB = None
@@ -2202,14 +2248,16 @@ def on_vista(d, now):
     pair = lambda v: v if isinstance(v, list) and len(v) == 2 else ["", ""]
     ico = lambda v: v if isinstance(v, str) and re.fullmatch(r"(heroes|items|abilities)/[a-z0-9_]{1,80}", v) else ""
     icos = d["icos"] if isinstance(d.get("icos"), list) else []
-    rows = [[txt(a), txt(b), ico(icos[i]) if i < len(icos) else ""] for i, (a, b) in enumerate(map(pair, d["rows"][:4]))] if isinstance(d.get("rows"), list) else []
+    rows = [(txt(a), txt(b), ico(icos[i]) if i < len(icos) else "") for i, (a, b) in enumerate(map(pair, d["rows"][:4]))] if isinstance(d.get("rows"), list) else []
     name, left = pair(d.get("item"))
     with LOCK:
         if str(d.get("match_id") or "") != STATE.get("match_id", ""):
             return 400  # de otra partida
         VISTA.clear()
-        VISTA.update(pct=num(d.get("pct"), 100), title=txt(d.get("title")), rows=[r for r in rows if r[0]],
-                     item=[txt(name), num(left, 99999), ico(d.get("item_ico"))] if txt(name) and num(left, 99999) is not None else None,
+        VISTA.update(pct=num(d.get("pct"), 100), title=txt(d.get("title")), rows=[r[:2] for r in rows if r[0]],
+                     icos=[r[2] for r in rows if r[0]],  # aparte: un overlay viejo espera filas de dos
+                     item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
+                     item_ico=ico(d.get("item_ico")),
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
                      avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
     return 200
@@ -2257,7 +2305,7 @@ def snapshot(now):
     if v:
         out["vista"] = {**v, "age": round(now - v.pop("t"), 1)}
         out["vista"].pop("t")
-    out["overlay"] = now - OVERLAY[0] < 10
+    out["overlay"], out["overlay_v"] = now - OVERLAY[0] < 10, OVERLAY_NUEVO
     return out
 
 
@@ -2882,6 +2930,7 @@ try:
 except ImportError:
     cv2 = None
 
+VERSION = 2
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -2921,12 +2970,13 @@ def lineas(s, passed=0):
     if gs in DRAFT:
         if not v:
             return [("Abre la página del draft", None, MUT, "")]
-        out = []
+        out = [("Descarga el overlay nuevo", None, WARN, "")] if (s.get("overlay_v") or 0) > VERSION else []
         if v.get("pct"):
             out.append(("Prob. de ganar", f"{v['pct']}%", OK if v["pct"] >= 50 else WARN, ""))
         if v.get("rows"):
             out.append((v.get("title") or "", None, MUT, ""))
-            out += [(a, b, OK if b.startswith("+") else INK, (i or [""])[0]) for a, b, *i in v["rows"]]
+            icos = v.get("icos") or []
+            out += [(r[0], r[1], OK if r[1].startswith("+") else INK, icos[i] if i < len(icos) else "") for i, r in enumerate(v["rows"])]
         return out
     c = reloj(s, passed)
     if gs != LIVE or c is None:
@@ -2945,8 +2995,8 @@ def lineas(s, passed=0):
         out.append(("Recompra", mmss(cd), MUT, "rec") if cd > 0 else ("Recompra", "Lista", OK, "rec") if gold >= cost
                    else ("Recompra", f"Faltan {miles(cost - gold)}", WARN, "rec"))
     if v.get("item"):
-        name, left, *i = v["item"]
-        out.append((name, f"Faltan {miles(left)}" if left else "Te alcanza", INK if left else OK, (i or [""])[0]))
+        name, left = v["item"][:2]
+        out.append((name, f"Faltan {miles(left)}" if left else "Te alcanza", INK if left else OK, v.get("item_ico") or ""))
     return out
 
 
@@ -3162,7 +3212,7 @@ class Overlay:
                 self.cfg.update({k: float(v) for k, v in json.load(f).items() if k in self.cfg})
         except (OSError, ValueError, TypeError, AttributeError):
             pass
-        self.m = ""
+        self.m, self.error = "", ""
         self.hidden = self.move = self.shown = False
         self.keys, self.rect, self.drawn, self.grab = [], None, None, None
         self.tk = r = tk.Tk()
@@ -3182,14 +3232,14 @@ class Overlay:
     def zoom(self, d):
         if self.move:
             self.cfg[self.m + "k"] = min(2.0, max(.6, self.cfg[self.m + "k"] + .05 * d))
-            self.tick(False)
+            self.paso()
 
     def drag(self, e):
         if self.move and self.rect and self.grab:
             x, y, w, h = self.rect
             self.cfg[self.m + "x"] = (e.x_root - self.grab[0] - x) / w
             self.cfg[self.m + "y"] = (e.y_root - self.grab[1] - y) / h
-            self.tick(False)
+            self.paso()
 
     def save(self):
         try:
@@ -3199,7 +3249,19 @@ class Overlay:
         except OSError as e:
             print("Overlay: no se pudo guardar la posición:", e, flush=True)
 
-    def tick(self, again=True):
+    def tick(self):
+        """Cuatro veces por segundo. Si algo falla se avisa y se sigue: nunca queda una imagen congelada."""
+        try:
+            self.paso()
+        except Exception as e:
+            if repr(e) != self.error:
+                self.error = repr(e)
+                print("Overlay: algo falló y lo reintento:", self.error, flush=True)
+            self.drawn, self.shown = None, False
+            self.win.show(self.tk.winfo_id(), False)
+        self.tk.after(250, self.tick)
+
+    def paso(self):
         while self.keys:
             if self.keys.pop(0) == "O":
                 self.hidden = not self.hidden
@@ -3225,8 +3287,6 @@ class Overlay:
         if show:
             self.draw(ls)
             self.win.style(self.tk.winfo_id(), not self.move)
-        if again:
-            self.tk.after(250, self.tick)
 
     @staticmethod
     def destacada(ls):

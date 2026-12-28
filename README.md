@@ -13,8 +13,8 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 | Momento | Qué te da |
 |---|---|
 | **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
-| **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, tu historial con él y lo que le falta a tu equipo. |
-| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir en cada nivel. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor y si te quedas sin oro para recompra. |
+| **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, qué tan bien combina con tus aliados, tu historial con él y lo que le falta a tu equipo. |
+| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir en cada nivel. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor, cuando ya te alcanza para tu próximo item y si te quedas sin oro para recompra. |
 | **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. También tu progreso por semana, las fallas que se repiten y qué héroes te conviene jugar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
 
 En **Héroes** hay además una tier list de tu medalla por posición, y la ruta de compra de cada uno.
@@ -56,7 +56,7 @@ flowchart LR
 
 - **Dota avisa** con su función oficial Game State Integration: tu lado, tu héroe, tu oro y tus items. Valve no envía nada de los demás jugadores.
 - **El lector completa el resto** mirando la pantalla, igual que tú: compara los retratos de la barra superior con los oficiales.
-- **El modelo** es una regresión logística: cuánto pesa cada héroe y cada enfrentamiento entre dos héroes. Usa solo partidas All Pick de tu medalla y las vecinas, del parche actual, y se reentrena cada día.
+- **El modelo** es una regresión logística: cuánto pesa cada héroe, cada enfrentamiento entre dos héroes y cada pareja de aliados. Las parejas de aliados solo se usan si mejoran la predicción en partidas apartadas para comprobarlo. Usa solo partidas All Pick de tu medalla y las vecinas, del parche actual, y se reentrena cada día.
 
 - **Los avisos** usan solo el reloj de la partida y tu propio oro. No dicen nada de los rivales.
 - **La nota** compara tus muertes, asistencias, oro, experiencia y daño con los de otros jugadores del mismo héroe, tu medalla y tu tipo de rol (core o support), según OpenDota. 50 es lo normal.

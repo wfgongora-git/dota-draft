@@ -77,3 +77,22 @@ def test_paginas(tmp_path, monkeypatch):
     db, m, calls = run(tmp_path, monkeypatch, False, ("--new", "8000", "--max-calls", "800"))
     print(m["matches"], m["test_accuracy"], m["test_baseline"], corr(m), len(calls))
     assert corr(m) > .75 and len(calls) <= 800
+
+
+def test_aliados():
+    """Dos héroes que ganan mucho juntos: se nota en el modelo. Sin sinergia, no se inventa."""
+    import numpy as np
+    def partidas(extra, n=24000):
+        r, out = np.random.default_rng(5), []
+        for i in range(n):
+            hs = (r.permutation(24)[:10] + 1).tolist()
+            a, d = hs[:5], hs[5:]
+            L = sum(S[h] for h in a) - sum(S[h] for h in d) + extra * ({1, 2} <= set(a)) - extra * ({1, 2} <= set(d))
+            out.append((i, int(r.random() < 1 / (1 + np.exp(-L))), a, d, 0))
+        return out
+    m = E.train(partidas(1.2))
+    assert m["ally_scale"] and max(m["ally"], key=m["ally"].get) == "1_2" and m["ally"]["1_2"] > .3
+    X = E.features([(0, 1, [1, 2, 3, 4, 5], [6, 7, 8, 9, 10], 0)], list(range(1, 11)), 0, .5)
+    assert X.nnz == 30 and X[0, 10 + 100 + 1] == .5 and X[0, 10 + 100 + 5 * 10 + 6] == -.5
+    m = E.train(partidas(0))
+    assert not m["ally"] or max(abs(v) for v in m["ally"].values()) < .06

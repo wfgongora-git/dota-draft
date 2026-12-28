@@ -199,8 +199,8 @@ def patch_start(api, db, online):
     return meta(db, "patch") or ["", 0]
 
 
-def features(rows, heroes, pair_scale):
-    """Columnas: un peso por héroe (+Radiant, -Dire) y uno por cada pareja enfrentada."""
+def features(rows, heroes, pair_scale, ally_scale=0):
+    """Columnas: un peso por héroe (+Radiant, -Dire), uno por cada pareja enfrentada y uno por cada pareja de aliados."""
     import numpy as np
     from scipy.sparse import csr_matrix
     n = len(heroes)
@@ -217,7 +217,14 @@ def features(rows, heroes, pair_scale):
         ri.append(np.repeat(ro, 25))
         ci.append(n + np.minimum(x, z) * n + np.maximum(x, z))
         va.append(np.where(x < z, pair_scale, -pair_scale))
-    return csr_matrix((np.concatenate(va), (np.concatenate(ri), np.concatenate(ci))), shape=(m, n + n * n))
+    if ally_scale:
+        i, j = np.triu_indices(5, 1)  # las 10 parejas de cada equipo
+        for T, sg in ((A, ally_scale), (D, -ally_scale)):
+            x, z = T[:, i].ravel(), T[:, j].ravel()
+            ri.append(np.repeat(ro, 10))
+            ci.append(n + n * n + np.minimum(x, z) * n + np.maximum(x, z))
+            va.append(np.full(10 * m, float(sg)))
+    return csr_matrix((np.concatenate(va), (np.concatenate(ri), np.concatenate(ci))), shape=(m, n + 2 * n * n))
 
 
 def train(rows):
@@ -241,8 +248,19 @@ def train(rows):
             loss = log_loss(y[c1:c2], m.predict_proba(X[c1:c2])[:, 1], labels=[0, 1])
             if best is None or loss < best[0]:
                 best = (loss, scale, C)
-    _, scale, C = best
-    X = features(rows, heroes, scale)
+    sin, scale, C = best
+    # Aliados: solo se usan si así predice mejor las partidas apartadas para elegir
+    ally = 0
+    for s in (.15, .3, .5):
+        X = features(rows, heroes, scale, s)
+        for c in (C / 3, C, C * 3):
+            loss = log_loss(y[c1:c2], fit(X[:c1], y[:c1], c).predict_proba(X[c1:c2])[:, 1], labels=[0, 1])
+            if loss < min(best[0], sin - .0001):  # menos que eso es ruido
+                best, ally = (loss, scale, c), s
+    C = best[2]
+    print(f"Parejas de aliados: ayudan a predecir (error {sin:.5f} sin ellas, {best[0]:.5f} con ellas)." if ally else
+          "Parejas de aliados: con estas partidas no mejoran la predicción, así que no se usan.", flush=True)
+    X = features(rows, heroes, scale, ally)
     p = fit(X[:c2], y[:c2], C).predict_proba(X[c2:])[:, 1]
     test, prior = y[c2:], y[:c2].mean()
     acc = float(((p > .5) == test).mean())
@@ -251,17 +269,19 @@ def train(rows):
     loss0 = float(log_loss(test, np.full(len(test), prior), labels=[0, 1]))
     m = fit(X, y, C)
     w = m.coef_[0]
-    pair = {}
-    if scale:
-        for i in range(n):
+    def parejas(start, sc):
+        out = {}
+        for i in range(n if sc else 0):
             for j in range(i + 1, n):
-                v = float(w[n + i * n + j]) * scale
+                v = float(w[start + i * n + j]) * sc
                 if abs(v) >= .004:
-                    pair[f"{heroes[i]}_{heroes[j]}"] = round(v, 4)
+                    out[f"{heroes[i]}_{heroes[j]}"] = round(v, 4)
+        return out
+    pair, amigos = parejas(n, scale), parejas(n + n * n, ally)
     return {"v": 2, "intercept": round(float(m.intercept_[0]), 4),
-            "hero": {str(h): round(float(w[i]), 4) for i, h in enumerate(heroes)}, "pair": pair,
+            "hero": {str(h): round(float(w[i]), 4) for i, h in enumerate(heroes)}, "pair": pair, "ally": amigos,
             "test_accuracy": round(acc, 4), "test_baseline": round(base, 4), "test_matches": len(test),
-            "useful": loss < loss0, "C": C, "pair_scale": scale}
+            "useful": loss < loss0, "C": C, "pair_scale": scale, "ally_scale": ally}
 
 
 def main():

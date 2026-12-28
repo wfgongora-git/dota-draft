@@ -19,6 +19,7 @@ try:
 except ImportError:
     cv2 = None
 
+VERSION = 2
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -58,12 +59,13 @@ def lineas(s, passed=0):
     if gs in DRAFT:
         if not v:
             return [("Abre la página del draft", None, MUT, "")]
-        out = []
+        out = [("Descarga el overlay nuevo", None, WARN, "")] if (s.get("overlay_v") or 0) > VERSION else []
         if v.get("pct"):
             out.append(("Prob. de ganar", f"{v['pct']}%", OK if v["pct"] >= 50 else WARN, ""))
         if v.get("rows"):
             out.append((v.get("title") or "", None, MUT, ""))
-            out += [(a, b, OK if b.startswith("+") else INK, (i or [""])[0]) for a, b, *i in v["rows"]]
+            icos = v.get("icos") or []
+            out += [(r[0], r[1], OK if r[1].startswith("+") else INK, icos[i] if i < len(icos) else "") for i, r in enumerate(v["rows"])]
         return out
     c = reloj(s, passed)
     if gs != LIVE or c is None:
@@ -82,8 +84,8 @@ def lineas(s, passed=0):
         out.append(("Recompra", mmss(cd), MUT, "rec") if cd > 0 else ("Recompra", "Lista", OK, "rec") if gold >= cost
                    else ("Recompra", f"Faltan {miles(cost - gold)}", WARN, "rec"))
     if v.get("item"):
-        name, left, *i = v["item"]
-        out.append((name, f"Faltan {miles(left)}" if left else "Te alcanza", INK if left else OK, (i or [""])[0]))
+        name, left = v["item"][:2]
+        out.append((name, f"Faltan {miles(left)}" if left else "Te alcanza", INK if left else OK, v.get("item_ico") or ""))
     return out
 
 
@@ -299,7 +301,7 @@ class Overlay:
                 self.cfg.update({k: float(v) for k, v in json.load(f).items() if k in self.cfg})
         except (OSError, ValueError, TypeError, AttributeError):
             pass
-        self.m = ""
+        self.m, self.error = "", ""
         self.hidden = self.move = self.shown = False
         self.keys, self.rect, self.drawn, self.grab = [], None, None, None
         self.tk = r = tk.Tk()
@@ -319,14 +321,14 @@ class Overlay:
     def zoom(self, d):
         if self.move:
             self.cfg[self.m + "k"] = min(2.0, max(.6, self.cfg[self.m + "k"] + .05 * d))
-            self.tick(False)
+            self.paso()
 
     def drag(self, e):
         if self.move and self.rect and self.grab:
             x, y, w, h = self.rect
             self.cfg[self.m + "x"] = (e.x_root - self.grab[0] - x) / w
             self.cfg[self.m + "y"] = (e.y_root - self.grab[1] - y) / h
-            self.tick(False)
+            self.paso()
 
     def save(self):
         try:
@@ -336,7 +338,19 @@ class Overlay:
         except OSError as e:
             print("Overlay: no se pudo guardar la posición:", e, flush=True)
 
-    def tick(self, again=True):
+    def tick(self):
+        """Cuatro veces por segundo. Si algo falla se avisa y se sigue: nunca queda una imagen congelada."""
+        try:
+            self.paso()
+        except Exception as e:
+            if repr(e) != self.error:
+                self.error = repr(e)
+                print("Overlay: algo falló y lo reintento:", self.error, flush=True)
+            self.drawn, self.shown = None, False
+            self.win.show(self.tk.winfo_id(), False)
+        self.tk.after(250, self.tick)
+
+    def paso(self):
         while self.keys:
             if self.keys.pop(0) == "O":
                 self.hidden = not self.hidden
@@ -362,8 +376,6 @@ class Overlay:
         if show:
             self.draw(ls)
             self.win.style(self.tk.winfo_id(), not self.move)
-        if again:
-            self.tk.after(250, self.tick)
 
     @staticmethod
     def destacada(ls):
