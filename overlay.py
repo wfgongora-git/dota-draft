@@ -17,7 +17,8 @@ APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
 CFG = os.path.join(APPDIR, "overlay.json")
 E = "DOTA_GAMERULES_STATE_"
 DRAFT, LIVE = (E + "HERO_SELECTION", E + "STRATEGY_TIME"), E + "GAME_IN_PROGRESS"
-BG, LINE, INK, MUT, WARN, OK = "#0d1114", "#3a4750", "#e8edf0", "#9aa8b1", "#f5b83d", "#4cc38a"
+BG, LINE, INK, MUT, WARN, OK = "#10262A", "#2F484D", "#F6EEDC", "#BFCDC7", "#E9C46A", "#7ED6A2"  # los de la página
+TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
 # id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/index.html
 AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 1200),
           ("oro", "Runas de oro", 240, 240, 1680), ("sab", "Sabiduría", 420, 420, 2520),
@@ -241,6 +242,11 @@ class Overlay:
         if again:
             self.tk.after(250, self.tick)
 
+    @staticmethod
+    def destacada(ls):
+        """La fila que va en dorado: tu mejor pick, o lo que falta menos de 30 segundos."""
+        return next((i for i, (_, v, col) in enumerate(ls) if v and (v.startswith("+") or (col == WARN and v[0].isdigit() and ":" in v))), None)
+
     def draw(self, ls):
         x, y, w, h = self.rect
         k = h / 1080 * self.cfg[self.m + "k"]
@@ -258,14 +264,19 @@ class Overlay:
         self.tk.geometry(geo)
         c, yy = self.cv, px(8)
         c.delete("all")
-        for text, val, col in ls:
+        c.create_rectangle(0, 0, W, px(4), fill=WARN, width=0)
+        oro = self.destacada(ls)
+        for n, (text, val, col) in enumerate(ls):
             row = px(24 if val is None else 27)
-            mid, size = yy + row // 2, -px(12 if val is None and self.m else 14 if val is None else letra)
+            if n == oro:
+                c.create_rectangle(0, yy, W, yy + row, fill=WARN, width=0)
+                col = BG
+            mid, size = yy + row // 2, -px(13 if val is None and self.m else 14 if val is None else letra)
             right = 0
             if val is not None:
-                i = c.create_text(W - px(10), mid, anchor="e", text=val, fill=col, font=("Segoe UI", size, "bold"))
+                i = c.create_text(W - px(10), mid, anchor="e", text=val, fill=col, font=(NUMERO, size, "bold"))
                 right = W - c.bbox(i)[0] + px(8)
-            i = c.create_text(px(10), mid, anchor="w", text=text, fill=col if col in (WARN, MUT) else INK, font=("Segoe UI", size))
+            i = c.create_text(px(10), mid, anchor="w", text=text, fill=col if col in (WARN, MUT, BG) else INK, font=(TEXTO, size))
             while text and c.bbox(i)[2] > W - (right or px(6)):  # nombres largos: se recortan
                 text = text[:-1]
                 c.itemconfigure(i, text=text.rstrip() + "…")

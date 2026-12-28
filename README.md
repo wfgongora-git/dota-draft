@@ -19,20 +19,14 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 
 Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
 
-<table>
-<tr>
-<td width="50%"><img src="docs/img/bans.jpg" alt="Sugerencias de bans"><br><b>Qué banear</b>, según los héroes que juegas</td>
-<td width="50%"><img src="docs/img/compras.jpg" alt="Items recomendados contra los enemigos"><br><b>Qué comprar</b>, con tu oro en vivo</td>
-</tr>
-<tr>
-<td><img src="docs/img/avisos.jpg" alt="Avisos por voz con el reloj de la partida"><br><b>Avisos por voz</b>, con el reloj de la partida</td>
-<td><img src="docs/img/nota.jpg" alt="Nota de la partida"><br><b>Nota de la partida</b>, ganes o pierdas</td>
-</tr>
-<tr>
-<td><img src="docs/img/historial.jpg" alt="Historial de partidas"><br><b>Historial</b>, con los aciertos del predictor</td>
-<td align="center"><img src="docs/img/celular.jpg" alt="La página en un celular" width="260"><br><b>En el celular</b>, al lado del teclado</td>
-</tr>
-</table>
+**La página cambia sola** con la partida: bans, draft, partida y después. El río del fondo es tu probabilidad de ganar: se corre hacia el lado del que va perdiendo.
+
+| | |
+|---|---|
+| ![Sugerencias de bans](docs/img/bans.jpg)<br>**Bans:** a quién banear, según los héroes que juegas | ![Pantalla de partida](docs/img/partida.jpg)<br>**Partida:** lo próximo en grande, tu recompra y qué comprar |
+| ![Nota de la partida](docs/img/nota.jpg)<br>**Después:** tu nota, ganes o pierdas, y qué mejorar | ![Progreso por semana](docs/img/progreso.jpg)<br>**Progreso:** semana a semana, y lo que se repite |
+
+![Los cuatro momentos en el celular](docs/img/celular.jpg)
 
 ## Cómo funciona
 
@@ -66,7 +60,6 @@ flowchart LR
 - **El progreso** mira tus últimas 100 partidas y solo señala una falla si se repite más de lo que daría la suerte.
 - **El pool ideal** suma la fuerza de cada héroe en tu rango y tu historial con él.
 
-<img src="docs/img/progreso.jpg" alt="Progreso por semana y pool ideal" width="640">
 
 - **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó. No mira la pantalla y los clics pasan derecho a Dota.
 
@@ -119,7 +112,7 @@ Descarga también `overlay.py` en esa carpeta y el mismo `.bat` lo abre. Si no l
 
 ### 5. Los avisos por voz
 
-En la pestaña **Avisos**, toca *Activar avisos*. Se activan por separado en cada dispositivo y suenan donde tengas la página abierta: el PC donde juegas, aunque Dota la tape, o el celular con la pantalla encendida. Si recargas la página, tócala una vez: el navegador no deja sonar nada antes.
+En la pestaña **Partida**, toca *Activar avisos por voz*. Ahí mismo eliges cuáles quieres. Se activan por separado en cada dispositivo y suenan donde tengas la página abierta: el PC donde juegas, aunque Dota la tape, o el celular con la pantalla encendida. Si recargas la página, tócala una vez: el navegador no deja sonar nada antes.
 
 ### Actualizar
 
@@ -133,9 +126,9 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 **¿Me pueden banear?** No lee la memoria del juego, no lo modifica ni consulta perfiles de otros jugadores durante el draft, que es lo que Valve bloqueó. Usa la función oficial de Dota y lo que se ve en tu pantalla. Aun así, ni el lector de pantalla ni el overlay tienen aprobación de Valve: úsalos bajo tu criterio.
 
-**No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Escríbelo en la página (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
+**No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Toca *Corregir héroes* y escríbelo (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
 
-**No suenan los avisos.** Usa *Probar voz* en la pestaña Avisos. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
+**No suenan los avisos.** Usa *Probar voz* en Partida, dentro de *Elegir qué avisar*. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
 
 **Dice 0 partidas en mi historial.** Activa *Expose Public Match Data* en las opciones sociales de Dota.
 
