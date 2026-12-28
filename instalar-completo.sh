@@ -209,6 +209,7 @@ body.iv .h.used{opacity:1}
 .op input{width:24px;height:24px;accent-color:var(--acc)}
 .op small{display:block;color:var(--mut);font-size:16px;font-weight:500}
 .vol{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.vol select{flex:1 1 200px;max-width:340px;min-width:0}
 .vol input{flex:1 1 140px;max-width:260px;accent-color:var(--acc)}
 summary{cursor:pointer;font-weight:700;font-size:20px;min-height:32px}
 /* Después */
@@ -398,6 +399,8 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
   <div id="avVs" class="vsl" style="margin-top:20px"></div>
   <details class="ph" id="avD"><summary>Elegir qué avisar</summary>
     <div class="op" id="avO"></div>
+    <div class="vol" id="avZl" hidden><label for="avZ">Voz</label><select id="avZ"></select></div>
+    <div class="note" id="avZn" hidden>Este navegador solo tiene voces robóticas o básicas. Para una voz natural, abre esta página en Microsoft Edge.</div>
     <div class="vol"><label for="avV">Volumen</label><input id="avV" type="range" min="10" max="100" step="5"><button id="avP">Probar voz</button></div>
     <div class="note">Deja esta página abierta en el PC donde juegas, o en el celular con la pantalla encendida. Puede quedar detrás de Dota, pero no minimizada. Se activa por separado en cada dispositivo.</div>
     <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor sale antes.</div>
@@ -1235,19 +1238,29 @@ const mmss=t=>{const s=Math.abs(Math.floor(t));return (t<0?'-':'')+Math.floor(s/
 // El reloj sigue corriendo entre un dato de Dota y el siguiente, salvo en pausa
 const hora=()=>reloj?reloj.c+(reloj.p?0:Math.min(15,(performance.now()-reloj.t)/1000)):null;
 const tocada=()=>!navigator.userActivation||navigator.userActivation.hasBeenActive; // sin un toque, el navegador no deja sonar
+// Primero que suene natural (Edge trae voces "Natural"; Chrome, las de Google) y después el acento
+const vNat=v=>/natural|neural|premium|enhanced|mejorada/i.test(v.name)?2:/google/i.test(v.name)?1:0;
+const vAcento=v=>{const i=['es-co','es-mx','es-us','es-419'].indexOf((v.lang||'').replace('_','-').toLowerCase());return i<0?9:i};
+const vNombre=v=>{const n=(v.name||'Voz').replace(/^Microsoft /,'').replace(/ Online \(Natural\)/,'').replace(/ - .*$/,'');let r='';try{r=new Intl.DisplayNames('es',{type:'region'}).of((v.lang.split(/[-_]/)[1]||'').toUpperCase())}catch(e){}return n+(r&&!/google/i.test(n)?' · '+r:'')+(vNat(v)===2?' (natural)':'')};
+let voces=[];
 function eligeVoz(){
-  const l=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)):[];
-  voz=['es-CO','es-MX','es-US','es-419','es'].map(c=>l.find(v=>v.lang.replace('_','-').startsWith(c))).find(Boolean)||null;
+  voces=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^es/i.test(v.lang)).sort((a,b)=>vNat(b)-vNat(a)||vAcento(a)-vAcento(b));
+  voz=voces.find(v=>av.voz&&v.name===av.voz)||voces[0]||null;
+  const h=voces.map(v=>`<option value="${esc(v.name||'')}"${v===voz?' selected':''}>${esc(vNombre(v))}</option>`).join('');
+  if($('avZ').dataset.k!==h){$('avZ').innerHTML=h;$('avZ').dataset.k=h}
+  $('avZl').hidden=!voces.length;$('avZn').hidden=!voces.length||voces.some(v=>vNat(v)===2);
 }
 if(window.speechSynthesis){eligeVoz();speechSynthesis.addEventListener('voiceschanged',eligeVoz)}
 let dicho=null,ac=null;
 function pito(){
   try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=av.vol/400;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}
 }
-function decir(t){
+function decir(t,v=voz){
   if(!window.speechSynthesis||!speechSynthesis.getVoices().length)return pito();
-  dicho=new SpeechSynthesisUtterance(t);dicho.lang=voz?voz.lang:'es';if(voz)dicho.voice=voz;dicho.volume=av.vol/100;dicho.rate=1.05;
-  speechSynthesis.speak(dicho);
+  const d=dicho=new SpeechSynthesisUtterance(t);d.lang=v?v.lang:'es';if(v)d.voice=v;d.volume=av.vol/100;d.rate=v&&vNat(v)?1:1.05;
+  // Las voces naturales necesitan internet: si falla, lo dice una del equipo
+  d.onerror=e=>{if(!['canceled','interrupted','not-allowed'].includes(e.error)){const l=v&&!v.localService&&voces.find(x=>x.localService);l?decir(t,l):pito()}};
+  speechSynthesis.speak(d);
 }
 const junta=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' y '+l[l.length-1];
 // Lo que hay que decir entre dos momentos del reloj, juntando lo que coincide
@@ -1300,6 +1313,7 @@ $('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para reco
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
+$('avZ').addEventListener('change',e=>{av.voz=e.target.value;S.set('avisos',av);eligeVoz();if(window.speechSynthesis)speechSynthesis.cancel();decir('Runas de oro en 20 segundos')});
 $('avP').addEventListener('click',()=>decir('Runa de poder y runas de oro en 20 segundos'));
 $('avOn').addEventListener('click',()=>{av.on=!av.on;S.set('avisos',av);if(av.on)decir('Avisos activados');else if(window.speechSynthesis)speechSynthesis.cancel();renderAv()});
 // Con Dota encima, el navegador frena los temporizadores de la página; los de un worker no

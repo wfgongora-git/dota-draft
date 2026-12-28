@@ -118,7 +118,7 @@ Descarga también `overlay.py` en esa carpeta y el mismo `.bat` lo abre. Si no l
 
 ### 5. Los avisos por voz
 
-En la pestaña **Partida**, toca *Activar avisos por voz*. Ahí mismo eliges cuáles quieres. Se activan por separado en cada dispositivo y suenan donde tengas la página abierta: el PC donde juegas, aunque Dota la tape, o el celular con la pantalla encendida. Si recargas la página, tócala una vez: el navegador no deja sonar nada antes.
+En la pestaña **Partida**, toca *Activar avisos por voz*. Ahí mismo eliges cuáles quieres. También la voz: la página busca la más natural que tenga el navegador. Las mejores están en Microsoft Edge y necesitan internet; si fallan, habla una del equipo. Se activan por separado en cada dispositivo y suenan donde tengas la página abierta: el PC donde juegas, aunque Dota la tape, o el celular con la pantalla encendida. Si recargas la página, tócala una vez: el navegador no deja sonar nada antes.
 
 ### Actualizar
 
