@@ -297,3 +297,11 @@ def test_habilidades_items_tp_y_wards():
     ls = O.lineas(G.snapshot(6001))
     assert ("Black King Bar", "1:09", O.MUT, "items/black_king_bar") in ls and not any("Blink" in r[0] for r in ls)
     assert ("TP", "No llevas", O.WARN, "items/tpscroll") in ls and ("Wards", "0:40", O.MUT, "items/ward_observer") in ls
+
+
+def test_overlay_avisa_si_la_voz_esta_muda():
+    G.on_game({"map": {"game_state": G.LIVE, "matchid": "80", "clock_time": 700}, "player": {"team_name": "dire"}, "hero": {"id": 2}}, 7000)
+    G.on_web("/gsi/vista", {"match_id": "80", "voz": "toca"}, 7000)
+    assert O.lineas(G.snapshot(7001))[0][:2] == ("Sin voz: toca la página", None)
+    G.on_web("/gsi/vista", {"match_id": "80", "voz": "<x>"}, 7001)
+    assert not any("voz" in r[0] for r in O.lineas(G.snapshot(7001)))

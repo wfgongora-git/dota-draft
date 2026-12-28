@@ -141,7 +141,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 **No sale tu ulti o no sabe qué subiste.** Descarga otra vez el archivo `gamestate_integration_draft.cfg`, reemplaza el de Dota y reinicia el juego. De tus aliados Dota no manda nada.
 
-**No suenan los avisos.** Usa *Probar voz* en Partida, dentro de *Elegir qué avisar*. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
+**No suenan los avisos.** Si acabas de recargar la página, tócala una vez: el navegador no deja sonar nada antes. La página muestra una barra amarilla y el overlay dice *Sin voz* mientras falte. Si la voz natural se traba, sigue una del equipo. Usa *Probar voz* en Partida, dentro de *Elegir qué avisar*. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
 
 **Dice 0 partidas en mi historial.** Activa *Expose Public Match Data* en las opciones sociales de Dota.
 

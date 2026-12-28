@@ -19,7 +19,7 @@ try:
 except ImportError:
     cv2 = None
 
-VERSION = 6
+VERSION = 7
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -60,10 +60,12 @@ def lineas(s, passed=0):
     gs, v = s.get("game_state"), s.get("vista") or {}
     if v.get("age", 0) + passed > 30:
         v = {}  # la página se cerró: mejor nada que algo viejo
+    callada = [("Sin voz: toca la página", None, WARN, "")] if v.get("voz") == "toca" else []
     if gs in DRAFT:
         if not v:
             return [("Abre la página del draft", None, MUT, "")]
         out = [("Descarga el overlay nuevo", None, WARN, "")] if (s.get("overlay_v") or 0) > VERSION else []
+        out += callada
         if v.get("pct"):
             out.append(("Prob. de ganar", f"{v['pct']}%", OK if v["pct"] >= 50 else WARN, ""))
         if v.get("rows"):
@@ -82,7 +84,7 @@ def lineas(s, passed=0):
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
         if t is not None and (k in on or k in RUNAS) and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
             nxt.append((t - c, name, k))
-    out = sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
+    out = callada + sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
     if s.get("ulti"):
         name, cd = s["ulti"]
         cd = math.ceil(max(0, cd - (0 if s.get("paused") else (s.get("age") or 0) + passed)))

@@ -60,6 +60,7 @@ header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 
 .chips button,.mode button,.quick button{padding:0 12px;min-height:36px;font-size:14px}
 .chips button[aria-pressed=true],.mode button[aria-pressed=true],.quick button[aria-pressed=true]{background:var(--ink);color:var(--osc);border-color:var(--ink)}
 .chips>span{color:var(--mut);font-size:13px}
+#muda{display:block;width:100%;margin-top:12px;min-height:52px;background:var(--acc);border-color:var(--acc);color:var(--osc);font-size:17px;font-weight:650}
 .pri{background:var(--al);border-color:var(--al);color:var(--osc);font-weight:650}
 /* Draft: equipos y estimación */
 .teams{display:grid;grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:20px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px 14px}
@@ -397,6 +398,7 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
 </details>
   </div>
 </header>
+<button id="muda" hidden>La voz está en silencio. Toca aquí para que pueda sonar.</button>
 <div class="cab"><h1 id="titulo">Dota Draft</h1><div class="estado"><span id="gsi" class="pill" title="Game State Integration de Dota 2">Dota: sin conectar</span><span id="st" aria-live="polite">Cargando héroes…</span></div></div>
 
 <div id="vDraft">
@@ -1408,17 +1410,38 @@ function pito(){
 }
 // La voz natural tarda en arrancar: se mide cada vez y el aviso sale antes, para que el número sea cierto cuando lo oyes
 const demora=()=>{const l=S.get('demora',{})[voz&&voz.name];return Math.min(3,typeof l==='number'?l:voz&&!voz.localService?.8:.2)+.4};
+let hablo=0,rotas={},cola=[]; // última señal de vida de la voz, y las que se trabaron hace poco
 function decir(t,v=voz){
-  if(!window.speechSynthesis||!speechSynthesis.getVoices().length)return pito();
-  const d=dicho=new SpeechSynthesisUtterance(t);d.lang=v?v.lang:'es';if(v)d.voice=v;d.volume=av.vol/100;d.rate=v&&vNat(v)?1:1.05;
+  const s=window.speechSynthesis,local=()=>voces.find(x=>x.localService&&x!==v);
+  if(!s||!s.getVoices().length)return pito();
+  if(v&&performance.now()<(rotas[v.name]||0)&&local())v=local();
+  if((s.speaking||s.pending)&&performance.now()-hablo>12e3)s.cancel(); // quedó trabada con algo de antes
+  if(s.paused)s.resume();
+  const libre=!s.speaking&&!s.pending,t0=performance.now(),d=dicho=new SpeechSynthesisUtterance(t);d.lang=v?v.lang:'es';if(v)d.voice=v;d.volume=av.vol/100;d.rate=v&&vNat(v)?1:1.05;
+  if(libre)hablo=t0;
+  let fin=false;const yo={t,t0};cola=cola.filter(x=>t0-x.t0<15e3);cola.push(yo);const sale=()=>{cola=cola.filter(x=>x!==yo)};
+  const otra=()=>{if(fin)return;fin=true;const l=v&&!v.localService&&local();l?decir(t,l):pito()};
+  d.onend=()=>{fin=true;sale();hablo=performance.now()};
   // Las voces naturales necesitan internet: si falla, lo dice una del equipo
-  d.onerror=e=>{if(!['canceled','interrupted','not-allowed'].includes(e.error)){const l=v&&!v.localService&&voces.find(x=>x.localService);l?decir(t,l):pito()}};
-  if(v&&!speechSynthesis.speaking&&!speechSynthesis.pending){
-    const t0=performance.now();
-    d.onstart=()=>{const x=(performance.now()-t0)/1000,m=S.get('demora',{}),y=m[v.name];if(x<6){m[v.name]=typeof y==='number'?y*.6+x*.4:x;S.set('demora',m)}};
-  }
-  speechSynthesis.speak(d);
+  d.onerror=e=>{sale();if(['canceled','interrupted','not-allowed'].includes(e.error))fin=true;else otra()};
+  d.onstart=()=>{
+    fin=true;sale();hablo=performance.now();const x=(hablo-t0)/1000,m=S.get('demora',{}),y=m[v&&v.name];
+    if(v&&libre&&x<6){m[v.name]=typeof y==='number'?y*.6+x*.4:x;S.set('demora',m)}
+  };
+  s.speak(d);
+  // A veces la voz de internet no arranca ni da error, y con ella se callan todas las siguientes
+  if(libre)setTimeout(()=>{
+    if(fin)return;
+    const ya=performance.now(),q=cola;cola=[];fin=true;if(v)rotas[v.name]=ya+3e5;s.cancel();
+    const l=v&&!v.localService&&local();if(!l)return pito();
+    // se repite lo que quedó sin decir, con los segundos que de verdad faltan
+    for(const x of q){const r=Math.round((ya-x.t0)/1000);decir(x.t.replace(/En (\d+) segundos/g,(m,n)=>`En ${Math.max(1,n-r)} segundos`),l)}
+  },4000);
 }
+// Tras recargar, el navegador no deja sonar nada hasta que toques la página
+const muda=()=>av.on&&!tocada();
+function avisoMuda(){$('muda').hidden=!muda()}
+for(const ev of ['pointerup','keyup'])addEventListener(ev,()=>{if(!$('muda').hidden){avisoMuda();if($('muda').hidden)decir('Voz lista')}});
 const junta=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' y '+l[l.length-1];
 // Lo que hay que decir entre dos momentos del reloj, juntando lo que coincide
 function avisosEntre(a,b){
@@ -1604,7 +1627,7 @@ function applyState(s){
   const tarde=!!reloj&&s.age>25;document.body.classList.toggle('viejo',tarde);if(tarde)extra+=` · último dato hace ${Math.round(s.age)} s`;
   habs=reloj?s.habs||null:null;tals=s.tals;cosasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
   const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
-  if(av.on&&!tocada())extra+=' · toca la página para oír los avisos';
+  extra+=muda()?' · voz en silencio':av.on?' · voz activada':' · voz apagada';avisoMuda();
   // en partida: tu oro y tus items
   const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
   if(JSON.stringify(lv)!==JSON.stringify(live)){live=lv;if(!ch)renderVs()}
@@ -1637,7 +1660,7 @@ function publicar(s){
   if((st.e.length||own)&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
     ovCarga=true;Promise.all([loadItemsMeta(),own?loadPop(own).catch(()=>{pop[own]={}}):0]).catch(()=>{}).then(()=>setTimeout(()=>{ovCarga=false},2e4));
   }
-  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:[...AV.filter(avVe).map(x=>x[0]),...(av.no.tp?[]:['tp']),...(conWards()?['wards']:[])],recarga:av.no.cds?[]:recargando(),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null};
+  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:[...AV.filter(avVe).map(x=>x[0]),...(av.no.tp?[]:['tp']),...(conWards()?['wards']:[])],recarga:av.no.cds?[]:recargando(),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null,voz:muda()?'toca':''};
   if(drafting){
     if(!n){const l=banList().l.slice(0,3);if(l.length){d.title='Qué banear';d.rows=l.map(x=>[x.h.localized_name,'']);d.icos=l.map(x=>ico(x.h.img))}}
     if(!d.rows.length){
@@ -2235,7 +2258,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 6  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 7  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
@@ -2529,6 +2552,7 @@ def on_vista(d, now):
                      icos=[r[2] for r in rows if r[0]],  # aparte: un overlay viejo espera filas de dos
                      item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
                      item_ico=ico(d.get("item_ico")),
+                     voz="toca" if d.get("voz") == "toca" else "",
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
                      recarga=[x for x in d["recarga"][:6] if isinstance(x, str) and NOMBRE.fullmatch(x)] if isinstance(d.get("recarga"), list) else [],
                      avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
@@ -3204,7 +3228,7 @@ try:
 except ImportError:
     cv2 = None
 
-VERSION = 6
+VERSION = 7
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -3245,10 +3269,12 @@ def lineas(s, passed=0):
     gs, v = s.get("game_state"), s.get("vista") or {}
     if v.get("age", 0) + passed > 30:
         v = {}  # la página se cerró: mejor nada que algo viejo
+    callada = [("Sin voz: toca la página", None, WARN, "")] if v.get("voz") == "toca" else []
     if gs in DRAFT:
         if not v:
             return [("Abre la página del draft", None, MUT, "")]
         out = [("Descarga el overlay nuevo", None, WARN, "")] if (s.get("overlay_v") or 0) > VERSION else []
+        out += callada
         if v.get("pct"):
             out.append(("Prob. de ganar", f"{v['pct']}%", OK if v["pct"] >= 50 else WARN, ""))
         if v.get("rows"):
@@ -3267,7 +3293,7 @@ def lineas(s, passed=0):
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
         if t is not None and (k in on or k in RUNAS) and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
             nxt.append((t - c, name, k))
-    out = sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
+    out = callada + sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
     if s.get("ulti"):
         name, cd = s["ulti"]
         cd = math.ceil(max(0, cd - (0 if s.get("paused") else (s.get("age") or 0) + passed)))
