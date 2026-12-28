@@ -223,6 +223,18 @@ body.iv .h.used{opacity:1}
 .vol{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .vol input{flex:1 1 140px;max-width:260px;accent-color:var(--acc)}
 #notaBox .ph{margin:0 0 10px}
+.gr{position:relative;margin:4px 0 8px}
+.gr svg{display:block;width:100%;height:auto;overflow:visible}
+.gr text{fill:var(--mut);font:13px Barlow,sans-serif}
+.gr .hit:focus{outline:none}.gr .hit:focus+circle,.gr .hit:hover+circle{stroke:var(--ink);stroke-width:3}
+.gr .tip{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 8px;font-size:13px;white-space:nowrap;pointer-events:none}
+.hz{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.hz li{display:block;background:#0f1418;border-left:3px solid var(--b);padding:8px 12px;cursor:default;border-radius:0}
+.hz small{color:var(--mut);font-size:13px}
+.pl h4{font:600 15px Barlow,sans-serif;margin:12px 0 6px;color:var(--mut)}
+.pl .hl{grid-template-columns:64px minmax(0,1fr) auto}
+.pl .hl img{width:64px;height:36px}
+.pl .hl small{display:block;color:var(--mut);font-size:13px}
 .nota{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 24px;align-items:start}
 .nota .n{font:700 64px/1 'Barlow Condensed',sans-serif}
 .nota p{margin:6px 0}
@@ -730,15 +742,16 @@ const rolDe=g=>S.get('rol'+g.id,null)||(g.pos?g.pos<4?'core':'support':(PO[g.own
 const conNota=g=>g.own&&g.win!==null&&g.mode!==23&&g.dur>=900&&g.gpm!==null&&g.gpm!==undefined&&g.deaths!==null;
 async function nota(g){
   const rol=rolDe(g),u=`${API}/benchmarks?hero_id=${g.own}&bracket=${br}`+(rol?'&role='+rol:'');
-  const d=(await cached(`bm${g.own}_${br}_${rol}`,u,864e5)).result||{},min=g.dur/60,m=[];
+  const d=(await cached(`bm${g.own}_${br}_${rol}`,u,2592e5)).result||{},min=g.dur/60,m=[];
   for(const [k,name,key,per,w,tip] of MET){
     const l=(d[key]||[]).filter(x=>typeof x.value==='number'),v=g[k];
     if(v===null||v===undefined||l.length<8)continue;
     const p=percentil(l,per?v/min:v),n=l.find(x=>x.percentile===.5);
-    m.push({k,name,v,tip,w:w[rol==='support'?1:0],p:k==='deaths'?1-p:p,n:Math.round((n?n.value:0)*(per?min:1))});
+    m.push({k,name,v,tip,w:rol?w[rol==='support'?1:0]:['gpm','lh','td'].includes(k)?0:1, // sin saber el rol, el oro no se compara
+      p:k==='deaths'?1-p:p,n:Math.round((n?n.value:0)*(per?min:1))});
   }
   const c=m.filter(x=>x.w),t=c.reduce((s,x)=>s+x.w,0);
-  if(c.length<5)return null;
+  if(c.length<4)return null;
   return {rol,m:c,n:Math.round(c.reduce((s,x)=>s+x.w*x.p,0)/t*100)};
 }
 const num=x=>x.toLocaleString('es',{useGrouping:'always'});
@@ -760,6 +773,118 @@ async function verNota(g){
     <div class="note">50 es lo normal para ${esc(nom)}${r.rol?' de '+r.rol:''} en ${esc(med)}, ganes o pierdas. A la derecha: lo tuyo / lo normal en ese tiempo.${g.hd===null?' El daño se suma cuando OpenDota procese la partida.':''}${g.mode===null?' Si fue Turbo, no la tengas en cuenta.':''}</div>
     <div class="chips" data-rol="${esc(g.id)}">${['core','support'].map(x=>`<button data-r="${x}" aria-pressed="${r.rol===x}">Jugué de ${x}</button>`).join('')}</div></section>`;
 }
+// --- Tu progreso: la nota de tus partidas recientes, semana a semana, y lo que se repite ---
+const PG=100; // partidas que mira
+let prog=null,progK='',progN=0;
+async function cadaNota(l,avisa){ // una consulta por héroe y rol, con pausa: OpenDota admite unas 60 por minuto
+  const out=[],falla=new Set();let malas=0;
+  for(let i=0;i<l.length&&malas<3;i++){
+    const g=l[i],k=`bm${g.own}_${br}_${rolDe(g)}`,nueva=!S.get(k);
+    if(falla.has(k))continue;
+    try{const r=await nota(g);malas=0;if(r)out.push({g,...r})}catch(e){falla.add(k);malas++}
+    if(nueva){avisa(i);await new Promise(r=>setTimeout(r,350))}
+  }
+  return {l:out,corto:malas>=3};
+}
+const media=l=>l.reduce((a,b)=>a+b,0)/l.length;
+function lunes(t){const d=new Date(t*1000);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()}
+// Compara las 20 más recientes con las anteriores. Solo dice que cambió si la diferencia supera el ruido normal entre partidas
+function tendencia(l){
+  const a=l.slice(0,20).map(x=>x.n),b=l.slice(20,60).map(x=>x.n);
+  if(a.length<15||b.length<15)return null;
+  const v=x=>{const m=media(x);return x.reduce((t,y)=>t+(y-m)**2,0)/(x.length-1)/x.length},d=media(a)-media(b);
+  return {a:media(a),b:media(b),n:b.length,d,claro:Math.abs(d)>2*Math.sqrt(v(a)+v(b))};
+}
+// Lo que se repite: cuántas veces quedaste por debajo (o por encima) de lo normal. Pide más de lo que daría la suerte
+function repetido(l){
+  const cu=(l,k)=>{const p=l.map(r=>r.m.find(m=>m.k===k)).filter(Boolean).map(m=>m.p);return {n:p.length,mal:p.filter(x=>x<.5).length}};
+  const raro=(x,n,z)=>n&&(x-n/2)/Math.sqrt(n/4)>=z,mal=[],bien=[],ya=new Set();
+  for(const [k,name,,,,tip] of MET){
+    const c=cu(l,k);if(c.n<15)continue;
+    if(raro(c.mal,c.n,2.5)){mal.push({k,name,tip,n:c.n,x:c.mal,s:(c.mal/c.n-.5)*Math.sqrt(c.n)});ya.add(k)}
+    else if(raro(c.n-c.mal,c.n,2.5))bien.push({k,name,n:c.n,x:c.n-c.mal,s:(.5-c.mal/c.n)*Math.sqrt(c.n)});
+  }
+  const hs={};for(const r of l)(hs[r.g.own]=hs[r.g.own]||[]).push(r);
+  const por=[];
+  for(const [id,x] of Object.entries(hs))if(x.length>=9&&by[id])for(const [k,name,,,,tip] of MET){
+    if(ya.has(k))continue;const c=cu(x,k);
+    if(c.n>=9&&raro(c.mal,c.n,3))por.push({id:+id,k,name,tip,n:c.n,x:c.mal,s:(c.mal/c.n-.5)*Math.sqrt(c.n)});
+  }
+  const o=(a,b)=>b.s-a.s;
+  return {mal:[...mal.sort(o).slice(0,3),...por.sort(o).slice(0,2)],bien:bien.sort(o).slice(0,1)};
+}
+const menos=k=>k==='deaths'?'moriste más de lo normal':`tuviste menos ${MET.find(m=>m[0]===k)[1].toLowerCase()} de lo normal`;
+const mas=k=>k==='deaths'?'moriste menos de lo normal':`tuviste más ${MET.find(m=>m[0]===k)[1].toLowerCase()} de lo normal`;
+function grafico(l){
+  const w={};for(const r of l){const k=lunes(r.g.t);(w[k]=w[k]||[]).push(r.n)}
+  const x=Object.entries(w).map(([t,n])=>({t:+t,n:Math.round(media(n)),c:n.length})).sort((a,b)=>a.t-b.t).slice(-12);
+  if(x.length<3)return '';
+  const cel=innerWidth<560,W=cel?360:900,HH=cel?190:210,L=30,R=16,T=16,B=26,lo=Math.min(30,...x.map(p=>p.n-5)),hi=Math.max(70,...x.map(p=>p.n+5));
+  const t0=x[0].t,t1=x[x.length-1].t,X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=n=>T+(hi-n)/(hi-lo)*(HH-T-B),fe=t=>new Date(t).toLocaleDateString('es',{day:'numeric',month:'short'});
+  const pts=x.map(p=>[X(p.t).toFixed(1),Y(p.n).toFixed(1)]),mid=x[Math.floor(x.length/2)],last=x[x.length-1];
+  return `<div class="gr"><svg viewBox="0 0 ${W} ${HH}" role="group" aria-label="Nota media por semana, de ${x[0].n} a ${last.n}">
+    <line x1="${L}" x2="${W-R}" y1="${Y(50)}" y2="${Y(50)}" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="${L-6}" y="${Y(50)+4}" text-anchor="end">50</text>
+    <polyline points="${pts.map(p=>p.join()).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>
+    ${x.map((p,i)=>`<g><circle class="hit" cx="${pts[i][0]}" cy="${pts[i][1]}" r="18" fill="transparent" tabindex="0" data-tip="Semana del ${fe(p.t)}: ${p.n}, en ${p.c} ${p.c===1?'partida':'partidas'}" aria-label="Semana del ${fe(p.t)}: ${p.n}, en ${p.c} ${p.c===1?'partida':'partidas'}"/><circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="5" fill="${p.c<3?'var(--pan)':'var(--acc)'}" stroke="var(--acc)" stroke-width="2" pointer-events="none"/></g>`).join('')}
+    <text x="${pts[pts.length-1][0]}" y="${+pts[pts.length-1][1]-12}" text-anchor="end" style="fill:var(--ink);font-weight:600">${last.n}</text>
+    <text x="${L}" y="${HH-6}">${fe(x[0].t)}</text>${x.length>4?`<text x="${X(mid.t)}" y="${HH-6}" text-anchor="middle">${fe(mid.t)}</text>`:''}<text x="${W-R}" y="${HH-6}" text-anchor="end">${fe(last.t)}</text></svg></div>
+    <div class="note">Nota media de cada semana; la línea punteada es lo normal. Un punto hueco son menos de 3 partidas: pesa poco.</div>
+    <details class="note"><summary>Ver en tabla</summary>${x.map(p=>`<div>Semana del ${fe(p.t)}: ${p.n} (${p.c})</div>`).join('')}</details>`;
+}
+function verTip(e){
+  const c=e.target.closest&&e.target.closest('.hit'),g=e.target.closest&&e.target.closest('.gr');
+  document.querySelectorAll('.gr .tip').forEach(t=>t.remove());if(!c||!g)return;
+  const a=g.getBoundingClientRect(),b=c.getBoundingClientRect(),t=document.createElement('div');t.className='tip';t.textContent=c.dataset.tip;g.append(t);
+  const m=t.offsetWidth/2;t.style.left=Math.min(a.width-m,Math.max(m,b.left-a.left+b.width/2))+'px';t.style.top=(b.top-a.top+4)+'px';
+}
+// --- Tu pool ideal ---
+// Puntos sobre 50% que te da un héroe: su fuerza en tu rango, cómo le va contra lo que más sale, y tu historial con él
+function valor(id){
+  const h=by[id],tot=H.reduce((t,x)=>t+(x[br+'_pick']||0),0)||1;let L;
+  if(M)L=hw(id)+H.reduce((t,x)=>t+(x[br+'_pick']||0)/tot*pw(id,x.id),0)*5;
+  else{const p=Math.min(.7,Math.max(.3,wr(h)));L=Math.log(p/(1-p))}
+  const g=myGames(),all=Object.values(g),n=all.reduce((t,r)=>t+r.g,0),p0=n?(all.reduce((t,r)=>t+r.w,0)+25)/(n+50):.5,r=g[id],lg=p=>Math.log(p/(1-p));
+  return {base:sig(L)-.5,s:sig(L+(r?lg((r.w+100*p0)/(r.g+100))-lg(p0):0))-.5,r};
+}
+function poolIdeal(notas){
+  const usados=new Set(),nt={};for(const x of notas)(nt[x.g.own]=nt[x.g.own]||[]).push(x.n);
+  const grupo=(t,ps,n)=>{
+    const c=H.filter(h=>(PO[h.id]||[]).some(p=>ps.includes(p))&&!usados.has(h.id)).map(h=>({h,...valor(h.id),nt:nt[h.id]&&nt[h.id].length>=3?Math.round(media(nt[h.id])):null}));
+    const conoce=c.filter(x=>x.r&&x.r.g>=5),juega=conoce.filter(x=>x.s>-.005).sort((a,b)=>b.s-a.s).slice(0,n),nuevo=c.filter(x=>!x.r||x.r.g<5).sort((a,b)=>b.base-a.base)[0];
+    juega.forEach(x=>usados.add(x.h.id));if(nuevo)usados.add(nuevo.h.id);
+    return {t,juega,resta:conoce.length-conoce.filter(x=>x.s>-.005).length,nuevo:nuevo&&nuevo.base>0?nuevo:null};
+  };
+  return [grupo('Offlane',[3],2),grupo('Support y hard support',[4,5],3)];
+}
+let poolIds=[];
+function poolHtml(notas){
+  const gs=poolIdeal(notas);poolIds=gs.flatMap(g=>g.juega.map(x=>x.h.id));
+  const f=(x,n)=>`<div class="hl"><img src="${esc(img(x.h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(x.h.localized_name)}<small>${n===true?'<b style="color:var(--ink)">Para aprender</b> · ':''}${[x.r?`ganaste ${x.r.w} de ${x.r.g}`:'no lo has jugado este año',`en tu rango ${pct(x.base)}`,x.nt!==null?`nota media ${x.nt}`:''].filter(Boolean).join(' · ')}</small></span><b class="${x.s>=0?'w':'x'}">${pct(x.s)}</b></div>`;
+  return `<section class="ph pl"><h3>Tu pool ideal</h3>${gs.map(g=>`<h4>${g.t}</h4>${g.juega.map(x=>f(x)).join('')||`<div class="note">${g.resta?'Ninguno de los que juegas aquí te suma puntos hoy.':'Aún no tienes un héroe con 5 partidas en esta posición.'}</div>`}${g.nuevo?f(g.nuevo,true):''}`).join('')}
+    ${poolIds.length?`<div class="chips"><button data-pl>${poolIds.every(i=>pool.has(i))&&pool.size===poolIds.length?'Este ya es tu pool':'Usar como mi pool'}</button></div>`:''}
+    <div class="note">El número son los puntos que suma el héroe a tu probabilidad de ganar: su fuerza en tu rango en este parche, más tu historial con él. Con pocas partidas, tu historial pesa poco. “Para aprender” es el más fuerte de los que casi no juegas.</div></section>`;
+}
+async function progreso(){
+  const box=$('progBox');if(!box)return;
+  const l=(HG||[]).filter(conNota).slice(0,PG),k=[br,l.length,l.map(g=>g.id+rolDe(g)+(g.hd||'')).join()].join('|');
+  const pinta=()=>{const b=$('progBox');if(b&&prog)b.innerHTML=progHtml(prog)};
+  if(k===progK&&prog)return pinta();
+  const yo=++progN;
+  box.innerHTML='<section class="ph"><h3>Tu progreso</h3><div class="note" id="progT">Comparando tus partidas…</div></section>';
+  const r=await cadaNota(l,i=>{const t=$('progT');if(t&&yo===progN)t.textContent=`Comparando tus partidas con OpenDota: ${i+1} de ${l.length}. Solo tarda la primera vez.`});
+  if(yo!==progN)return;
+  prog={...r,total:l.length};progK=r.corto?'':k;pinta();
+}
+function progHtml({l,corto,total}){
+  if(l.length<5)return `<section class="ph"><h3>Tu progreso</h3><div class="note">${corto?'OpenDota no respondió. Vuelve a abrir Historial en un minuto.':`Hacen falta al menos 5 partidas con datos para ver tu progreso; hay ${l.length}.`}</div></section>${poolHtml(l)}`;
+  const t=tendencia(l),{mal,bien}=repetido(l),m=Math.round(media(l.map(x=>x.n)));
+  const li=(x,b,tx)=>`<li style="--b:${b}">${x.id?`Con <b>${esc(by[x.id].localized_name)}</b>, en`:'En'} <b>${x.x} de ${x.n}</b> partidas ${tx(x.k)}.${x.tip?` <small>${esc(x.tip)}</small>`:''}</li>`;
+  return `<section class="ph"><h3>Tu progreso</h3><div>Tu nota media es <b>${m}</b> en ${l.length} partidas. ${t?(t.claro?`En las últimas 20 ${t.d>0?'subiste':'bajaste'} de ${Math.round(t.b)} a ${Math.round(t.a)}.`:`En las últimas 20 no hay un cambio claro: ${Math.round(t.a)}, y antes ${Math.round(t.b)}.`):'Con unas 35 partidas ya se puede decir si vas subiendo.'}</div>${grafico(l)}
+    ${corto?`<div class="note">OpenDota cortó la consulta: se compararon ${l.length} de ${total}. Vuelve a abrir Historial en un minuto para completarla.</div>`:''}
+    <h3 style="margin-top:14px">Lo que se repite</h3><ul class="hz">${mal.map(x=>li(x,'var(--acc)',menos)).join('')||'<li style="--b:var(--line)">No hay una falla que se repita más de lo que daría la suerte.</li>'}${bien.map(x=>li(x,'var(--al)',mas)).join('')}</ul>
+    <div class="note">Comparado con ${esc($('br').selectedOptions[0].textContent)}, tu mismo héroe y tu rol. Sin Turbo ni partidas de menos de 15 minutos.${l.some(x=>!x.rol)?` En ${l.filter(x=>!x.rol).length} no sé si fuiste core o support, así que ahí no comparo oro ni last hits. Puedes marcarlo con “Ver nota”.`:''}</div></section>${poolHtml(l)}`;
+}
+for(const ev of ['mouseover','focusin','click'])$('vHist').addEventListener(ev,verTip);
 const share=(w,g)=>Math.round(w/g*100)+'%';
 function renderHist(){
   const box=$('vHist');
@@ -786,17 +911,21 @@ function renderHist(){
     ${old.length?`<section class="ph"><h3>El modelo de hoy en tus ${old.length} partidas All Pick anteriores</h3><div>Habría acertado <b>${oh} de ${old.length}</b> (${share(oh,old.length)}). Ganaste ${of.length?`${share(sum(of),of.length)} de las ${of.length} donde te veía con ventaja`:'0 con ventaja'} y ${oc.length?`${share(sum(oc),oc.length)} de las ${oc.length} donde te veía en desventaja`:'0 en desventaja'}.</div><div class="note">Si los dos últimos porcentajes son parecidos, el draft no está decidiendo tus partidas.</div></section>`:''}
     <div class="two"><section class="ph"><h3>Tus héroes</h3>${mis.map(row).join('')||'<div class="note">Aún sin datos.</div>'}</section>
     <section class="ph"><h3>Rivales que más te ganan</h3>${riv.map(row).join('')||'<div class="note">Aparecen cuando te hayas cruzado varias veces con un héroe.</div>'}${riv.length?'<div class="note">Victorias tuyas contra cada uno.</div>':''}</section></div>
+    <div id="progBox"></div>
     <section class="ph"><h3>Partidas${HG.length>50?' (las 50 más recientes)':''}</h3>${HG.slice(0,50).map(g=>{
       const [a,e]=g.team==='radiant'?[g.radiant,g.dire]:[g.dire,g.radiant];
       return `<div class="g" data-m="${esc(g.id)}"><div class="l"><b class="${g.win===null?'':g.win?'w':'x'}">${g.win===null?'Sin resultado':g.win?'Ganada':'Perdida'}</b><span>${new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>${g.p!==null?`<span>Te daba ${Math.round(g.p*100)}%</span>`:''}${g.kills!==null?`<span>${g.kills}/${g.deaths}/${g.assists}</span>`:''}${g.dur>0?`<span>${Math.round(g.dur/60)} min</span>`:''}${g.mode===23?'<span>Turbo</span>':''}</div>
       <div class="r"><span style="--c:var(--al)">${a.map(id=>pic(id,id===g.own?'yo':'')).join('')||'sin draft'}</span><span style="--c:var(--en)">${e.map(id=>pic(id)).join('')||'sin draft'}</span></div>
       ${(g.items||[]).some(k=>IT[k]&&IT[k].cost>=1000)?`<div class="r"><span style="--c:transparent">${g.items.filter(k=>IT[k]&&IT[k].cost>=1000).map(k=>`<img src="${esc(IT[k].img?CDN+IT[k].img:'')}" alt="${esc(IT[k].dname||k)}" title="${esc(IT[k].dname||k)}" loading="lazy">`).join('')}</span></div>`:''}
       <div class="l">${g.win===null?'<button data-w="1">La gané</button><button data-w="0">La perdí</button>':''}${conNota(g)?'<button data-nota>Ver nota</button>':''}<button data-del>Borrar</button></div></div>`}).join('')}<div class="note"><a href="gsi/history" download="historial-dota.json" style="color:var(--acc)">Descargar una copia del historial</a></div></section>`;
-  verNota(ver);
+  verNota(ver);progreso();
 }
 $('vHist').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.r){const id=b.closest('[data-rol]').dataset.rol;S.set('rol'+id,b.dataset.r);return verNota(HG.find(g=>g.id===id))}
+  if('pl' in b.dataset){
+    if(pool.size&&!b.dataset.ok&&!(poolIds.every(i=>pool.has(i))&&pool.size===poolIds.length)){b.dataset.ok=1;b.textContent=`Reemplaza tus ${pool.size} actuales. Toca otra vez`;return}
+    pool=new Set(poolIds);S.set('pool',[...pool]);b.textContent='Listo: ya es tu pool';render();return}
+  if(b.dataset.r){const id=b.closest('[data-rol]').dataset.rol;S.set('rol'+id,b.dataset.r);await verNota(HG.find(g=>g.id===id));return progreso()}
   const id=b.closest('.g').dataset.m;
   if('nota' in b.dataset){await verNota(HG.find(g=>g.id===id));$('notaBox').scrollIntoView({block:'start'});return}
   if('del' in b.dataset&&!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Borrar? Toca otra vez';return}

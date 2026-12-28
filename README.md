@@ -15,7 +15,7 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 | **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
 | **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, tu historial con él y lo que le falta a tu equipo. |
 | **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Además, avisos por voz: runas, stack, Tormentor y si te quedas sin oro para recompra. |
-| **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
+| **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. También tu progreso por semana, las fallas que se repiten y qué héroes te conviene jugar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
 
 Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
 
@@ -62,6 +62,11 @@ flowchart LR
 
 - **Los avisos** usan solo el reloj de la partida y tu propio oro. No dicen nada de los rivales.
 - **La nota** compara tus muertes, asistencias, oro, experiencia y daño con los de otros jugadores del mismo héroe, tu medalla y tu tipo de rol (core o support), según OpenDota. 50 es lo normal.
+
+- **El progreso** mira tus últimas 100 partidas y solo señala una falla si se repite más de lo que daría la suerte.
+- **El pool ideal** suma la fuerza de cada héroe en tu rango y tu historial con él.
+
+<img src="docs/img/progreso.jpg" alt="Progreso por semana y pool ideal" width="640">
 
 - **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó. No mira la pantalla y los clics pasan derecho a Dota.
 
