@@ -4,6 +4,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import gsi_server as G
 import lector as L
+import overlay as O
 
 rng = np.random.default_rng(1)
 
@@ -181,3 +182,30 @@ def test_reloj_y_rendimiento(tmp_path):
     g = next(x for x in G.DB.list() if x["id"] == "5")
     assert [g[k] for k in ("gpm", "xpm", "hd", "td", "pos", "dur")] == [312, 520, 9000, 100, 5, 2410]
     G.DB = None
+
+
+def test_overlay():
+    G.STATE.clear(); G.PICKS.clear(); G.VISTA.clear()
+    base = lambda st, **m: {"map": {"game_state": st, "matchid": "9", **m}, "player": {"team_name": "dire", "gold": 700}, "hero": {"id": 2, "buyback_cost": 1500}}
+    G.on_game(base(G.SELECTION), 100)
+    assert O.lineas(G.snapshot(101))[0][0].startswith("Abre la página")
+    v = {"match_id": "9", "pct": 54, "title": "Qué pickear, offlane", "rows": [["Axe", "+3.1"], ["x" * 500, 5], 7, ["", "a"]], "item": None, "avisos": ["poder", "sab"]}
+    assert G.on_web("/gsi/vista", v, 101) == 200
+    assert G.on_web("/gsi/vista", {**v, "match_id": "8"}, 101) == 400          # de otra partida
+    ls = O.lineas(G.snapshot(102))
+    assert ls[0][:2] == ("Probabilidad de ganar", "54%") and ls[1][:2] == ("Qué pickear, offlane", None) and ls[2][:2] == ("Axe", "+3.1")
+    assert ls[3][:2] == ("x" * 48, "") and len(ls) == 4
+    assert len(O.lineas(G.snapshot(102), 40)) == 1                             # la página se cerró
+    G.on_web("/gsi/vista", {**v, "item": ["Black King Bar", 1150]}, 103)
+    G.on_game(base(G.LIVE, clock_time=342), 103)
+    assert O.lineas(G.snapshot(103)) == [("Runa de poder", "0:18", O.WARN), ("Sabiduría", "1:18", O.INK), ("Black King Bar", "Faltan 1.150", O.INK)]
+    G.on_game(base(G.LIVE, clock_time=1300), 104)
+    assert ("Recompra", "Faltan 800", O.WARN) in O.lineas(G.snapshot(104))
+    G.on_game(base(G.SELECTION) | {"map": {"game_state": G.SELECTION, "matchid": "10"}}, 105)
+    assert "vista" not in G.snapshot(106) and O.lineas(G.snapshot(300)) == []
+    for bad in ({}, {"match_id": "10", "rows": 5, "item": "x", "pct": "a", "avisos": 3}):
+        G.on_web("/gsi/vista", bad, 107); O.lineas(G.snapshot(108))
+    html = open(os.path.join(os.path.dirname(__file__), "..", "web", "index.html"), encoding="utf-8").read()
+    for k, _, first, every, last in O.AVISOS:                                   # mismos tiempos que la página
+        row = next(x for x in html.splitlines() if x.strip().startswith(f"['{k}',"))
+        assert f",{first},{every},{last}," in row

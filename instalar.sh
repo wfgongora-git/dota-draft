@@ -34,7 +34,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx python3 python3-venv
 echo "==> Archivos"
 mkdir -p "$WEB" "$APP"
 install -m 644 "$SRC/web/index.html" "$SRC/web/amenazas.json" "$SRC/web/posiciones.json" "$WEB/"
-install -m 644 "$SRC/lector.py" "$WEB/lector.py"
+install -m 644 "$SRC/lector.py" "$SRC/overlay.py" "$WEB/"
 install -m 755 "$SRC/entrenar.py" "$SRC/gsi_server.py" "$APP/"
 install -m 755 "$SRC/actualizar.sh" /usr/local/bin/dota-draft-actualizar
 printf 'PORT=%s\nACCOUNT=%s\nTRAIN_TZ=%s\nGSI_HOST=%s\n' "$PORT" "$ACCOUNT" "$TRAIN_TZ" "$GSI_HOST" > "$CONF"
@@ -172,8 +172,9 @@ En tu PC con Windows:
   1. Dota (solo la primera vez): copia http://${IP}:${PORT}/gamestate_integration_draft.cfg en
      ...\\steamapps\\common\\dota 2 beta\\game\\dota\\cfg\\gamestate_integration\\
      y agrega -gamestateintegration a las opciones de lanzamiento.
-  2. Lector: descarga en una misma carpeta (reemplaza los anteriores)
+  2. Lector y overlay: descarga en una misma carpeta (reemplaza los anteriores)
      http://${IP}:${PORT}/lector.py
+     http://${IP}:${PORT}/overlay.py   (opcional: la franja encima del juego)
      http://${IP}:${PORT}/iniciar-lector.bat
      y abre iniciar-lector.bat antes de jugar.
 

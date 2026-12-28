@@ -4,6 +4,7 @@
 POST /gsi        Dota envía tu héroe, tu lado y la fase (Valve no manda nada de los demás).
 POST /gsi/picks  lector.py envía los héroes de cada casilla y los bans.
 GET  /gsi/state  la página y el lector leen el estado combinado.
+POST /gsi/vista  la página manda lo que debe mostrar overlay.py.
 GET  /gsi/history  historial de partidas; POST /gsi/draft, /gsi/result, /gsi/import y
                    /gsi/forget lo completan.
 Solo usa la biblioteca estándar de Python.
@@ -13,7 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
-STATE, PICKS = {}, {}
+STATE, PICKS, VISTA = {}, {}, {}
+OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
 DB = None
 DRAFTING = (SELECTION, "DOTA_GAMERULES_STATE_STRATEGY_TIME")
@@ -168,6 +170,7 @@ def on_game(d, now):
         new_match = s["match_id"] and s["match_id"] != STATE.get("match_id")
         if new_match or (s["game_state"] == SELECTION and STATE.get("game_state") != SELECTION):
             PICKS.clear()
+            VISTA.clear()
         STATE.clear()
         STATE.update(s, t=now)
     record(d, s, now)
@@ -213,8 +216,27 @@ def from_opendota(m):
             "od": json.dumps(side) if len(side["radiant"]) == len(side["dire"]) == 5 else None}
 
 
+def on_vista(d, now):
+    """Resumen para el overlay. Se guarda solo lo esperado y con largo limitado."""
+    txt = lambda v: v[:48] if isinstance(v, str) else ""
+    num = lambda v, top: v if type(v) is int and 0 <= v <= top else None
+    pair = lambda v: v if isinstance(v, list) and len(v) == 2 else ["", ""]
+    rows = [[txt(a), txt(b)] for a, b in map(pair, d["rows"][:4])] if isinstance(d.get("rows"), list) else []
+    name, left = pair(d.get("item"))
+    with LOCK:
+        if str(d.get("match_id") or "") != STATE.get("match_id", ""):
+            return 400  # de otra partida
+        VISTA.clear()
+        VISTA.update(pct=num(d.get("pct"), 100), title=txt(d.get("title")), rows=[r for r in rows if r[0]],
+                     item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
+                     avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
+    return 200
+
+
 def on_web(path, d, now):
     """Lo que manda la página. Devuelve el código HTTP."""
+    if path == "/gsi/vista":
+        return on_vista(d, now)
     if path == "/gsi/import":
         if not DB or not isinstance(d.get("matches"), list):
             return 400
@@ -242,7 +264,7 @@ def on_web(path, d, now):
 
 def snapshot(now):
     with LOCK:
-        s, p = dict(STATE), dict(PICKS)
+        s, p, v = dict(STATE), dict(PICKS), dict(VISTA)
     out = {"connected": False}
     if s:
         age = now - s.pop("t")
@@ -250,6 +272,10 @@ def snapshot(now):
     if p and now - p["t"] < 600:
         age = round(now - p.pop("t"), 1)
         out["picks"] = {**p, "age": age}
+    if v:
+        out["vista"] = {**v, "age": round(now - v.pop("t"), 1)}
+        out["vista"].pop("t")
+    out["overlay"] = now - OVERLAY[0] < 10
     return out
 
 
@@ -267,7 +293,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0].rstrip("/")
-        web = path in ("/gsi/draft", "/gsi/result", "/gsi/forget", "/gsi/import")
+        web = path in ("/gsi/draft", "/gsi/result", "/gsi/forget", "/gsi/import", "/gsi/vista")
         if path not in ("/gsi", "/gsi/picks") and not web:
             return self.reply(404, {"error": "ruta"})
         try:
@@ -296,6 +322,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, DB.list() if DB else [])
         if path != "/gsi/state":
             return self.reply(404, {"error": "ruta"})
+        if "overlay=1" in self.path:
+            OVERLAY[0] = time.time()
         self.reply(200, snapshot(time.time()))
 
     def log_message(self, *a):

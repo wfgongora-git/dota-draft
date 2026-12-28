@@ -268,6 +268,8 @@ body.iv .h.used{opacity:1}
     <li>Reinicia Dota. Cuando entres a una partida, arriba debe decir <b>Dota: conectado</b>.</li>
   </ol>
   <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
+  <h3 style="margin:14px 0 4px">Overlay: lo importante encima del juego</h3>
+  <div class="note">Descarga <a href="overlay.py" download style="color:var(--acc)">overlay.py</a> en la misma carpeta del lector: se abre con el mismo .bat. <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+M</b> sirve para moverlo. Deja esta página abierta, porque es la que calcula las sugerencias.</div>
   <h3 style="margin:14px 0 4px">Lector de pantalla: aliados, enemigos y bans</h3>
   <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download style="color:var(--acc)">lector.py</a> e <a href="iniciar-lector.bat" download style="color:var(--acc)">iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
 </details>
@@ -926,7 +928,7 @@ $('avOn').addEventListener('click',()=>{av.on=!av.on;S.set('avisos',av);if(av.on
 // Con Dota encima, el navegador frena los temporizadores de la página; los de un worker no
 function latido(){
   avisar();if(view==='avisos')renderAv();
-  if(document.hidden&&av.on&&++avPoll%2===0)pollGsi();
+  if(document.hidden&&++avPoll%(av.on||ovOn?2:8)===0)pollGsi(true);
 }
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'])));w.onmessage=latido}catch(e){setInterval(latido,1000)}
 
@@ -995,15 +997,40 @@ function applyState(s){
   if(drafting||gs==='DOTA_GAMERULES_STATE_PRE_GAME'||gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS')saveDraft(s);
   return drafting;
 }
-async function pollGsi(){
+// --- Overlay: la página calcula y overlay.py solo dibuja ---
+let ovOn=false,ovK='',ovT=0,ovCarga=false;
+function publicar(s){
+  ovOn=!!s.overlay;
+  const drafting=DRAFT.includes(s.game_state);
+  if(!ovOn||(!drafting&&s.game_state!=='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'))return;
+  if(st.e.length&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
+    ovCarga=true;Promise.all([loadItemsMeta(),own?loadPop(own).catch(()=>{pop[own]={}}):0]).catch(()=>{}).then(()=>setTimeout(()=>{ovCarga=false},2e4));
+  }
+  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:AV.filter(avVe).map(x=>x[0]),pct:n?Math.round(predict()*100):null,title:'',rows:[],item:null};
+  if(drafting){
+    if(!n){const l=banList().l.slice(0,3);if(l.length){d.title='Qué banear';d.rows=l.map(x=>[x.h.localized_name,''])}}
+    if(!d.rows.length){
+      if(st.a.length>=5){d.title='Qué comprar contra ellos';d.rows=buy.slice(0,3).map(x=>[x.it.dname||x.key,''])}
+      else{d.title=st.a.includes(own)?'Para tu equipo':'Qué pickear'+(pos==='mis'||pos==='all'?'':', '+POS[pos][0].toLowerCase());d.rows=suggest().slice(0,3).map(x=>[x.h.localized_name,pct(x.s)])}
+    }
+  }else{
+    const x=buy.find(x=>{const g=progress(x.key);return g&&!g.have&&!CHEAP.includes(x.key)});
+    if(x)d.item=[x.it.dname||x.key,progress(x.key).left];
+  }
+  const k=JSON.stringify(d);
+  if(k===ovK&&Date.now()-ovT<8000)return;
+  ovK=k;ovT=Date.now();post('gsi/vista',d).catch(()=>{ovK=''});
+}
+async function pollGsi(atras){
   clearTimeout(gsiTimer);
-  if(document.hidden&&!av.on)return; // al volver a la página se consulta de inmediato
+  if(document.hidden&&!atras)return; // al volver a la página se consulta de inmediato
   let wait=2500;
   try{
     const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
     const s=await r.json();
     if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
-    else if(H.length&&applyState(s))wait=800;
+    else if(H.length){if(applyState(s))wait=800;publicar(s)}
+    ovOn=!!s.overlay;
   }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError)pill('Sin conexión con el receptor');else console.error(e)}
   if(!document.hidden)gsiTimer=setTimeout(pollGsi,wait); // en segundo plano lo llama el worker
 }

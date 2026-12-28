@@ -63,6 +63,10 @@ flowchart LR
 - **Los avisos** usan solo el reloj de la partida y tu propio oro. No dicen nada de los rivales.
 - **La nota** compara tus muertes, asistencias, oro, experiencia y daño con los de otros jugadores del mismo héroe, tu medalla y tu tipo de rol (core o support), según OpenDota. 50 es lo normal.
 
+- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó. No mira la pantalla y los clics pasan derecho a Dota.
+
+![Overlay en el draft y en la partida](docs/img/overlay.jpg)
+
 ### ¿Qué tanto acierta?
 
 En una prueba real con 100.000 partidas del parche 7.42 (de Herald a Crusader), acertó el **57.8 %** de 10.000 partidas que no había visto. Sin mirar el draft se acierta el 50.8 %.
@@ -98,7 +102,16 @@ Te pide tu ID de cuenta de Dota, instala todo y entrena el primer modelo, que pu
 
 Corre en una ventana visible y se detiene al cerrarla.
 
-### 4. Los avisos por voz
+### 4. El overlay (opcional)
+
+Descarga también `overlay.py` en esa carpeta y el mismo `.bat` lo abre. Si no lo quieres, borra ese archivo.
+
+- **Ctrl+Alt+O** lo oculta o lo muestra.
+- **Ctrl+Alt+M** permite arrastrarlo y cambiar su tamaño con la rueda; otra vez Ctrl+Alt+M lo fija.
+- Se ve solo con Dota al frente, en ventana sin bordes, durante el draft y la partida.
+- Deja la página abierta en algún dispositivo: ella calcula las sugerencias. Sin la página solo salen el reloj y la recompra.
+
+### 5. Los avisos por voz
 
 En la pestaña **Avisos**, toca *Activar avisos*. Se activan por separado en cada dispositivo y suenan donde tengas la página abierta: el PC donde juegas, aunque Dota la tape, o el celular con la pantalla encendida. Si recargas la página, tócala una vez: el navegador no deja sonar nada antes.
 
@@ -112,7 +125,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 ## Preguntas comunes
 
-**¿Me pueden banear?** No lee la memoria del juego, no lo modifica ni consulta perfiles de otros jugadores durante el draft, que es lo que Valve bloqueó. Usa la función oficial de Dota y lo que se ve en tu pantalla. Aun así, el lector de pantalla no tiene aprobación de Valve: úsalo bajo tu criterio.
+**¿Me pueden banear?** No lee la memoria del juego, no lo modifica ni consulta perfiles de otros jugadores durante el draft, que es lo que Valve bloqueó. Usa la función oficial de Dota y lo que se ve en tu pantalla. Aun así, ni el lector de pantalla ni el overlay tienen aprobación de Valve: úsalos bajo tu criterio.
 
 **No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Escríbelo en la página (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
 
@@ -131,6 +144,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 | `gsi_server.py` | Recibe a Dota y al lector, y guarda el historial en SQLite. Solo biblioteca estándar. |
 | `entrenar.py` | Descarga partidas de OpenDota y entrena el modelo. |
 | `lector.py`, `iniciar-lector.bat` | Lector de pantalla para Windows (OpenCV). |
+| `overlay.py` | Franja encima del juego para Windows. Solo biblioteca estándar. |
 | `instalar.sh`, `actualizar.sh` | Instalación y actualización en el servidor. |
 | `tools/build_installer.py` | Genera `instalar-completo.sh`. Córrelo después de cambiar cualquier archivo. |
 | `tools/amenazas.txt` | Qué amenaza representa cada héroe, para los items. |
@@ -143,7 +157,7 @@ pip install -r requirements.txt pytest opencv-python-headless
 python -m pytest tests
 ```
 
-**Después de un parche**, revisa los tiempos de los avisos (`AV` en `web/index.html`). Revisa también las amenazas contra los datos nuevos y regenera los archivos:
+**Después de un parche**, revisa los tiempos de los avisos (`AV` en `web/index.html` y `AVISOS` en `overlay.py`). Revisa también las amenazas contra los datos nuevos y regenera los archivos:
 
 ```bash
 npm pack dotaconstants && tar xzf dotaconstants-*.tgz
