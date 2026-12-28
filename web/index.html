@@ -47,7 +47,7 @@ header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
 .bar{height:10px;background:var(--line);position:relative}
 .bar i{display:block;height:100%;background:var(--b,var(--acc))}
 .chips button,.mode button,.quick button{font-size:17px;padding:0 12px}
-.chips button[aria-pressed=true],.mode button[aria-pressed=true]{background:var(--ink);color:var(--pan);border-color:var(--ink)}
+.chips button[aria-pressed=true],.mode button[aria-pressed=true],.quick button[aria-pressed=true]{background:var(--ink);color:var(--pan);border-color:var(--ink)}
 /* Draft */
 .teams{display:grid;grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:18px;align-items:end;margin-top:22px}
 .team h2{font:700 22px 'Saira Condensed','Arial Narrow',sans-serif;margin-bottom:8px}
@@ -136,6 +136,26 @@ body.iv .h.used{opacity:1}
 .vsl .it small b{display:inline;font:inherit;font-weight:700}
 .vsl .it em{font-style:normal;color:var(--ink)}
 .it.have{opacity:.55}
+/* Ruta de compra y tier list */
+.rt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.rt>div{background:var(--pan);border-bottom:5px solid var(--line);font-size:18px;font-weight:600;line-height:1.2}
+.ph .rt>div{background:var(--hondo)}
+.rt img{width:100%;height:92px;object-fit:cover;display:block}
+.rt p{margin:0;padding:10px 12px 12px}
+.rt b{display:block;font:700 23px/1.05 var(--gr);margin-bottom:4px}
+.rt .sig{border-color:var(--acc)}
+.rt .ya{border-color:var(--al)}.rt .ya img{opacity:.45}
+.tl{display:grid;gap:8px;margin-top:14px}
+.tl>div{display:grid;grid-template-columns:84px minmax(0,1fr);background:var(--pan);min-height:76px}
+.tl strong{display:grid;place-items:center;font:700 54px/1 var(--gr);background:var(--acc);color:var(--pan)}
+.tl>div:nth-child(n+3) strong{background:var(--ink)}.tl>div:nth-child(n+4) strong{background:var(--line);color:var(--ink)}
+.tl span.hs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;padding:8px}
+.tl button{border:0;padding:0;min-height:0;background:var(--hondo);text-align:left;font-size:16px;line-height:1.15}
+.tl img{width:100%;height:58px;object-fit:cover;object-position:50% 25%;display:block}
+.tl button span{display:flex;justify-content:space-between;gap:6px;padding:4px 7px 6px}
+.tl button span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl button.star{outline:3px solid var(--acc);outline-offset:-3px}
+#tiers{margin-top:16px}
 /* Partida */
 .jg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:20px;align-items:start}
 .jb{display:grid;gap:8px}
@@ -245,6 +265,10 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
 #bans .it:first-child img{height:170px;min-height:0}
 #bans .it:first-child b{font-size:54px}
 #bans .it img{height:84px}#bans .it b{font-size:25px}#bans .it>span{padding:10px 12px}
+.rt{grid-template-columns:minmax(0,1fr);gap:6px}
+.rt>div{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;border-bottom-width:3px}.rt img{height:66px}.rt p{padding:6px 12px}.rt b{margin:0}
+.tl>div{grid-template-columns:48px minmax(0,1fr)}.tl strong{font-size:34px}.tl span.hs{grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;gap:5px}.tl button span{display:block}.tl button span b{display:block}
+#iQuick,#tiers .chips{flex-wrap:nowrap;overflow-x:auto}#iQuick>*,#tiers .chips>*{flex:none}
 .jg,.nota{grid-template-columns:minmax(0,1fr);margin-top:14px}
 #avG strong{font-size:178px}
 .nota .oro{flex-direction:row}.nota .oro img{width:42%;height:auto}.nota .oro div{padding:16px 14px}.nota .n{font-size:100px}.nota .oro b{font-size:20px;margin-top:14px}
@@ -265,7 +289,7 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
     <button role="tab" data-v="draft" aria-selected="true">Draft</button>
     <button role="tab" data-v="avisos" aria-selected="false">Partida</button>
     <button role="tab" data-v="historial" aria-selected="false">Historial</button>
-    <button role="tab" data-v="items" aria-selected="false">Items</button>
+    <button role="tab" data-v="items" aria-selected="false">Héroes</button>
   </div>
   <button id="mano" class="solo-draft" aria-expanded="false" aria-controls="aMano">Corregir héroes</button>
   <button id="cfg" aria-expanded="false" aria-controls="ajustes">Ajustes</button>
@@ -342,6 +366,7 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
     <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avI"></div>
       <div class="fila"><span id="avT" style="flex:1 1 200px"></span><button id="avOn" aria-pressed="false">Activar avisos</button></div></div>
   </div>
+  <div id="avR" style="margin-top:20px"></div>
   <div id="avVs" class="vsl" style="margin-top:20px"></div>
   <details class="ph" id="avD"><summary>Elegir qué avisar</summary>
     <div class="op" id="avO"></div>
@@ -352,8 +377,9 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
 </div>
 <div id="vHist" hidden></div>
 <div id="vItems" hidden>
-  <div class="ih" id="iHead"><div><h2>Elige un héroe</h2><div class="note">Toca un héroe abajo para ver sus items más comprados en el parche actual.</div></div></div>
-  <div class="quick" id="iQuick"></div>
+  <div class="quick" id="iQuick" style="margin-top:18px"></div>
+  <div id="tiers" hidden></div>
+  <div class="ih" id="iHead" hidden></div>
   <div id="iVs"></div>
   <div id="iBody"></div>
 </div>
@@ -631,7 +657,7 @@ function verMano(v){
 function dotaConectado(v){if(conectado===v)return;conectado=v;if(!manoYo)verMano(!v)}
 function titular(){
   const n=st.a.length+st.e.length,yo=by[own],g=HG&&HG[0],puesto=POS[pos]&&POS[pos][1]&&POS[pos][1].length===1?', '+POS[pos][0].toLowerCase():'';
-  $('titulo').textContent=view==='items'?'Items':view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tus partidas')
+  $('titulo').textContent=view==='items'?(ih&&by[ih]?by[ih].localized_name:'Héroes más fuertes'):view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tus partidas')
     :view==='avisos'?(reloj?'En partida':'Partida'):!H.length?'Draft Dota 2':document.body.classList.contains('baneo')?'Banea a uno de estos':st.a.length>=5&&st.e.length>=5?'Draft completo':st.a.includes(own)?`Ya tienes a ${yo.localized_name}`:'Te toca elegir'+puesto;
 }
 document.querySelector('.mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tgt=b.dataset.t;render()}});
@@ -652,7 +678,7 @@ $('bans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)a
 $('attr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){attr=b.dataset.a;render()}});
 $('q').addEventListener('input',render);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('grid').querySelector(view==='items'?'.h':'.h:not(.used)');if(f)view==='items'?showItems(+f.dataset.id):add(+f.dataset.id,e.shiftKey?'a':(e.ctrlKey||e.metaKey)?'b':tgt)}});
-$('br').addEventListener('change',e=>{br=e.target.value;S.set('br',br);msg(status());render()});
+$('br').addEventListener('change',e=>{br=e.target.value;S.set('br',br);msg(status());render();if(view==='items'&&!ih)verTiers()});
 $('side').addEventListener('change',e=>{side=e.target.value;S.set('side',side);render()});
 $('acc').addEventListener('change',e=>{acc=e.target.value.replace(/\D/g,'');S.set('acc',acc);loadMe()});
 $('undo').addEventListener('click',undo);
@@ -667,7 +693,42 @@ async function loadItemsMeta(){
   const [items,ids,pat]=await Promise.all([cached('it3',`${API}/constants/items`,6048e5,slimItems),cached('cIds',`${API}/constants/item_ids`,6048e5),cached('cPatch',`${API}/constants/patch`,864e5)]);
   IT=items;IID=ids;const l=pat[pat.length-1];patch=l?l.name:'';
 }
-async function loadPop(id){return pop[id]=await cached('ip'+id,`${API}/heroes/${id}/itemPopularity`,864e5)}
+async function loadPop(id){
+  const [d]=await Promise.all([cached('ip'+id,`${API}/heroes/${id}/itemPopularity`,864e5),
+    cached('tm'+id,`${API}/scenarios/itemTimings?hero_id=${id}`,6048e5,l=>l.map(r=>[r.item,r.time,+r.games])).then(l=>{tiempos[id]=l}).catch(()=>{tiempos[id]=[]})]);
+  return pop[id]=d;
+}
+// --- Ruta de compra: los items grandes que más se compran con un héroe y en qué minuto (OpenDota, todas las medallas) ---
+let tiempos={};
+const CORTES=[240,450,600,720,900,1200,1500,1800]; // OpenDota agrupa así los segundos y no mira después del minuto 30
+const SUELTOS=['blink','ghost','aghanims_shard'],INTERMEDIOS=['pers','soul_booster','sange','yasha','kaya'];
+const BOTAS=['phase_boots','power_treads','arcane_boots','tranquil_boots','travel_boots','travel_boots_2','guardian_greaves','boots_of_bearing'];
+function minuto(f,q){ // f: compras en cada tramo; en qué segundo cae la fracción q
+  let r=f.reduce((a,b)=>a+b,0)*q;
+  for(let i=0;i<f.length;i++){if(r<=f[i]&&f[i])return CORTES[i]+(CORTES[i+1]-CORTES[i])*r/f[i];r-=f[i]}
+  return 1800;
+}
+function ruta(id){
+  const m={};
+  for(const [k,t,g] of tiempos[id]||[]){
+    const it=IT[k],i=CORTES.indexOf(t)-1;
+    if(i<0||!it||INTERMEDIOS.includes(k)||k.startsWith('recipe_')||(!(it.comp||[]).length&&!SUELTOS.includes(k)))continue;
+    (m[k]=m[k]||[0,0,0,0,0,0,0])[i]+=g;
+  }
+  const l=Object.entries(m).map(([key,f])=>({key,it:IT[key],g:f.reduce((a,b)=>a+b,0),lo:minuto(f,.25),mid:minuto(f,.5),hi:minuto(f,.75)})).sort((a,b)=>b.g-a.g);
+  const bota=l.find(x=>BOTAS.includes(x.key)),top=l.filter(x=>x.g>=25&&x.g>=l[0].g*.12&&(!BOTAS.includes(x.key)||x===bota)); // unas solas botas
+  return top.slice(0,6).sort((a,b)=>a.mid-b.mid);
+}
+const cuando=x=>{const a=Math.round(x.lo/60),b=Math.round(x.hi/60);return b>=28?`desde el min ${a}`:a===b?`min ${a}`:`min ${a} a ${b}`};
+const contiene=(k,parte)=>((IT[k]||{}).comp||[]).some(c=>c===parte||contiene(c,parte));
+// Lo tienes si está en tu inventario, si ya lo convertiste en otro item o si llevas otras botas
+const tiene=k=>!!live&&!!live.items&&live.items.some(i=>i===k||contiene(i,k)||(BOTAS.includes(k)&&BOTAS.includes(i)));
+function rutaHtml(id,sig){
+  const r=ruta(id);if(!r.length)return '';
+  return `<div class="rt">${r.map(x=>{
+    const ya=tiene(x.key),g=!ya&&live&&live.items&&x.key!=='aghanims_shard'?progress(x.key):null;
+    return `<div class="${ya?'ya':sig===x.key?'sig':''}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><p><b>${esc(x.it.dname||x.key)}</b>Normal: ${cuando(x)}${ya?'<br><span class="w">Ya lo tienes</span>':g?`<br>${g.left?`Te faltan ${num(g.left)}`:'<span class="w">Te alcanza ya</span>'}`:''}</p></div>`}).join('')}</div>`;
+}
 async function loadThreats(){
   try{const r=await fetch('posiciones.json',{cache:'no-cache'});if(r.ok)PO=await r.json()}catch(e){}
   try{const r=await fetch('amenazas.json',{cache:'no-cache'});if(r.ok)TH=await r.json()}catch(e){}}
@@ -754,6 +815,7 @@ function renderVs(){
   $('iVs').innerHTML='';$('sugVs').innerHTML='';$('avVs').innerHTML='';
   const box=view==='items'?$('iVs'):view==='avisos'?$('avVs'):full?$('sugVs'):null;
   if(!box||!H.length)return;
+  if(view==='avisos'&&own&&!pop[own]&&!st.e.length){loadItemsMeta().then(()=>loadPop(own)).then(()=>renderAv()).catch(()=>{pop[own]={}});return}
   if(!st.e.length){if(full)box.innerHTML='<div class="note">Cuando haya enemigos, aquí verás qué comprar contra ellos.</div>';return}
   if(!Object.keys(IT).length||(hero&&!pop[hero])){ // faltan datos: se piden una vez y se vuelve a pintar
     if(vsBusy===(hero||-1))return;
@@ -1033,22 +1095,39 @@ $('vHist').addEventListener('click',async e=>{
   try{await ('del' in b.dataset?post('gsi/forget',{match_id:id}):post('gsi/result',{match_id:id,win:b.dataset.w==='1'}))}catch(x){}
   loadHist();
 });
+// --- Tier list: la fuerza de cada héroe en tu rango, sin tu historial ---
+let tpos='mis';
+const NIVELES=[['S',.03],['A',.015],['B',0],['C',-.015],['D',-1]];
+function verTiers(){
+  ih=null;$('tiers').hidden=false;$('iHead').hidden=true;$('iVs').innerHTML='';$('iBody').innerHTML='';
+  const w=POS[tpos][1],l=H.filter(h=>!w||(PO[h.id]||[]).some(p=>w.includes(p))).map(h=>({h,v:Math.round(valor(h.id).base*1000)/1000})).sort((a,b)=>b.v-a.v);let i=0;
+  const filas=NIVELES.map(([n,min])=>{const x=[];while(i<l.length&&l[i].v>=min)x.push(l[i++]);return [n,x]}).filter(f=>f[1].length);
+  $('tiers').innerHTML=`<div class="chips">${Object.entries(POS).sort((a,b)=>'mis345 1 2all'.indexOf(a[0])-'mis345 1 2all'.indexOf(b[0])).map(([k,v])=>`<button data-tp="${k}" aria-pressed="${tpos===k}">${v[0]}</button>`).join('')}</div>
+    <div class="tl">${filas.map(([n,x])=>`<div><strong>${n}</strong><span class="hs">${x.map(({h,v})=>`<button data-id="${h.id}" class="${pool.has(h.id)?'star':''}" title="${esc(h.localized_name)}">${foto(h)}<span><b>${esc(h.localized_name)}</b>${pct(v)}</span></button>`).join('')}</span></div>`).join('')}</div>
+    <div style="margin-top:12px;font-weight:600">Puntos que suma cada héroe a la probabilidad de ganar en ${esc($('br').selectedOptions[0].textContent)}${M&&M.patch?', parche '+esc(M.patch):''}. Es su fuerza en general, no solo en esa posición. Con borde dorado, los de tu pool. Toca uno para ver su ruta de compra.</div>`;
+  marcaQuick();titular();
+}
+const marcaQuick=()=>document.querySelectorAll('#iQuick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id?+b.dataset.id===ih:!ih));
+$('tiers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tp){tpos=b.dataset.tp;verTiers()}else{showItems(+b.dataset.id);window.scrollTo({top:0})}});
 async function showItems(id){
-  ih=id;const h=by[id];if(!h)return;
+  const h=by[id];if(!h)return;
+  ih=id;$('tiers').hidden=true;$('iHead').hidden=false;marcaQuick();titular();
   renderVs();
   $('iHead').innerHTML=`<img src="${esc(img(h))}" alt="" onerror="this.style.visibility='hidden'"><div><h2>${esc(h.localized_name)}</h2><div class="note" id="iSub">Cargando items…</div></div>`;
   $('iBody').innerHTML='';
   try{
     await loadItemsMeta();
     const d=await loadPop(id);
-    $('iBody').innerHTML=PH.map(([k,t],pi)=>{
+    if(ih!==id)return;
+    const rt=rutaHtml(id);
+    $('iBody').innerHTML=(rt?`<section class="ph"><h3>Ruta de compra</h3>${rt}<div class="note">Los items grandes que más se compran con él y cuándo lo hace la mitad de la gente, en todas las medallas y posiciones. OpenDota mide hasta el minuto 30.</div></section>`:'')+(PH.map(([k,t],pi)=>{
       const list=Object.entries(d[k]||{}).map(([iid,n])=>{const key=IID[iid],it=key&&IT[key];return it?{key,it,n}:null})
         .filter(x=>x&&!x.key.startsWith('recipe_')&&(pi===0||x.it.qual!=='consumable'))
         .sort((a,b)=>b.n-a.n).slice(0,pi===0?10:8);
       if(!list.length)return '';
       const max=list[0].n;
-      return `<section class="ph"><h3>${t}</h3><div class="its">${list.map(x=>`<div class="it" title="${esc(x.it.dname||x.key)}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b><small>${x.it.cost?esc(x.it.cost)+' oro · ':''}${esc(x.n)} partidas</small><div class="bar"><i style="width:${Math.round(x.n/max*100)}%"></i></div></div></div>`).join('')}</div></section>`;
-    }).join('')||'<div class="note">OpenDota no tiene datos de items para este héroe todavía.</div>';
+      return `<section class="ph"><h3>${t}</h3><div class="its">${list.map(x=>`<div class="it" title="${esc(x.it.dname||x.key)}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b><small>${x.it.cost?num(x.it.cost)+' de oro · ':''}${esc(x.n)} partidas</small><div class="bar"><i style="width:${Math.round(x.n/max*100)}%"></i></div></div></div>`).join('')}</div></section>`;
+    }).join('')||'<div class="note">OpenDota no tiene datos de items para este héroe todavía.</div>');
     const r=myGames()[id];
     $('iSub').textContent=`Parche ${patch||'actual'}`+(r?` · tú: ${Math.round(r.w/r.g*100)}% en ${r.g} partidas`:'');
   }catch(e){$('iSub').textContent='No se pudieron cargar los items: '+e.message}
@@ -1060,13 +1139,13 @@ function setView(v){
   if(v==='historial')loadHist();
   if(v==='avisos'){renderAv();renderVs()}
   const q=[...st.a,...st.e];
-  $('iQuick').innerHTML=q.length?q.map(id=>`<button data-id="${id}" style="border-bottom:4px solid var(--${st.a.includes(id)?'mio':'suyo'})">${esc(by[id].localized_name)}</button>`).join(''):'';
-  if(v==='items'){const m=st.a.includes(own)?own:0;if(m&&!st.a.includes(ih))showItems(m);else renderVs()}
+  $('iQuick').innerHTML='<button data-tl>Tier list</button>'+q.map(id=>`<button data-id="${id}" style="border-bottom:4px solid var(--${st.a.includes(id)?'mio':'suyo'})">${esc(by[id].localized_name)}</button>`).join('');
+  if(v==='items'&&H.length){const m=st.a.includes(own)?own:0;if(m&&!st.a.includes(ih))showItems(m);else if(ih)showItems(ih);else verTiers()}
   titular();
   try{history.replaceState(null,'','#'+v)}catch(e){}
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-$('iQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showItems(+b.dataset.id)});
+$('iQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.dataset.id?showItems(+b.dataset.id):verTiers()});
 
 function qPreview(){
   const v=$('qq').value;if(!v.trim()){$('qp').textContent='';return}
@@ -1152,9 +1231,11 @@ function renderAv(){
   const f=c===null?null:recFalta(),B=$('avB');
   B.hidden=c===null;B.style.setProperty('--b',f===null?'var(--line)':f>0?'var(--acc)':'var(--al)');
   B.innerHTML=c===null?'':reloj.cd>0?`Recompra lista en ${mmss(reloj.cd)}`:f===null?'Dota todavía no manda el costo de la recompra.':f>0?`Recompra: te faltan <b>${num(f)}</b> de oro`:`<b>Recompra lista</b>, te sobran ${num(-f)}`;
-  const x=live&&st.e.length?proximo():null;
-  const I=x?`<img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b>${progress(x.key).left?`Te faltan ${num(progress(x.key).left)} de oro`:'Te alcanza ya'}</div>`:'';
+  const x=proximo(),rr=x&&x.lo?x:null;
+  const I=x?`<img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b>${progress(x.key).left?`Te faltan ${num(progress(x.key).left)} de oro`:'Te alcanza ya'}${rr?`. Normal: ${cuando(rr)}`:''}</div>`:'';
   if($('avI').dataset.k!==I){$('avI').innerHTML=I;$('avI').dataset.k=I}
+  const R=own&&pop[own]&&Object.keys(IT).length?rutaHtml(own,x&&x.key):'',RH=R?`<h3 style="font-size:28px;margin-bottom:10px">Tu ruta con ${esc((h||{}).localized_name||'tu héroe')}</h3>${R}<div style="margin-top:8px;font-weight:600">Cuándo lo compra la mitad de la gente, en todas las medallas.</div>`:'';
+  if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
 $('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
@@ -1239,15 +1320,25 @@ function applyState(s){
   if(drafting||gs==='DOTA_GAMERULES_STATE_PRE_GAME'||gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS')saveDraft(s);
   return drafting;
 }
-// El próximo item contra estos enemigos que todavía no tienes (sin contar los baratos)
-function proximo(){return Object.keys(IT).length&&(!own||pop[own])?counters(own).slice(0,6).find(x=>{const g=progress(x.key);return g&&!g.have&&!CHEAP.includes(x.key)}):null}
+// Tu próximo item. Primero el que ya empezaste a armar; si no, lo que sigue en la ruta de tu héroe (o el
+// que le sigue, si sirve contra ellos y ya es hora de comprarlo); y si no hay ruta, lo mejor contra estos enemigos.
+function proximo(){
+  if(!Object.keys(IT).length||(own&&!pop[own])||!live||!live.items)return null;
+  const c=hora(),falta=x=>!CHEAP.includes(x.key)&&x.key!=='aghanims_shard'&&!tiene(x.key)&&!progress(x.key).have;
+  const contra=(st.e.length?counters(own).slice(0,6):[]).filter(falta),r=ruta(own).filter(falta);
+  const armando=[...r,...contra].map(x=>({x,p:progress(x.key).pieces/(x.it.cost||1)})).filter(y=>y.p>=.3).sort((a,b)=>b.p-a.p)[0];
+  if(armando)return armando.x;
+  const sig=r.filter(x=>c===null||c<x.hi+480).slice(0,2); // lo que ya casi nadie compra a esta altura, se salta
+  const urge=sig[1]&&c!==null&&c>=sig[1].lo&&contra.some(y=>y.key===sig[1].key)&&!contra.some(y=>y.key===sig[0].key);
+  return (urge?sig[1]:sig[0])||contra[0]||null;
+}
 // --- Overlay: la página calcula y overlay.py solo dibuja ---
 let ovOn=false,ovK='',ovT=0,ovCarga=false;
 function publicar(s){
   ovOn=!!s.overlay;
   const drafting=DRAFT.includes(s.game_state);
   if(!ovOn||(!drafting&&s.game_state!=='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'))return;
-  if(st.e.length&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
+  if((st.e.length||own)&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
     ovCarga=true;Promise.all([loadItemsMeta(),own?loadPop(own).catch(()=>{pop[own]={}}):0]).catch(()=>{}).then(()=>setTimeout(()=>{ovCarga=false},2e4));
   }
   const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:AV.filter(avVe).map(x=>x[0]),pct:n?Math.round(predict()*100):null,title:'',rows:[],item:null};

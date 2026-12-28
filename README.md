@@ -14,8 +14,10 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 |---|---|
 | **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
 | **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, tu historial con él y lo que le falta a tu equipo. |
-| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Además, avisos por voz: runas, stack, Tormentor y si te quedas sin oro para recompra. |
+| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor y si te quedas sin oro para recompra. |
 | **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. También tu progreso por semana, las fallas que se repiten y qué héroes te conviene jugar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
+
+En **Héroes** hay además una tier list de tu medalla por posición, y la ruta de compra de cada uno.
 
 Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
 
@@ -25,6 +27,8 @@ Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconoz
 |---|---|
 | ![Sugerencias de bans](docs/img/bans.jpg)<br>**Bans:** a quién banear, según los héroes que juegas | ![Pantalla de partida](docs/img/partida.jpg)<br>**Partida:** lo próximo en grande, tu recompra y qué comprar |
 | ![Nota de la partida](docs/img/nota.jpg)<br>**Después:** tu nota, ganes o pierdas, y qué mejorar | ![Progreso por semana](docs/img/progreso.jpg)<br>**Progreso:** semana a semana, y lo que se repite |
+
+![Tier list por posición](docs/img/tiers.jpg)
 
 ![Los cuatro momentos en el celular](docs/img/celular.jpg)
 
@@ -61,6 +65,7 @@ flowchart LR
 - **El pool ideal** suma la fuerza de cada héroe en tu rango y tu historial con él.
 
 
+- **La ruta de compra** sale de OpenDota: los items de 1.400 de oro o más que más se compran con cada héroe, y los minutos en que lo hace la mitad de los jugadores, en todas las medallas. Si empiezas a armar otro item, el siguiente cambia solo.
 - **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó. No mira la pantalla y los clics pasan derecho a Dota.
 
 ![Overlay en el draft y en la partida](docs/img/overlay.jpg)
