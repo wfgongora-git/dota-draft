@@ -959,7 +959,16 @@ function percentil(l,v){ // l: [percentil, valor] de menor a mayor
   }
   return .99;
 }
-const rolDe=g=>S.get('rol'+g.id,null)||(g.pos?g.pos<4?'core':'support':(PO[g.own]||[]).length?PO[g.own].every(p=>p>3)?'support':PO[g.own].every(p=>p<4)?'core':'':'');
+// Tu rol: lo que marcaste, la posición que leyó el lector o, si no, tus last hits. El héroe solo desempata
+function rolPor(g){
+  const mano=S.get('rol'+g.id,null);if(mano)return [mano,'mano'];
+  if(g.pos)return [g.pos<4?'core':'support','pos'];
+  const ps=PO[g.own]||[],l=g.dur&&g.lh!==null&&g.lh!==undefined?g.lh/(g.dur/60):null;
+  if(l!==null&&l>3.2)return ['core','lh'];
+  if(l!==null&&l<2.2&&!(ps.length&&ps.every(p=>p<3)))return ['support','lh'];
+  return [ps.length?ps.every(p=>p>3)?'support':ps.every(p=>p<4)?'core':'':'','heroe'];
+}
+const rolDe=g=>rolPor(g)[0];
 const conNota=g=>g.own&&g.win!==null&&g.mode!==23&&g.dur>=900&&g.gpm!==null&&g.gpm!==undefined&&g.deaths!==null;
 async function nota(g){
   const rol=rolDe(g),u=`${API}/benchmarks?hero_id=${g.own}&bracket=${br}`+(rol?'&role='+rol:'');
@@ -991,7 +1000,8 @@ async function verNota(g){
     <div class="der"><div class="mt">${r.m.map(x=>`<span>${x.name}</span><div class="bar"><i style="width:${Math.round(x.p*100)}%;--b:${x.p>=.45?'var(--al)':'var(--acc)'}"></i></div><span>${num(x.v)} <em>/ ${num(x.n)}</em></span>`).join('')}</div>
     ${b.p>=.55?`<p><span class="w">Lo mejor:</span> ${esc(frase(b))}</p>`:''}${w.p<.45?`<p><span style="color:var(--acc)">Para mejorar:</span> ${esc(frase(w))} ${esc(w.tip)}</p>`:'<p>Nada quedó por debajo de lo normal.</p>'}
     <div class="note">A la derecha: lo tuyo / lo normal en ese tiempo, ganes o pierdas.${g.hd===null?' El daño se suma cuando OpenDota procese la partida.':''}${g.mode===null?' Si fue Turbo, no la tengas en cuenta.':''}</div>
-    <div class="chips" style="margin-top:12px" data-rol="${esc(g.id)}">${['core','support'].map(x=>`<button data-r="${x}" aria-pressed="${r.rol===x}">Jugué de ${x}</button>`).join('')}</div></div></div>`;
+    <div style="margin-top:14px;font-weight:600">${!r.rol?'No sé si fuiste core o support, así que no comparé tu oro. ¿Qué jugaste?':`Te comparé como ${r.rol}${{pos:', por tu posición en el draft',lh:', por tus last hits',heroe:', por lo usual en este héroe',mano:''}[rolPor(g)[1]]}. Si no fue así, cámbialo:`}</div>
+    <div class="chips" style="margin-top:8px" data-rol="${esc(g.id)}">${['core','support'].map(x=>`<button data-r="${x}" aria-pressed="${r.rol===x}">Jugué de ${x}</button>`).join('')}</div></div></div>`;
 }
 // --- Tu progreso: la nota de tus partidas recientes, semana a semana, y lo que se repite ---
 const PG=100; // partidas que mira
