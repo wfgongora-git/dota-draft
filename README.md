@@ -14,7 +14,7 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 |---|---|
 | **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
 | **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, qué tan bien combina con tus aliados, tu historial con él y lo que le falta a tu equipo. |
-| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir en cada nivel. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor, cuando ya te alcanza para tu próximo item, cuando vuelve tu ulti y si te quedas sin oro para recompra. |
+| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir, contando las que ya subiste. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor, cuando ya te alcanza para tu próximo item, cuando vuelven tu ulti, Blink, BKB y otros items de recarga larga, si no llevas TP, cuando vuelve a haber wards (si juegas de support) y si te quedas sin oro para recompra. |
 | **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. También tu progreso por semana, las fallas que se repiten y qué héroes te conviene jugar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
 
 En **Héroes** hay además una tier list de tu medalla por posición, y la ruta de compra de cada uno.
@@ -135,7 +135,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 **No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Toca *Corregir héroes* y escríbelo (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
 
-**No sale tu ulti.** Descarga otra vez el archivo `gamestate_integration_draft.cfg`, reemplaza el de Dota y reinicia el juego. De tus aliados Dota no manda nada.
+**No sale tu ulti o no sabe qué subiste.** Descarga otra vez el archivo `gamestate_integration_draft.cfg`, reemplaza el de Dota y reinicia el juego. De tus aliados Dota no manda nada.
 
 **No suenan los avisos.** Usa *Probar voz* en Partida, dentro de *Elegir qué avisar*. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
 

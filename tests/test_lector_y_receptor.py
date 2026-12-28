@@ -277,3 +277,23 @@ def test_ulti():
     assert {"poder", "oro", "sab"} <= {r[3] for r in ls}                       # las runas siguen saliendo tarde en la partida
     G.on_game({**st, **ab()}, 5002)
     assert ("Tu ulti", "Lista", O.OK, "abilities/axe_culling_blade") in O.lineas(G.snapshot(5002))
+
+
+def test_habilidades_items_tp_y_wards():
+    d = {"map": {"game_state": G.LIVE, "matchid": "79", "clock_time": 1800, "ward_purchase_cooldown": 41}, "player": {"team_name": "dire"},
+         "hero": {"id": 2, "alive": True, **{f"talent_{i}": i == 1 for i in range(1, 9)}},
+         "abilities": {"ability0": {"name": "axe_battle_hunger", "level": 4, "ultimate": False}, "ability1": {"name": "x", "level": 0},
+                       "ability2": {"name": "../../x", "level": 1}, "ability3": "nada"},
+         "items": {"slot0": {"name": "item_blink", "cooldown": 9}, "slot1": {"name": "item_black_king_bar", "cooldown": 70.2}, "slot2": {"name": "empty"},
+                   "slot3": {"name": "item_vanguard", "passive": True}, "teleport0": {"name": "empty"}}}
+    s = G.compact(d)
+    assert s["habs"] == [["axe_battle_hunger", 4, False]] and s["tals"] == 1 and s["wards"] == 41
+    assert s["recargas"] == [["blink", 9], ["black_king_bar", 70]] and s["tp"] == 0
+    assert G.tp({"items": {"teleport0": {"name": "item_tpscroll", "charges": 2}}}) == 2 and G.tp({"items": {}}) is None
+    viejo = G.compact({"map": {}, "player": {}, "hero": {}})
+    assert viejo["habs"] is None and viejo["tals"] is None and viejo["tp"] is None and viejo["wards"] is None and viejo["recargas"] == []
+    G.on_game(d, 6000)
+    assert G.on_web("/gsi/vista", {"match_id": "79", "avisos": ["tp", "wards"], "recarga": ["black_king_bar", "../x", 3]}, 6000) == 200
+    ls = O.lineas(G.snapshot(6001))
+    assert ("Black King Bar", "1:09", O.MUT, "items/black_king_bar") in ls and not any("Blink" in r[0] for r in ls)
+    assert ("TP", "No llevas", O.WARN, "items/tpscroll") in ls and ("Wards", "0:40", O.MUT, "items/ward_observer") in ls

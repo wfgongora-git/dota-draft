@@ -391,7 +391,7 @@ ol#sug li:first-child[data-id] .sc{font-size:30px;padding-left:8px}
 <div id="vAvisos" hidden>
   <div class="jg">
     <div class="jb"><div class="rel"><span id="avH" style="display:contents"></span><span id="avC">--:--</span></div><div id="avG"></div></div>
-    <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avU" hidden></div><div id="avS"></div><div id="avI"></div>
+    <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avU" hidden></div><div class="nx" id="avX"></div><div id="avS"></div><div id="avI"></div>
       <div class="fila"><span id="avT" style="flex:1 1 200px"></span><button id="avOn" aria-pressed="false">Activar avisos</button></div></div>
   </div>
   <div id="avL" style="margin-top:20px"></div>
@@ -743,17 +743,44 @@ function habDe(id,p=+pos){
   const rol=p>=4?'support':p>=1?'core':'todos',x=d[rol]||d.todos||d.core||d.support;
   return x&&x.o.length?{...x,rol:d[rol]&&rol!=='todos'?rol:'',ab:d.ab,tal:d.tal}:null;
 }
-function toca(id){ // el punto que corresponde a tu nivel
-  const x=habDe(id);if(!x||!nivel)return null;
-  let i=NIVELES_H.findIndex(n=>n>=nivel);if(i<0||i>=x.o.length)return null;
-  const nom=k=>x.o[k]===undefined?'':x.o[k]<0?'un talento':x.ab[x.o[k]][0];
-  return {i,n:NIVELES_H[i],ya:NIVELES_H[i]===nivel,nom:nom(i),sig:nom(i+1),img:x.o[i]<0?'':x.ab[x.o[i]][1]};
+// Lo que ya subiste, según Dota: nivel de cada habilidad del orden y cuántos talentos. null = no se sabe
+let habs=null,tals=null;
+function subido(x){
+  if(!habs)return null;
+  const v=x.ab.map(([,img])=>{const k=(/abilities\/([a-z0-9_]+)\.png/.exec(img||'')||[])[1],h=habs.find(z=>z[0]===k);return h?[h[1],h[2]]:[0,false]});
+  const lv=v.map(z=>z[0]),n=lv.reduce((a,b)=>a+b,0);
+  return n||nivel<3?{lv,ult:v.map((z,i)=>z[1]||i===x.ab.length-1&&!habs.some(h=>h[2])),n,tal:tals||0}:null;
 }
-function habHtml(id,i=-1){
+function falta(x,u,N){ // el primer punto del orden que te falta y que se puede subir en el nivel N
+  const w=u.ult.findIndex(Boolean),k0=x.o.findIndex((a,k)=>a===w&&x.o.slice(0,k+1).filter(b=>b===w).length>u.lv[w]);
+  if(k0>=0&&NIVELES_H[k0]<=N&&u.lv[w]<Math.floor(N/6))return k0; // la ulti atrasada va primero
+  const c={};
+  for(let k=0;k<x.o.length;k++){
+    const a=x.o[k];c[a]=(c[a]||0)+1;
+    if(a<0){if(c[a]>u.tal&&N>=[10,15,20,25][u.tal])return k;continue}
+    if(c[a]>u.lv[a]&&(u.ult[a]?u.lv[a]<Math.floor(N/6):u.lv[a]<Math.min(4,Math.ceil(N/2))))return k;
+  }
+  return -1;
+}
+function toca(id){ // qué subir: lo que de verdad te falta o, si Dota no dice qué subiste, lo de tu nivel
+  const x=habDe(id);if(!x||!nivel)return null;
+  const nom=k=>x.o[k]===undefined?'':x.o[k]<0?'un talento':x.ab[x.o[k]][0],img=k=>x.o[k]<0?'':x.ab[x.o[k]][1],u=subido(x);
+  if(u){
+    const ya=u.n+u.tal<NIVELES_H.filter(n=>n<=nivel).length,N=ya?nivel:NIVELES_H.find(n=>n>nivel);if(!N)return null;
+    const i=falta(x,u,N);if(i<0)return null;
+    const c={},hechos=x.o.map(a=>(c[a]=(c[a]||0)+1)<=(a<0?u.tal:u.lv[a])),d={...u,lv:[...u.lv]};
+    if(x.o[i]<0)d.tal++;else d.lv[x.o[i]]++;
+    const j=falta(x,d,NIVELES_H.find(n=>n>N)||N);
+    return {i,n:N,ya,nuevo:ya,nom:nom(i),sig:j<0?'':nom(j),img:img(i),hechos};
+  }
+  const i=NIVELES_H.findIndex(n=>n>=nivel);if(i<0||i>=x.o.length)return null;
+  return {i,n:NIVELES_H[i],ya:NIVELES_H[i]===nivel,nuevo:NIVELES_H[i]===nivel&&Date.now()-nivelT<2e4,nom:nom(i),sig:nom(i+1),img:img(i)};
+}
+function habHtml(id,i=-1,hechos){
   const x=habDe(id);if(!x)return '';
   const max=[...new Set([...x.o].filter(a=>a>=0&&x.o.filter(b=>b===a).length>=4))].sort((a,b)=>x.o.lastIndexOf(a)-x.o.lastIndexOf(b)).map(a=>x.ab[a][0]);
   const pico=t=>`<img src="${esc(t[1]?CDN+t[1]:'')}" alt="${esc(t[0])}" loading="lazy" data-i="${esc(t[0].split(' ').map(w=>w[0]).join('').slice(0,2))}" onerror="const i=document.createElement('i');i.textContent=this.dataset.i;this.replaceWith(i)">`;
-  return `<div class="hb">${x.o.map((a,k)=>`<span class="${k===i?'toca':k<i?'hecho':''}" title="Nivel ${NIVELES_H[k]}: ${a<0?'talento':esc(x.ab[a][0])}">${a<0?'<i>T</i>':pico(x.ab[a])}${NIVELES_H[k]}</span>`).join('')}</div>
+  return `<div class="hb">${x.o.map((a,k)=>`<span class="${k===i?'toca':(hechos?hechos[k]:k<i)?'hecho':''}" title="Nivel ${NIVELES_H[k]}: ${a<0?'talento':esc(x.ab[a][0])}">${a<0?'<i>T</i>':pico(x.ab[a])}${NIVELES_H[k]}</span>`).join('')}</div>
     ${max.length>1?`<div style="margin-top:10px;font-weight:600">Al máximo: ${esc(max.join(', luego '))}.</div>`:''}
     <div class="tls">${x.tal.map((t,k)=>[t,[10,15,20,25][k]]).filter(([t])=>t.length===2).map(([t,n])=>{const [a,b]=[...t].sort((p,q)=>q[1]-p[1]);return `<div><strong>${n}</strong><span>${esc(a[0])}</span><span>${a[1]}%</span><span class="no">${esc(b[0])}</span><span class="no">${b[1]}%</span></div>`}).join('')}</div>
     <div class="note">Lo que más se sube con este héroe${x.rol?' de '+x.rol:''} en tu rango: ${num(x.n)} partidas. Es lo común, no siempre lo mejor.</div>`;
@@ -1319,6 +1346,28 @@ function ultiLista(){
   if(!ul||ul.max<30||av.no.ulti||ulFalta()>demora())return '';
   ul.max=0;return 'Tu ulti está lista';
 }
+// Items con recarga larga, TP y wards
+const recargaLarga=k=>/blink$/.test(k)?12:40;
+let cds={},tpF=null,tpDicho=-999,wd=null;
+const quedan=x=>Math.max(0,x.cd-(reloj&&reloj.p?0:(performance.now()-x.t)/1000));
+function cosasDe(s){
+  if(!reloj){cds={};tpF=wd=null;tpDicho=-999;return}
+  const v={},paso=s.paused?0:s.age||0,mide=(x,cd)=>{cd=cd?Math.max(0,cd-paso):0;return {id:s.match_id,cd,t:performance.now(),max:x&&x.id===s.match_id?Math.max(x.max,cd):cd}};
+  for(const [k,cd] of s.recargas||[])v[k]=mide(cds[k],cd);
+  cds=v;wd=typeof s.wards==='number'?mide(wd,s.wards):null;
+  const c=hora();if(s.tp===0&&s.vivo!==false&&c>=120){if(tpF===null||c<tpF)tpF=c}else tpF=null;
+  if(c<tpDicho)tpDicho=-999;
+}
+const conWards=()=>!av.no.wards&&(!!av.si.wards||+pos>=4);
+const recargando=()=>Object.entries(cds).filter(([k,x])=>x.max>=recargaLarga(k)&&quedan(x)>0).map(([k])=>k);
+function cosas(c){
+  const o=[];
+  for(const [k,x] of Object.entries(cds))if(x.max>=recargaLarga(k)&&quedan(x)<=demora()){x.max=0;if(!av.no.cds)o.push((IT[k]||{}).dname||k.replace(/_/g,' '))}
+  const t=o.length?[junta(o)+(o.length>1?' disponibles':' disponible')]:[];
+  if(tpF!==null&&!av.no.tp&&c-tpF>=20&&c-tpDicho>=240){tpDicho=c;t.push('No llevas TP')}
+  if(wd&&wd.max>0&&quedan(wd)<=0){wd.max=0;if(conWards())t.push('Ya hay wards en la tienda')}
+  return t.join('. ');
+}
 function avisar(todo=true){
   const c=hora();
   if(c===null){avUlt=null;return}
@@ -1331,6 +1380,7 @@ function avisar(todo=true){
     else if(rec.listo&&c-rec.falta>=4&&c-rec.t>=180){rec.listo=false;rec.t=c;t+=(t?'. ':'')+`Sin oro para recompra. Te faltan ${Math.ceil(f/10)*10}`}
   }
   const uu=av.on&&todo?ultiLista():'';if(uu)t+=(t?'. ':'')+uu;
+  const co=av.on&&todo?cosas(c):'';if(co)t+=(t?'. ':'')+co;
   const y=av.on&&todo?alcanza(c):'';if(y)t+=(t?'. ':'')+y;
   if(t&&av.on){decir(t);$('avT').dataset.u=t}
 }
@@ -1352,19 +1402,21 @@ function renderAv(){
   const uf=Math.ceil(ulFalta()),U=$('avU');U.hidden=!ul&&!sinUlti;U.style.setProperty('--b',ul&&!uf?'var(--al)':'var(--line)');
   const UH=ul?`<img src="${CDN}/apps/dota2/images/dota_react/abilities/${esc(ul.n)}.png" alt="" onerror="this.style.visibility='hidden'"><div>${uf?`Tu ulti vuelve en <b>${mmss(uf)}</b>`:'<b>Tu ulti está lista</b>'}</div>`:sinUlti?'Para ver tu ulti, descarga otra vez el archivo de Dota (.cfg) y reinicia el juego.':'';
   if(U.dataset.k!==UH){U.innerHTML=UH;U.dataset.k=UH}
+  const X=c===null?[]:[...recargando().map(k=>[(IT[k]||{}).dname||k.replace(/_/g,' '),mmss(Math.ceil(quedan(cds[k])))]),...(tpF!==null&&!av.no.tp?[['TP','No llevas',1]]:[]),...(wd&&conWards()?[['Wards',quedan(wd)>0?mmss(Math.ceil(quedan(wd))):'Hay']]:[])];
+  $('avX').hidden=!X.length;$('avX').innerHTML=X.map(([n,v,y])=>`<div class="${y?'y':''}"><span>${esc(n)}</span><b>${v}</b></div>`).join('');
   const x=proximo(),rr=x&&x.lo?x:null;
   const I=x?`<img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b>${progress(x.key).left?`Te faltan ${num(progress(x.key).left)} de oro`:'Te alcanza ya'}${rr?`. Normal: ${cuando(rr)}`:''}</div>`:'';
   if($('avI').dataset.k!==I){$('avI').innerHTML=I;$('avI').dataset.k=I}
-  const s=own?toca(own):null,fresco=!!s&&s.ya&&Date.now()-nivelT<2e4,SH=s?`${s.img?`<img src="${esc(CDN+s.img)}" alt="" onerror="this.style.visibility='hidden'">`:''}<div>${s.ya?`Nivel ${s.n}, sube`:`En el nivel ${s.n}, sube`}<b>${esc(s.nom)}</b>${s.sig?'Después: '+esc(s.sig):''}</div>`:'';
+  const s=own?toca(own):null,fresco=!!s&&s.nuevo,SH=s?`${s.img?`<img src="${esc(CDN+s.img)}" alt="" onerror="this.style.visibility='hidden'">`:''}<div>${s.ya?s.hechos?'Tienes un punto: sube':`Nivel ${s.n}, sube`:`En el nivel ${s.n}, sube`}<b>${esc(s.nom)}</b>${s.sig?'Después: '+esc(s.sig):''}</div>`:'';
   if($('avS').dataset.k!==SH){$('avS').innerHTML=SH;$('avS').dataset.k=SH}
   $('avS').classList.toggle('nuevo',fresco);
-  const LL=own?habHtml(own,s?s.i:-1):'',LH=LL?`<h3 style="font-size:28px;margin-bottom:10px">Qué subir con ${esc((h||{}).localized_name||'tu héroe')}</h3>${LL}`:'';
+  const LL=own?habHtml(own,s?s.i:-1,s&&s.hechos):'',LH=LL?`<h3 style="font-size:28px;margin-bottom:10px">Qué subir con ${esc((h||{}).localized_name||'tu héroe')}</h3>${LL}`:'';
   if($('avL').dataset.k!==LH){$('avL').innerHTML=LH;$('avL').dataset.k=LH}
   const R=own&&pop[own]&&Object.keys(IT).length?rutaHtml(own,x&&x.key):'',RH=R?`<h3 style="font-size:28px;margin-bottom:10px">Tu ruta con ${esc((h||{}).localized_name||'tu héroe')}</h3>${R}<div style="margin-top:8px;font-weight:600">Cuándo lo compra la mitad de la gente, en todas las medallas.</div>`:'';
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
-$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
@@ -1439,7 +1491,7 @@ function applyState(s){
     }
   }else if(drafting)extra=' · lector apagado';
   reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
-  ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
+  habs=reloj?s.habs||null:null;tals=s.tals;cosasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
   const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
   if(av.on&&!tocada())extra+=' · toca la página para oír los avisos';
   // en partida: tu oro y tus items
@@ -1474,7 +1526,7 @@ function publicar(s){
   if((st.e.length||own)&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
     ovCarga=true;Promise.all([loadItemsMeta(),own?loadPop(own).catch(()=>{pop[own]={}}):0]).catch(()=>{}).then(()=>setTimeout(()=>{ovCarga=false},2e4));
   }
-  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:AV.filter(avVe).map(x=>x[0]),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null};
+  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:[...AV.filter(avVe).map(x=>x[0]),...(av.no.tp?[]:['tp']),...(conWards()?['wards']:[])],recarga:av.no.cds?[]:recargando(),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null};
   if(drafting){
     if(!n){const l=banList().l.slice(0,3);if(l.length){d.title='Qué banear';d.rows=l.map(x=>[x.h.localized_name,'']);d.icos=l.map(x=>ico(x.h.img))}}
     if(!d.rows.length){
@@ -1482,8 +1534,8 @@ function publicar(s){
       else{d.title=st.a.includes(own)?'Para tu equipo':'Qué pickear'+(pos==='mis'||pos==='all'?'':', '+POS[pos][0].toLowerCase());const l=suggest().slice(0,3);d.rows=l.map(x=>[x.h.localized_name,pct(x.s)]);d.icos=l.map(x=>ico(x.h.img))}
     }
   }else{
-    const x=proximo(),h=own&&Date.now()-nivelT<2e4?toca(own):null;
-    if(h&&h.ya){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n;d.sube_ico=ico(h.img)}
+    const x=proximo(),h=own?toca(own):null;
+    if(h&&h.nuevo){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n;d.sube_ico=ico(h.img)}
     if(x){d.item=[x.it.dname||x.key,progress(x.key).left];d.item_ico=ico(x.it.img)}
   }
   const k=JSON.stringify(d);

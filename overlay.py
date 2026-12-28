@@ -19,7 +19,7 @@ try:
 except ImportError:
     cv2 = None
 
-VERSION = 4
+VERSION = 5
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -87,6 +87,14 @@ def lineas(s, passed=0):
         name, cd = s["ulti"]
         cd = math.ceil(max(0, cd - (0 if s.get("paused") else (s.get("age") or 0) + passed)))
         out.append(("Tu ulti", mmss(cd) if cd else "Lista", MUT if cd else OK, "abilities/" + name))
+    corre = 0 if s.get("paused") else (s.get("age") or 0) + passed
+    puestas = [(k, cd - corre) for k, cd in s.get("recargas") or [] if k in (v.get("recarga") or []) and cd > corre]
+    out += [(k.replace("_", " ").title(), mmss(math.ceil(cd)), MUT, "items/" + k) for k, cd in sorted(puestas, key=lambda x: x[1])[:2]]
+    if s.get("tp") == 0 and s.get("vivo", True) and c >= 120 and "tp" in on:
+        out.append(("TP", "No llevas", WARN, "items/tpscroll"))
+    if s.get("wards") is not None and "wards" in on:
+        w = math.ceil(max(0, s["wards"] - corre))
+        out.append(("Wards", mmss(w) if w else "Hay", MUT if w else OK, "items/ward_observer"))
     cost, gold, cd = s.get("buyback"), s.get("gold"), s.get("buyback_cd") or 0
     if c >= 1200 and cost and gold is not None:
         out.append(("Recompra", mmss(cd), MUT, "rec") if cd > 0 else ("Recompra", "Lista", OK, "rec") if gold >= cost

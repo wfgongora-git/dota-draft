@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 4  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 5  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
@@ -154,6 +154,46 @@ def ulti(d):
     return None
 
 
+
+NOMBRE = re.compile(r"[a-z0-9_]{1,80}")
+segundos = lambda v: max(0, round(v)) if type(v) in (int, float) else 0
+
+
+def habilidades(d):
+    """[[nombre, nivel, es la ulti], ...] de lo que ya subiste, o None si el .cfg es viejo."""
+    if not isinstance(d.get("abilities"), dict):
+        return None
+    l = [obj(d["abilities"], k) for k in sorted(d["abilities"])[:40]]
+    return [[a["name"], a["level"], a.get("ultimate") is True] for a in l
+            if isinstance(a.get("name"), str) and NOMBRE.fullmatch(a["name"]) and type(a.get("level")) is int and 0 < a["level"] < 10]
+
+
+def talentos(h):
+    """Cuántos talentos llevas, o None si no lo dice."""
+    l = [h[f"talent_{i}"] for i in range(1, 9) if type(h.get(f"talent_{i}")) is bool]
+    return sum(l) if l else None
+
+
+def recargas(d):
+    """[[item, segundos que faltan], ...] de los items activos que llevas puestos."""
+    out = []
+    for i in range(6):
+        a = obj(obj(d, "items"), f"slot{i}")
+        n = a.get("name")
+        if isinstance(n, str) and n.startswith("item_") and NOMBRE.fullmatch(n[5:]) and type(a.get("cooldown")) in (int, float):
+            out.append([n[5:], segundos(a["cooldown"])])
+    return out
+
+
+def tp(d):
+    """Cuántos TP llevas en su casilla, o None si no lo dice."""
+    a = obj(obj(d, "items"), "teleport0")
+    if not a:
+        return None
+    n = a.get("charges", a.get("item_charges"))
+    return 0 if a.get("name") in (None, "", "empty") else n if type(n) is int else 1  # sin cargas: botas de viaje
+
+
 def compact(d):
     m, p, h = obj(d, "map"), obj(d, "player"), obj(d, "hero")
     name, hid, team = h.get("name"), h.get("id"), p.get("team_name")
@@ -172,6 +212,12 @@ def compact(d):
         "clock": m["clock_time"] if type(m.get("clock_time")) is int else None,
         "paused": m.get("paused") is True,
         "ulti": ulti(d),
+        "habs": habilidades(d),
+        "tals": talentos(h),
+        "recargas": recargas(d),
+        "tp": tp(d),
+        "vivo": h.get("alive") is not False,
+        "wards": segundos(m["ward_purchase_cooldown"]) if type(m.get("ward_purchase_cooldown")) in (int, float) else None,
         "buyback": h["buyback_cost"] if type(h.get("buyback_cost")) is int else None,
         "buyback_cd": h["buyback_cooldown"] if type(h.get("buyback_cooldown")) is int else 0,
     }
@@ -264,6 +310,7 @@ def on_vista(d, now):
                      item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
                      item_ico=ico(d.get("item_ico")),
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
+                     recarga=[x for x in d["recarga"][:6] if isinstance(x, str) and NOMBRE.fullmatch(x)] if isinstance(d.get("recarga"), list) else [],
                      avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
     return 200
 
