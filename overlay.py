@@ -227,12 +227,13 @@ class Overlay:
             ls = (ls or [("Runa de poder", "0:18", WARN), ("Sabiduría", "2:18", INK), ("Recompra", "Lista", OK)]) + \
                  [("Ctrl+Alt+M para fijar", None, MUT)]
         show = bool(ls) and self.rect and not self.hidden and (front or self.move)
+        if bool(show) != self.shown:
+            self.shown, self.drawn = bool(show), None
+            self.win.show(self.tk.winfo_id(), self.shown)
+            self.tk.update_idletasks()  # la posición que se pide con la ventana escondida se pierde
         if show:
             self.draw(ls)
             self.win.style(self.tk.winfo_id(), not self.move)
-        if bool(show) != self.shown:
-            self.shown = bool(show)
-            self.win.show(self.tk.winfo_id(), self.shown)
         if again:
             self.tk.after(250, self.tick)
 
@@ -244,8 +245,9 @@ class Overlay:
         # dentro de la pantalla y debajo de la barra de héroes, que es lo que lee lector.py
         self.cfg["x"] = min(max(self.cfg["x"], 0), 1 - W / w)
         self.cfg["y"] = min(max(self.cfg["y"], .14), 1 - H / h)
-        geo = f"{W}x{H}+{x + round(self.cfg['x'] * w)}+{y + round(self.cfg['y'] * h)}"
-        if (geo, ls) == self.drawn:
+        X, Y = x + round(self.cfg["x"] * w), y + round(self.cfg["y"] * h)
+        geo = f"{W}x{H}+{X}+{Y}"
+        if (geo, ls) == self.drawn and (self.tk.winfo_x(), self.tk.winfo_y()) == (X, Y):
             return
         self.drawn = (geo, ls)
         self.tk.geometry(geo)
