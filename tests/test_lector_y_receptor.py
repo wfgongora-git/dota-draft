@@ -198,7 +198,7 @@ def test_overlay():
     assert len(O.lineas(G.snapshot(102), 40)) == 1                             # la página se cerró
     G.on_web("/gsi/vista", {**v, "item": ["Black King Bar", 1150], "item_ico": "items/black_king_bar"}, 103)
     G.on_game(base(G.LIVE, clock_time=342), 103)
-    assert O.lineas(G.snapshot(103)) == [("Runa de poder", "0:18", O.WARN, "poder"), ("Sabiduría", "1:18", O.INK, "sab"),
+    assert O.lineas(G.snapshot(103)) == [("Runa de poder", "0:18", O.WARN, "poder"), ("Sabiduría", "1:18", O.INK, "sab"), ("Runas de oro", "2:18", O.INK, "oro"),
                                           ("Black King Bar", "Faltan 1.150", O.INK, "items/black_king_bar")]
     G.on_game(base(G.LIVE, clock_time=1300), 104)
     assert ("Recompra", "Faltan 800", O.WARN, "rec") in O.lineas(G.snapshot(104))
@@ -214,7 +214,7 @@ def test_overlay():
     html = open(os.path.join(os.path.dirname(__file__), "..", "web", "index.html"), encoding="utf-8").read()
     for k, _, first, every, last in O.AVISOS:                                   # mismos tiempos que la página
         row = next(x for x in html.splitlines() if x.strip().startswith(f"['{k}',"))
-        assert f",{first},{every},{last}," in row
+        assert f",{first},{every}," in row and (k in O.RUNAS or f",{last}," in row)
 
 
 def test_iconos_del_overlay(tmp_path):
@@ -243,3 +243,37 @@ def test_iconos_del_overlay(tmp_path):
         m = cv2.imdecode(np.frombuffer(ic.celda(ic.get(k), 50, 31), np.uint8), 1)
         assert m.shape == (31, 50, 3) and m.std() > 0 or k == "heroes/axe"
     assert ic.get("nada") is None
+
+
+def test_reloj_al_segundo():
+    """Segundos enteros, cada medio segundo y con retraso variable: la hora calculada queda a menos de medio segundo."""
+    import random
+    r = random.Random(3)
+    st = lambda c, p=False: {"map": {"game_state": G.LIVE, "matchid": "77", "clock_time": c, "paused": p}, "player": {"team_name": "dire"}, "hero": {"id": 2}}
+    err, t = [], 1000.0
+    while t < 1060:
+        G.on_game(st(int(t - 700)), t + .1 + r.random() * .3)
+        t += .5
+        if t > 1005:
+            s = G.snapshot(t + .45)
+            err.append(s["hora"] - (t + .45 - 700))
+            assert abs(O.reloj(s, 2) - s["hora"] - 2) < .01
+    assert max(map(abs, err)) < .5 and max(err) <= 0
+    G.on_game(st(360, True), 1061)
+    assert "hora" not in G.snapshot(1062) and O.reloj(G.snapshot(1062), 1) == 360      # en pausa no corre
+    G.on_game(st(361), 1100)
+    assert 360.9 < G.snapshot(1100)["hora"] < 361.1                                    # y al volver no arrastra lo viejo
+
+
+def test_ulti():
+    ab = lambda **k: {"abilities": {"ability0": {"name": "axe_berserkers_call", "level": 4, "cooldown": 9, "ultimate": False},
+                                    "ability3": {"name": "axe_culling_blade", "level": 1, "cooldown": 0, "ultimate": True, "passive": False, **k}}}
+    assert G.ulti({}) is False and G.ulti(ab()) == ["axe_culling_blade", 0] and G.ulti(ab(cooldown=61)) == ["axe_culling_blade", 61]
+    assert G.ulti(ab(level=0)) is None and G.ulti(ab(passive=True)) is None and G.ulti(ab(name="../x")) is None
+    st = {"map": {"game_state": G.LIVE, "matchid": "78", "clock_time": 1800}, "player": {"team_name": "dire"}, "hero": {"id": 2}}
+    G.on_game({**st, **ab(cooldown=61)}, 5000)
+    ls = O.lineas(G.snapshot(5001), 1)
+    assert ("Tu ulti", "0:59", O.MUT, "abilities/axe_culling_blade") in ls
+    assert {"poder", "oro", "sab"} <= {r[3] for r in ls}                       # las runas siguen saliendo tarde en la partida
+    G.on_game({**st, **ab()}, 5002)
+    assert ("Tu ulti", "Lista", O.OK, "abilities/axe_culling_blade") in O.lineas(G.snapshot(5002))

@@ -192,6 +192,10 @@ body.iv .h.used{opacity:1}
 .nx b{font:700 36px/1 var(--gr);font-variant-numeric:lining-nums tabular-nums}
 .nx .y b{color:var(--acc)}
 #avB{background:var(--pan);border-bottom:5px solid var(--b,var(--line));padding:14px 18px;font-size:22px;font-weight:600}
+#avU{background:var(--pan);display:flex;align-items:center;min-height:64px;border-bottom:5px solid var(--b,var(--line));font-size:22px;font-weight:600;padding-right:18px}
+#avU[hidden]{display:none}
+#avU img{width:64px;height:64px;object-fit:cover;margin-right:18px}
+#avU:not(:has(img)){padding:14px 18px}
 #avI:not(:empty){background:var(--pan);display:flex;align-items:center;min-height:88px}
 #avI img{width:112px;height:88px;object-fit:cover}
 #avI div{padding:8px 18px;font-size:21px;font-weight:600}
@@ -387,7 +391,7 @@ ol#sug li:first-child[data-id] .sc{font-size:30px;padding-left:8px}
 <div id="vAvisos" hidden>
   <div class="jg">
     <div class="jb"><div class="rel"><span id="avH" style="display:contents"></span><span id="avC">--:--</span></div><div id="avG"></div></div>
-    <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avS"></div><div id="avI"></div>
+    <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avU" hidden></div><div id="avS"></div><div id="avI"></div>
       <div class="fila"><span id="avT" style="flex:1 1 200px"></span><button id="avOn" aria-pressed="false">Activar avisos</button></div></div>
   </div>
   <div id="avL" style="margin-top:20px"></div>
@@ -1242,6 +1246,7 @@ const AV=[
   ['stack','Stack','Cada minuto, de 1:55 a 14:55',1,115,60,895,15,'stack'],
   ['torm','Tormentor','El primero, a los 15:00, un minuto antes',1,900,900,900,60,'Tormentor'],
   ['loto','Lotos','Cada 3 min, hasta 18:00',0,180,180,1080,20,'lotos']];
+const RUNA={agua:240,poder:36e3,oro:36e3,sab:36e3}; // sus contadores salen siempre; los límites de arriba son de la voz
 const BB=1500; // recompra: desde el minuto 25
 let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},compra={k:null,falta:false,ok:0,dichos:{}},avPoll=0,voz=null;
 const avVe=x=>av.si[x[0]]||(x[3]&&!av.no[x[0]]);
@@ -1266,19 +1271,26 @@ let dicho=null,ac=null;
 function pito(){
   try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=av.vol/400;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}
 }
+// La voz natural tarda en arrancar: se mide cada vez y el aviso sale antes, para que el número sea cierto cuando lo oyes
+const demora=()=>{const l=S.get('demora',{})[voz&&voz.name];return Math.min(3,typeof l==='number'?l:voz&&!voz.localService?.8:.2)+.4};
 function decir(t,v=voz){
   if(!window.speechSynthesis||!speechSynthesis.getVoices().length)return pito();
   const d=dicho=new SpeechSynthesisUtterance(t);d.lang=v?v.lang:'es';if(v)d.voice=v;d.volume=av.vol/100;d.rate=v&&vNat(v)?1:1.05;
   // Las voces naturales necesitan internet: si falla, lo dice una del equipo
   d.onerror=e=>{if(!['canceled','interrupted','not-allowed'].includes(e.error)){const l=v&&!v.localService&&voces.find(x=>x.localService);l?decir(t,l):pito()}};
+  if(v&&!speechSynthesis.speaking&&!speechSynthesis.pending){
+    const t0=performance.now();
+    d.onstart=()=>{const x=(performance.now()-t0)/1000,m=S.get('demora',{}),y=m[v.name];if(x<6){m[v.name]=typeof y==='number'?y*.6+x*.4:x;S.set('demora',m)}};
+  }
   speechSynthesis.speak(d);
 }
 const junta=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' y '+l[l.length-1];
 // Lo que hay que decir entre dos momentos del reloj, juntando lo que coincide
 function avisosEntre(a,b){
   const m={};
-  for(const x of AV)if(avVe(x))for(let t=x[4];t<=x[6];t+=x[5])if(t-x[7]>a&&t-x[7]<=b)(m[x[7]]=m[x[7]]||[]).push(x[8]);
-  return Object.entries(m).sort((p,q)=>q[0]-p[0]).map(([s,l])=>{const t=junta(l)+(+s===60?' en un minuto':` en ${s} segundos`);return t[0].toUpperCase()+t.slice(1)}).join('. ');
+  for(const x of AV)if(avVe(x))for(let t=x[4];t<=x[6];t+=x[5])if(t-x[7]>a&&t-x[7]<=b)(m[t]=m[t]||[]).push(x[8]);
+  let dura=0; // lo que tarda en decir las frases de antes; el número va primero, que es lo que corre
+  return Object.entries(m).sort((p,q)=>p[0]-q[0]).map(([t,l])=>{const n=Math.max(1,Math.round(t-b-dura)),f=`En ${n>55?'un minuto':n+' segundos'}, ${junta(l)}`;dura+=f.length*.07+.4;return f}).join('. ');
 }
 const recFalta=()=>reloj&&reloj.bb>0&&!(reloj.cd>0)&&reloj.g!==null?reloj.bb-reloj.g:null;
 // Cuando juntas el oro de tu próximo item: una vez por item, y solo si se mantiene unos segundos
@@ -1295,17 +1307,31 @@ function alcanza(c){
   const resto=live.gold-Math.max(0,(x.it.cost||0)-g.pieces),b=reloj&&reloj.bb>0&&!(reloj.cd>0)&&c>=BB&&live.gold>=reloj.bb&&resto<reloj.bb;
   return `Ya te alcanza para ${x.it.dname||x.key}${b?', pero te quedas sin recompra':''}`;
 }
-function avisar(){
+// Tu ulti: solo se anuncia si tuvo una recarga larga; las cortas serían ruido
+let ul=null,sinUlti=false;
+const ulFalta=()=>ul?Math.max(0,ul.cd-(reloj&&reloj.p?0:(performance.now()-ul.t)/1000)):0;
+function ultiDe(s){
+  const u=s.ulti;if(!u||!reloj){ul=null;return}
+  const otra=!ul||ul.n!==u[0]||ul.id!==s.match_id,cd=u[1]?Math.max(0,u[1]-(s.paused?0:s.age||0)):0;
+  ul={n:u[0],id:s.match_id,cd,t:performance.now(),max:otra?cd:Math.max(ul.max,cd)};
+}
+function ultiLista(){
+  if(!ul||ul.max<30||av.no.ulti||ulFalta()>demora())return '';
+  ul.max=0;return 'Tu ulti está lista';
+}
+function avisar(todo=true){
   const c=hora();
   if(c===null){avUlt=null;return}
-  if(avUlt===null||c<avUlt-5||c>avUlt+30){avUlt=c;rec={falta:0,listo:true,t:-999};compra={k:null,falta:false,ok:0,dichos:{},nueva:true};return} // partida nueva o página recién abierta
-  const f=recFalta();let t=avisosEntre(Math.max(avUlt,c-6),c);avUlt=Math.max(avUlt,c);
-  if(c>=BB&&f!==null&&!av.no.rec){
+  const z=c+(reloj.p?0:demora());
+  if(avUlt===null||z<avUlt-5||z>avUlt+30){avUlt=z;rec={falta:0,listo:true,t:-999};compra={k:null,falta:false,ok:0,dichos:{},nueva:true};return} // partida nueva o página recién abierta
+  const f=recFalta();let t=avisosEntre(Math.max(avUlt,z-6),z);avUlt=Math.max(avUlt,z);
+  if(todo&&c>=BB&&f!==null&&!av.no.rec){
     if(f<=0){rec.falta=0;rec.listo=true}
     else if(!rec.falta)rec.falta=c;
     else if(rec.listo&&c-rec.falta>=4&&c-rec.t>=180){rec.listo=false;rec.t=c;t+=(t?'. ':'')+`Sin oro para recompra. Te faltan ${Math.ceil(f/10)*10}`}
   }
-  const y=av.on?alcanza(c):'';if(y)t+=(t?'. ':'')+y;
+  const uu=av.on&&todo?ultiLista():'';if(uu)t+=(t?'. ':'')+uu;
+  const y=av.on&&todo?alcanza(c):'';if(y)t+=(t?'. ':'')+y;
   if(t&&av.on){decir(t);$('avT').dataset.u=t}
 }
 function renderAv(){
@@ -1315,14 +1341,17 @@ function renderAv(){
   $('avOn').textContent=av.on?'Silenciar avisos':'Activar avisos por voz';$('avOn').setAttribute('aria-pressed',av.on);
   $('avT').textContent=av.on&&!tk?'Toca cualquier parte de la página para que pueda sonar.':c===null?(av.on?'Avisos activados: empiezan solos con la partida.':'Te digo en voz alta las runas, cuándo stackear y si te quedas sin recompra.'):reloj.p?'Partida en pausa.':av.on?($('avT').dataset.u?'Último aviso: '+$('avT').dataset.u:'Avisos activados.'):'Los avisos por voz están apagados.';
   const l=[];
-  if(c!==null)for(const x of AV)if(avVe(x)){let t=x[4];while(t<c&&t<=x[6])t+=x[5];if(t<=x[6]&&(x[0]!=='stack'||t-c<=20))l.push([t,x[1]])}
+  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(x[0]!=='stack'||t-c<=20))l.push([t,x[1]])}
   l.sort((a,b)=>a[0]-b[0]);
   const g=l.shift();
-  $('avG').innerHTML=c===null?'<p>Aquí sale lo próximo, en grande, cuando arranque la partida.</p>':g?`<b>${esc(g[1])}</b><strong>${mmss(g[0]-c)}</strong>`:'<p>Ya no quedan avisos de reloj. Cuida tu recompra.</p>';
-  $('avN').innerHTML=l.slice(0,3).map(([t,n])=>`<div class="${t-c<=30?'y':''}"><span>${esc(n)}</span><b>${mmss(t-c)}</b></div>`).join('');
+  $('avG').innerHTML=c===null?'<p>Aquí sale lo próximo, en grande, cuando arranque la partida.</p>':g?`<b>${esc(g[1])}</b><strong>${mmss(g[0]-Math.floor(c))}</strong>`:'<p>Ya no quedan avisos de reloj. Cuida tu recompra.</p>';
+  $('avN').innerHTML=l.map(([t,n])=>`<div class="${t-c<=30?'y':''}"><span>${esc(n)}</span><b>${mmss(t-Math.floor(c))}</b></div>`).join('');
   const f=c===null?null:recFalta(),B=$('avB');
   B.hidden=c===null;B.style.setProperty('--b',f===null?'var(--line)':f>0?'var(--acc)':'var(--al)');
   B.innerHTML=c===null?'':reloj.cd>0?`Recompra lista en ${mmss(reloj.cd)}`:f===null?'Dota todavía no manda el costo de la recompra.':f>0?`Recompra: te faltan <b>${num(f)}</b> de oro`:`<b>Recompra lista</b>, te sobran ${num(-f)}`;
+  const uf=Math.ceil(ulFalta()),U=$('avU');U.hidden=!ul&&!sinUlti;U.style.setProperty('--b',ul&&!uf?'var(--al)':'var(--line)');
+  const UH=ul?`<img src="${CDN}/apps/dota2/images/dota_react/abilities/${esc(ul.n)}.png" alt="" onerror="this.style.visibility='hidden'"><div>${uf?`Tu ulti vuelve en <b>${mmss(uf)}</b>`:'<b>Tu ulti está lista</b>'}</div>`:sinUlti?'Para ver tu ulti, descarga otra vez el archivo de Dota (.cfg) y reinicia el juego.':'';
+  if(U.dataset.k!==UH){U.innerHTML=UH;U.dataset.k=UH}
   const x=proximo(),rr=x&&x.lo?x:null;
   const I=x?`<img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b>${progress(x.key).left?`Te faltan ${num(progress(x.key).left)} de oro`:'Te alcanza ya'}${rr?`. Normal: ${cuando(rr)}`:''}</div>`:'';
   if($('avI').dataset.k!==I){$('avI').innerHTML=I;$('avI').dataset.k=I}
@@ -1335,19 +1364,22 @@ function renderAv(){
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
-$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
-$('avZ').addEventListener('change',e=>{av.voz=e.target.value;S.set('avisos',av);eligeVoz();if(window.speechSynthesis)speechSynthesis.cancel();decir('Runas de oro en 20 segundos')});
-$('avP').addEventListener('click',()=>decir('Runa de poder y runas de oro en 20 segundos'));
+$('avZ').addEventListener('change',e=>{av.voz=e.target.value;S.set('avisos',av);eligeVoz();if(window.speechSynthesis)speechSynthesis.cancel();decir('En 20 segundos, runas de oro')});
+$('avP').addEventListener('click',()=>decir('En 20 segundos, runa de poder y runas de oro'));
 $('avOn').addEventListener('click',()=>{av.on=!av.on;S.set('avisos',av);if(av.on)decir('Avisos activados');else if(window.speechSynthesis)speechSynthesis.cancel();renderAv()});
 // Con Dota encima, el navegador frena los temporizadores de la página; los de un worker no
-function latido(){
-  avisar();if(view==='avisos')renderAv();
+let pulso=0,segundo=null;
+function latido(){ // cuatro veces por segundo: el reloj; una vez por segundo: lo demás
+  const c=hora(),s=c===null?null:Math.floor(c),todo=++pulso%4===0;
+  avisar(todo);if(view==='avisos'&&(s!==segundo||s===null&&todo))renderAv();
+  segundo=s;if(!todo)return;
   if(document.hidden&&++avPoll%(av.on||ovOn?2:8)===0)pollGsi(true);
 }
-try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'])));w.onmessage=latido}catch(e){setInterval(latido,1000)}
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'])));w.onmessage=latido}catch(e){setInterval(latido,250)}
 
 // --- Dota (GSI) envía tu héroe, tu lado y la fase; el lector de pantalla, las 10 casillas y los bans ---
 const LECTOR=2,LECTOR_NUEVO=3,SEL='DOTA_GAMERULES_STATE_HERO_SELECTION',DRAFT=[SEL,'DOTA_GAMERULES_STATE_STRATEGY_TIME'];
@@ -1406,7 +1438,8 @@ function applyState(s){
       extra=` · lector activo${faltan>0?`: ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}, escríbelo a mano`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
     }
   }else if(drafting)extra=' · lector apagado';
-  reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
+  reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
+  ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
   const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
   if(av.on&&!tocada())extra+=' · toca la página para oír los avisos';
   // en partida: tu oro y tus items

@@ -11,7 +11,7 @@ una ventana que deja pasar los clics. Dota debe estar en ventana sin bordes.
 Los retratos e iconos se descargan una vez de los servidores de Steam y quedan guardados. Si falta OpenCV
 (lo instala iniciar-lector.bat), sale solo el texto.
 """
-import argparse, json, os, re, sys, threading, time, urllib.request
+import argparse, json, math, os, re, sys, threading, time, urllib.request
 
 try:
     import cv2
@@ -19,7 +19,7 @@ try:
 except ImportError:
     cv2 = None
 
-VERSION = 3
+VERSION = 4
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -29,10 +29,12 @@ DRAFT, LIVE = (E + "HERO_SELECTION", E + "STRATEGY_TIME"), E + "GAME_IN_PROGRESS
 BG, LINE, INK, MUT, WARN, OK = "#10262A", "#2F484D", "#F6EEDC", "#BFCDC7", "#E9C46A", "#7ED6A2"  # los de la página
 TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
 # id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/index.html
-AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 1200),
-          ("oro", "Runas de oro", 240, 240, 1680), ("sab", "Sabiduría", 420, 420, 2520),
+AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 36000),
+          ("oro", "Runas de oro", 240, 240, 36000), ("sab", "Sabiduría", 420, 420, 36000),
           ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080)]
 NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm"]  # encendidos si la página no dice otra cosa
+
+RUNAS = ("agua", "poder", "oro", "sab")  # estas salen siempre, aunque les quites la voz
 
 
 def mmss(t):
@@ -46,6 +48,8 @@ def miles(n):
 def reloj(s, passed):
     """Segundos de partida ahora; sigue corriendo entre dos datos de Dota, salvo en pausa."""
     c = s.get("clock")
+    if c is not None and not s.get("paused") and s.get("hora") is not None:
+        return s["hora"] + min(15, passed)
     return None if c is None else c + (0 if s.get("paused") else min(15, (s.get("age") or 0) + passed))
 
 
@@ -73,12 +77,16 @@ def lineas(s, passed=0):
     on = v["avisos"] if "avisos" in v else NORMAL
     # recién subiste de nivel: qué habilidad subir. La página la quita sola a los pocos segundos
     sube = [(v["sube"], f"Nivel {v['nivel']}", WARN, v.get("sube_ico") or "talento")] if v.get("sube") and v.get("nivel") else []
-    nxt = []
+    c, nxt = math.floor(c), []  # como el reloj del juego: si marca 1:40, para las 2:00 faltan 20
     for k, name, first, every, last in AVISOS:
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
-        if t is not None and k in on and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
+        if t is not None and (k in on or k in RUNAS) and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
             nxt.append((t - c, name, k))
-    out = sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)[:3]]
+    out = sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
+    if s.get("ulti"):
+        name, cd = s["ulti"]
+        cd = math.ceil(max(0, cd - (0 if s.get("paused") else (s.get("age") or 0) + passed)))
+        out.append(("Tu ulti", mmss(cd) if cd else "Lista", MUT if cd else OK, "abilities/" + name))
     cost, gold, cd = s.get("buyback"), s.get("gold"), s.get("buyback_cd") or 0
     if c >= 1200 and cost and gold is not None:
         out.append(("Recompra", mmss(cd), MUT, "rec") if cd > 0 else ("Recompra", "Lista", OK, "rec") if gold >= cost

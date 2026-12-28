@@ -15,7 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 3  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 4  # la versión de overlay.py que va con este servidor
+RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
 DB = None
@@ -140,6 +141,19 @@ def bag(d):
     return [n[5:] for n in names if isinstance(n, str) and n.startswith("item_")]
 
 
+def ulti(d):
+    """[nombre, segundos que faltan] de tu ulti; None si no la has aprendido o es pasiva; False si el .cfg es viejo."""
+    if not isinstance(d.get("abilities"), dict):
+        return False
+    for k in sorted(d["abilities"]):
+        a = obj(d["abilities"], k)
+        if a.get("ultimate") is True and a.get("passive") is not True and type(a.get("level")) is int and a["level"] > 0 \
+                and isinstance(a.get("name"), str) and re.fullmatch(r"[a-z0-9_]{1,80}", a["name"]):
+            cd = a.get("cooldown")
+            return [a["name"], max(0, round(cd)) if type(cd) in (int, float) else 0]
+    return None
+
+
 def compact(d):
     m, p, h = obj(d, "map"), obj(d, "player"), obj(d, "hero")
     name, hid, team = h.get("name"), h.get("id"), p.get("team_name")
@@ -157,6 +171,7 @@ def compact(d):
         "level": h["level"] if type(h.get("level")) is int else None,
         "clock": m["clock_time"] if type(m.get("clock_time")) is int else None,
         "paused": m.get("paused") is True,
+        "ulti": ulti(d),
         "buyback": h["buyback_cost"] if type(h.get("buyback_cost")) is int else None,
         "buyback_cd": h["buyback_cooldown"] if type(h.get("buyback_cooldown")) is int else 0,
     }
@@ -164,6 +179,18 @@ def compact(d):
 
 def ids(v, size, low=1):
     return [x for x in v if type(x) is int and low <= x < 1000][:size] if isinstance(v, list) else []
+
+
+def sincroniza(s, now):
+    """Dota manda el reloj en segundos enteros y con algo de retraso. El dato que llega más adelantado es el que
+    acaba de cambiar de segundo, así que ese marca la hora real; los demás no la atrasan."""
+    if s["clock"] is None or s["paused"]:
+        RELOJ.clear()
+        return
+    d, mid = s["clock"] - now, s["match_id"]
+    if RELOJ.get("id") == mid and abs(d - RELOJ["d"]) < 1.7:
+        d = max(d, RELOJ["d"] - .03 * min(10, max(0, now - RELOJ["t"])))  # cede de a poco, por si el juego va más lento
+    RELOJ.update(id=mid, d=d, t=now)
 
 
 def on_game(d, now):
@@ -175,6 +202,7 @@ def on_game(d, now):
             VISTA.clear()
         STATE.clear()
         STATE.update(s, t=now)
+        sincroniza(s, now)
     record(d, s, now)
 
 
@@ -271,11 +299,13 @@ def on_web(path, d, now):
 
 def snapshot(now):
     with LOCK:
-        s, p, v = dict(STATE), dict(PICKS), dict(VISTA)
+        s, p, v, r = dict(STATE), dict(PICKS), dict(VISTA), dict(RELOJ)
     out = {"connected": False}
     if s:
         age = now - s.pop("t")
         out = {**s, "age": round(age, 1), "connected": age < 45}  # Dota manda señal cada 10-30 s
+        if r and age < 15:
+            out["hora"] = round(now + r["d"], 2)  # el reloj del juego en este instante
     if p and now - p["t"] < 600:
         age = round(now - p.pop("t"), 1)
         out["picks"] = {**p, "age": age}
