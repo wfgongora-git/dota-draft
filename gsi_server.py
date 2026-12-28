@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 2  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 3  # la versión de overlay.py que va con este servidor
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
 DB = None

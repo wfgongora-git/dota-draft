@@ -112,7 +112,7 @@ Descarga también `overlay.py` en esa carpeta y el mismo `.bat` lo abre. Si no l
 
 - **Ctrl+Alt+O** lo oculta o lo muestra.
 - En el draft va a la derecha y en partida a la izquierda; cada posición se guarda aparte. No lo pongas sobre la cuadrícula de héroes: el lector no vería esos bans.
-- **Ctrl+Alt+M** permite arrastrarlo y cambiar su tamaño con la rueda; otra vez Ctrl+Alt+M lo fija.
+- **Ctrl+Alt+P** permite arrastrarlo y cambiar su tamaño con la rueda; otra vez Ctrl+Alt+P lo fija.
 - Se ve solo con Dota al frente, en ventana sin bordes, durante el draft y la partida.
 - Los retratos e iconos se descargan de Steam la primera vez que salen y quedan guardados en tu PC.
 - Deja la página abierta en algún dispositivo: ella calcula las sugerencias. Sin la página solo salen el reloj y la recompra.

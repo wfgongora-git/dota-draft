@@ -6,7 +6,7 @@ en partida, el reloj, tu recompra y tu próximo item. No mira la pantalla ni toc
 una ventana que deja pasar los clics. Dota debe estar en ventana sin bordes.
 
   Ctrl+Alt+O  ocultar o mostrar
-  Ctrl+Alt+M  mover: arrastra, usa la rueda para el tamaño, y otra vez Ctrl+Alt+M para fijarlo
+  Ctrl+Alt+P  mover: arrastra, usa la rueda para el tamaño, y otra vez Ctrl+Alt+P para fijarlo
 
 Los retratos e iconos se descargan una vez de los servidores de Steam y quedan guardados. Si falta OpenCV
 (lo instala iniciar-lector.bat), sale solo el texto.
@@ -19,7 +19,7 @@ try:
 except ImportError:
     cv2 = None
 
-VERSION = 2
+VERSION = 3
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -316,7 +316,7 @@ class Overlay:
         self.cv.bind("<MouseWheel>", lambda e: self.zoom(1 if e.delta > 0 else -1))
         r.update_idletasks()
         win.show(r.winfo_id(), False)
-        win.hotkeys("OM", self.keys.append)
+        win.hotkeys("OP", self.keys.append)
 
     def zoom(self, d):
         if self.move:
@@ -367,7 +367,7 @@ class Overlay:
         self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
             ls = (ls or [("Runa de poder", "0:18", WARN, "poder"), ("Sabiduría", "2:18", INK, "sab"), ("Recompra", "Lista", OK, "rec")]) + \
-                 [("Ctrl+Alt+M para fijar", None, MUT, "")]
+                 [("Ctrl+Alt+P para fijar", None, MUT, "")]
         show = bool(ls) and self.rect and not self.hidden and (front or self.move)
         if bool(show) != self.shown:
             self.shown, self.drawn = bool(show), None
@@ -451,7 +451,7 @@ def main():
     else:
         print("Overlay: sin iconos porque falta OpenCV. Abre iniciar-lector.bat, que lo instala.", flush=True)
     o = Overlay(d, win, min(1, max(.3, a.opacidad)), ic)
-    print("Overlay listo. Ctrl+Alt+O lo oculta o muestra; Ctrl+Alt+M permite arrastrarlo y cambiar su tamaño con la rueda.", flush=True)
+    print("Overlay listo. Ctrl+Alt+O lo oculta o muestra; Ctrl+Alt+P permite arrastrarlo y cambiar su tamaño con la rueda.", flush=True)
     o.tick()
     o.tk.mainloop()
 
