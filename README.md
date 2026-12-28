@@ -14,7 +14,7 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 |---|---|
 | **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
 | **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, tu historial con él y lo que le falta a tu equipo. |
-| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor y si te quedas sin oro para recompra. |
+| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir en cada nivel. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor y si te quedas sin oro para recompra. |
 | **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. También tu progreso por semana, las fallas que se repiten y qué héroes te conviene jugar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
 
 En **Héroes** hay además una tier list de tu medalla por posición, y la ruta de compra de cada uno.
@@ -65,6 +65,7 @@ flowchart LR
 - **El pool ideal** suma la fuerza de cada héroe en tu rango y tu historial con él.
 
 
+- **El orden de habilidades** es el más común en tu rango, separado en core y support. El servidor lo arma cada madrugada: pide el detalle de unas 900 partidas y busca primero los héroes con menos ejemplos. Es lo que hace la gente, no siempre lo mejor.
 - **La ruta de compra** sale de OpenDota: los items de 1.400 de oro o más que más se compran con cada héroe, y los minutos en que lo hace la mitad de los jugadores, en todas las medallas. Si empiezas a armar otro item, el siguiente cambia solo.
 - **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó. No mira la pantalla y los clics pasan derecho a Dota.
 
@@ -147,6 +148,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 | `web/index.html` | La página, sin dependencias ni compilación. |
 | `gsi_server.py` | Recibe a Dota y al lector, y guarda el historial en SQLite. Solo biblioteca estándar. |
 | `entrenar.py` | Descarga partidas de OpenDota y entrena el modelo. |
+| `habilidades.py` | Recoge y resume el orden de habilidades de tu rango. |
 | `lector.py`, `iniciar-lector.bat` | Lector de pantalla para Windows (OpenCV). |
 | `overlay.py` | Franja encima del juego para Windows. Solo biblioteca estándar. |
 | `instalar.sh`, `actualizar.sh` | Instalación y actualización en el servidor. |

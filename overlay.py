@@ -61,12 +61,14 @@ def lineas(s, passed=0):
     if gs != LIVE or c is None:
         return []
     on = v["avisos"] if "avisos" in v else NORMAL
+    # recién subiste de nivel: qué habilidad subir. La página la quita sola a los pocos segundos
+    sube = [(v["sube"], f"Nivel {v['nivel']}", WARN)] if v.get("sube") and v.get("nivel") else []
     nxt = []
     for k, name, first, every, last in AVISOS:
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
         if t is not None and k in on and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
             nxt.append((t - c, name))
-    out = [(n, mmss(d), WARN if d <= 30 else INK) for d, n in sorted(nxt)[:3]]
+    out = sube + [(n, mmss(d), WARN if d <= 30 else INK) for d, n in sorted(nxt)[:3]]
     cost, gold, cd = s.get("buyback"), s.get("gold"), s.get("buyback_cd") or 0
     if c >= 1200 and cost and gold is not None:
         out.append(("Recompra", mmss(cd), MUT) if cd > 0 else ("Recompra", "Lista", OK) if gold >= cost
@@ -244,8 +246,8 @@ class Overlay:
 
     @staticmethod
     def destacada(ls):
-        """La fila que va en dorado: tu mejor pick, o lo que falta menos de 30 segundos."""
-        return next((i for i, (_, v, col) in enumerate(ls) if v and (v.startswith("+") or (col == WARN and v[0].isdigit() and ":" in v))), None)
+        """La fila que va en dorado: tu mejor pick, la habilidad que toca o lo que falta menos de 30 segundos."""
+        return next((i for i, (_, v, col) in enumerate(ls) if v and (v.startswith(("+", "Nivel")) or (col == WARN and v[0].isdigit() and ":" in v))), None)
 
     def draw(self, ls):
         x, y, w, h = self.rect

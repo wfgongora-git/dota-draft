@@ -153,6 +153,7 @@ def compact(d):
         "slot": p["team_slot"] % 5 if type(p.get("team_slot")) is int and p["team_slot"] >= 0 else None,
         "gold": p["gold"] if type(p.get("gold")) is int else None,
         "items": bag(d),
+        "level": h["level"] if type(h.get("level")) is int else None,
         "clock": m["clock_time"] if type(m.get("clock_time")) is int else None,
         "paused": m.get("paused") is True,
         "buyback": h["buyback_cost"] if type(h.get("buyback_cost")) is int else None,
@@ -229,6 +230,7 @@ def on_vista(d, now):
         VISTA.clear()
         VISTA.update(pct=num(d.get("pct"), 100), title=txt(d.get("title")), rows=[r for r in rows if r[0]],
                      item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
+                     sube=txt(d.get("sube")), nivel=num(d.get("nivel"), 30),
                      avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
     return 200
 

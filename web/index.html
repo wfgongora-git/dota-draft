@@ -136,6 +136,23 @@ body.iv .h.used{opacity:1}
 .vsl .it small b{display:inline;font:inherit;font-weight:700}
 .vsl .it em{font-style:normal;color:var(--ink)}
 .it.have{opacity:.55}
+/* Habilidades */
+.hb{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:5px}
+.hb>span{background:var(--hondo);text-align:center;font:700 20px/1.3 var(--gr);font-variant-numeric:lining-nums;display:block}
+#avL .hb>span{background:var(--pan)}
+.hb img,.hb i{display:grid;place-items:center;width:100%;aspect-ratio:1;object-fit:cover;background:var(--line);font:700 22px/1 var(--gr)}
+.hb .hecho{opacity:.42}
+.hb .toca{background:var(--acc)!important;color:var(--pan);outline:3px solid var(--acc)}
+.tls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.tls div{background:var(--hondo);padding:10px 14px;display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:2px 10px;font-weight:600;font-size:18px;align-items:baseline}
+#avL .tls div{background:var(--pan)}
+.tls strong{font:700 28px/1 var(--gr);grid-row:span 2;color:var(--acc)}
+.tls .no{color:var(--mut);font-weight:500}
+#avS:not(:empty){background:var(--pan);display:flex;align-items:center;min-height:88px;border-bottom:5px solid var(--line)}
+#avS.nuevo{background:var(--acc);color:var(--pan);border-color:var(--acc)}
+#avS img{width:88px;height:88px;object-fit:cover}
+#avS div{padding:8px 18px;font-size:21px;font-weight:600}
+#avS b{display:block;font:700 34px/1 var(--gr)}
 /* Ruta de compra y tier list */
 .rt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .rt>div{background:var(--pan);border-bottom:5px solid var(--line);font-size:18px;font-weight:600;line-height:1.2}
@@ -265,6 +282,7 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
 #bans .it:first-child img{height:170px;min-height:0}
 #bans .it:first-child b{font-size:54px}
 #bans .it img{height:84px}#bans .it b{font-size:25px}#bans .it>span{padding:10px 12px}
+.hb{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.tls{grid-template-columns:minmax(0,1fr)}
 .rt{grid-template-columns:minmax(0,1fr);gap:6px}
 .rt>div{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;border-bottom-width:3px}.rt img{height:66px}.rt p{padding:6px 12px}.rt b{margin:0}
 .tl>div{grid-template-columns:48px minmax(0,1fr)}.tl strong{font-size:34px}.tl span.hs{grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;gap:5px}.tl button span{display:block}.tl button span b{display:block}
@@ -363,9 +381,10 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
 <div id="vAvisos" hidden>
   <div class="jg">
     <div class="jb"><div class="rel"><span id="avH" style="display:contents"></span><span id="avC">--:--</span></div><div id="avG"></div></div>
-    <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avI"></div>
+    <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avS"></div><div id="avI"></div>
       <div class="fila"><span id="avT" style="flex:1 1 200px"></span><button id="avOn" aria-pressed="false">Activar avisos</button></div></div>
   </div>
+  <div id="avL" style="margin-top:20px"></div>
   <div id="avR" style="margin-top:20px"></div>
   <div id="avVs" class="vsl" style="margin-top:20px"></div>
   <details class="ph" id="avD"><summary>Elegir qué avisar</summary>
@@ -698,6 +717,30 @@ async function loadPop(id){
     cached('tm'+id,`${API}/scenarios/itemTimings?hero_id=${id}`,6048e5,l=>l.map(r=>[r.item,r.time,+r.games])).then(l=>{tiempos[id]=l}).catch(()=>{tiempos[id]=[]})]);
   return pop[id]=d;
 }
+// --- Habilidades: el orden más común en tu rango (habilidades.json, lo arma habilidades.py en el servidor) ---
+const NIVELES_H=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,20];
+let HAB={},nivel=null,nivelT=0;
+// Con tu posición se usa el orden de core o de support; sin ella o con pocos datos, el de todos
+function habDe(id,p=+pos){
+  const d=HAB[id];if(!d)return null;
+  const rol=p>=4?'support':p>=1?'core':'todos',x=d[rol]||d.todos||d.core||d.support;
+  return x&&x.o.length?{...x,rol:d[rol]&&rol!=='todos'?rol:'',ab:d.ab,tal:d.tal}:null;
+}
+function toca(id){ // el punto que corresponde a tu nivel
+  const x=habDe(id);if(!x||!nivel)return null;
+  let i=NIVELES_H.findIndex(n=>n>=nivel);if(i<0||i>=x.o.length)return null;
+  const nom=k=>x.o[k]===undefined?'':x.o[k]<0?'un talento':x.ab[x.o[k]][0];
+  return {i,n:NIVELES_H[i],ya:NIVELES_H[i]===nivel,nom:nom(i),sig:nom(i+1),img:x.o[i]<0?'':x.ab[x.o[i]][1]};
+}
+function habHtml(id,i=-1){
+  const x=habDe(id);if(!x)return '';
+  const max=[...new Set([...x.o].filter(a=>a>=0&&x.o.filter(b=>b===a).length>=4))].sort((a,b)=>x.o.lastIndexOf(a)-x.o.lastIndexOf(b)).map(a=>x.ab[a][0]);
+  const pico=t=>`<img src="${esc(t[1]?CDN+t[1]:'')}" alt="${esc(t[0])}" loading="lazy" data-i="${esc(t[0].split(' ').map(w=>w[0]).join('').slice(0,2))}" onerror="const i=document.createElement('i');i.textContent=this.dataset.i;this.replaceWith(i)">`;
+  return `<div class="hb">${x.o.map((a,k)=>`<span class="${k===i?'toca':k<i?'hecho':''}" title="Nivel ${NIVELES_H[k]}: ${a<0?'talento':esc(x.ab[a][0])}">${a<0?'<i>T</i>':pico(x.ab[a])}${NIVELES_H[k]}</span>`).join('')}</div>
+    ${max.length>1?`<div style="margin-top:10px;font-weight:600">Al máximo: ${esc(max.join(', luego '))}.</div>`:''}
+    <div class="tls">${x.tal.map((t,k)=>[t,[10,15,20,25][k]]).filter(([t])=>t.length===2).map(([t,n])=>{const [a,b]=[...t].sort((p,q)=>q[1]-p[1]);return `<div><strong>${n}</strong><span>${esc(a[0])}</span><span>${a[1]}%</span><span class="no">${esc(b[0])}</span><span class="no">${b[1]}%</span></div>`}).join('')}</div>
+    <div class="note">Lo que más se sube con este héroe${x.rol?' de '+x.rol:''} en tu rango: ${num(x.n)} partidas. Es lo común, no siempre lo mejor.</div>`;
+}
 // --- Ruta de compra: los items grandes que más se compran con un héroe y en qué minuto (OpenDota, todas las medallas) ---
 let tiempos={};
 const CORTES=[240,450,600,720,900,1200,1500,1800]; // OpenDota agrupa así los segundos y no mira después del minuto 30
@@ -730,6 +773,7 @@ function rutaHtml(id,sig){
     return `<div class="${ya?'ya':sig===x.key?'sig':''}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><p><b>${esc(x.it.dname||x.key)}</b>Normal: ${cuando(x)}${ya?'<br><span class="w">Ya lo tienes</span>':g?`<br>${g.left?`Te faltan ${num(g.left)}`:'<span class="w">Te alcanza ya</span>'}`:''}</p></div>`}).join('')}</div>`;
 }
 async function loadThreats(){
+  try{const r=await fetch('habilidades.json',{cache:'no-cache'});if(r.ok)HAB=(await r.json()).heroes||{}}catch(e){}
   try{const r=await fetch('posiciones.json',{cache:'no-cache'});if(r.ok)PO=await r.json()}catch(e){}
   try{const r=await fetch('amenazas.json',{cache:'no-cache'});if(r.ok)TH=await r.json()}catch(e){}}
 
@@ -1120,7 +1164,7 @@ async function showItems(id){
     const d=await loadPop(id);
     if(ih!==id)return;
     const rt=rutaHtml(id);
-    $('iBody').innerHTML=(rt?`<section class="ph"><h3>Ruta de compra</h3>${rt}<div class="note">Los items grandes que más se compran con él y cuándo lo hace la mitad de la gente, en todas las medallas y posiciones. OpenDota mide hasta el minuto 30.</div></section>`:'')+(PH.map(([k,t],pi)=>{
+    $('iBody').innerHTML=(rt?`<section class="ph"><h3>Ruta de compra</h3>${rt}<div class="note">Los items grandes que más se compran con él y cuándo lo hace la mitad de la gente, en todas las medallas y posiciones. OpenDota mide hasta el minuto 30.</div></section>`:'')+(habHtml(id)?`<section class="ph"><h3>Orden de habilidades</h3>${habHtml(id)}</section>`:'')+(PH.map(([k,t],pi)=>{
       const list=Object.entries(d[k]||{}).map(([iid,n])=>{const key=IID[iid],it=key&&IT[key];return it?{key,it,n}:null})
         .filter(x=>x&&!x.key.startsWith('recipe_')&&(pi===0||x.it.qual!=='consumable'))
         .sort((a,b)=>b.n-a.n).slice(0,pi===0?10:8);
@@ -1234,6 +1278,11 @@ function renderAv(){
   const x=proximo(),rr=x&&x.lo?x:null;
   const I=x?`<img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b>${progress(x.key).left?`Te faltan ${num(progress(x.key).left)} de oro`:'Te alcanza ya'}${rr?`. Normal: ${cuando(rr)}`:''}</div>`:'';
   if($('avI').dataset.k!==I){$('avI').innerHTML=I;$('avI').dataset.k=I}
+  const s=own?toca(own):null,fresco=!!s&&s.ya&&Date.now()-nivelT<2e4,SH=s?`${s.img?`<img src="${esc(CDN+s.img)}" alt="" onerror="this.style.visibility='hidden'">`:''}<div>${s.ya?`Nivel ${s.n}, sube`:`En el nivel ${s.n}, sube`}<b>${esc(s.nom)}</b>${s.sig?'Después: '+esc(s.sig):''}</div>`:'';
+  if($('avS').dataset.k!==SH){$('avS').innerHTML=SH;$('avS').dataset.k=SH}
+  $('avS').classList.toggle('nuevo',fresco);
+  const LL=own?habHtml(own,s?s.i:-1):'',LH=LL?`<h3 style="font-size:28px;margin-bottom:10px">Qué subir con ${esc((h||{}).localized_name||'tu héroe')}</h3>${LL}`:'';
+  if($('avL').dataset.k!==LH){$('avL').innerHTML=LH;$('avL').dataset.k=LH}
   const R=own&&pop[own]&&Object.keys(IT).length?rutaHtml(own,x&&x.key):'',RH=R?`<h3 style="font-size:28px;margin-bottom:10px">Tu ruta con ${esc((h||{}).localized_name||'tu héroe')}</h3>${R}<div style="margin-top:8px;font-weight:600">Cuándo lo compra la mitad de la gente, en todas las medallas.</div>`:'';
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
@@ -1309,6 +1358,7 @@ function applyState(s){
     }
   }else if(drafting)extra=' · lector apagado';
   reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
+  const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
   if(av.on&&!tocada())extra+=' · toca la página para oír los avisos';
   // en partida: tu oro y tus items
   const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
@@ -1349,7 +1399,8 @@ function publicar(s){
       else{d.title=st.a.includes(own)?'Para tu equipo':'Qué pickear'+(pos==='mis'||pos==='all'?'':', '+POS[pos][0].toLowerCase());d.rows=suggest().slice(0,3).map(x=>[x.h.localized_name,pct(x.s)])}
     }
   }else{
-    const x=proximo();
+    const x=proximo(),h=own&&Date.now()-nivelT<2e4?toca(own):null;
+    if(h&&h.ya){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n}
     if(x)d.item=[x.it.dname||x.key,progress(x.key).left];
   }
   const k=JSON.stringify(d);

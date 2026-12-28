@@ -35,7 +35,7 @@ echo "==> Archivos"
 mkdir -p "$WEB" "$APP"
 install -m 644 "$SRC/web/index.html" "$SRC/web/amenazas.json" "$SRC/web/posiciones.json" "$WEB/"
 install -m 644 "$SRC/lector.py" "$SRC/overlay.py" "$WEB/"
-install -m 755 "$SRC/entrenar.py" "$SRC/gsi_server.py" "$APP/"
+install -m 755 "$SRC/entrenar.py" "$SRC/habilidades.py" "$SRC/gsi_server.py" "$APP/"
 install -m 755 "$SRC/actualizar.sh" /usr/local/bin/dota-draft-actualizar
 printf 'PORT=%s\nACCOUNT=%s\nTRAIN_TZ=%s\nGSI_HOST=%s\n' "$PORT" "$ACCOUNT" "$TRAIN_TZ" "$GSI_HOST" > "$CONF"
 rm -f "$WEB/instalar-lector.ps1" "$APP/instalar-lector.ps1" "$APP/lector.py" "$APP/iniciar-lector.bat"
@@ -129,10 +129,18 @@ cat > "$APP/reentrenar.sh" <<RETRAIN
 cd $APP && exec flock -n $APP/.lock $APP/venv/bin/python -u entrenar.py --account "$ACCOUNT" --db $APP/partidas.db --out $WEB/model.json "\$@"
 RETRAIN
 chmod +x "$APP/reentrenar.sh"
+cat > "$APP/habilidades.sh" <<HAB
+#!/usr/bin/env bash
+# Orden de habilidades de tu rango: unas 900 llamadas a OpenDota por corrida (el tope gratis es de 3.000 al día)
+cd $APP && exec flock -n $APP/.lock-hab $APP/venv/bin/python -u habilidades.py --partidas $APP/partidas.db --db $APP/habilidades.db --out $WEB/habilidades.json "\$@"
+HAB
+chmod +x "$APP/habilidades.sh"
 
 # Todos los días a las 5:20 a. m. de TRAIN_TZ, convertido a la hora del LXC
 T=$(TZ="$TRAIN_TZ" date -d "05:20" +%s)
 echo "$(date -d "@$T" +%-M) $(date -d "@$T" +%-H) * * * root $APP/reentrenar.sh >> $LOG 2>&1" > /etc/cron.d/dota-draft
+T=$((T + 3000))  # 50 minutos después, cuando ya terminó el modelo
+echo "$(date -d "@$T" +%-M) $(date -d "@$T" +%-H) * * * root $APP/habilidades.sh >> $LOG 2>&1" >> /etc/cron.d/dota-draft
 echo "10 4 * * * www-data /usr/bin/python3 $APP/gsi_server.py --db /var/lib/dota-draft/historial.db --respaldar /var/lib/dota-draft/copias >/dev/null 2>&1" > /etc/cron.d/dota-draft-copia
 cat > /etc/logrotate.d/dota-draft <<ROT
 $LOG {
@@ -165,6 +173,10 @@ else
   echo "==> Descargando partidas All Pick de tu rango y entrenando (hasta unos 15 minutos)."
   echo "    La página ya funciona mientras tanto. Si ves HTTP 429, espera: reintenta solo."
   "$APP/reentrenar.sh" 2>&1 | tee -a "$LOG" || echo "No se pudo entrenar todavía; se vuelve a intentar cada día a las 5:20 a. m."
+fi
+if [ ! -s "$WEB/habilidades.json" ] && [ -s "$APP/partidas.db" ]; then
+  echo "==> Orden de habilidades: se recoge en segundo plano (unos 25 minutos). Puedes cerrar esta ventana."
+  systemd-run --quiet --collect --unit=dota-draft-habilidades /bin/bash -c "$APP/habilidades.sh >> $LOG 2>&1" || echo "    Se recogerá esta madrugada."
 fi
 cat <<FIN
 

@@ -145,6 +145,23 @@ body.iv .h.used{opacity:1}
 .vsl .it small b{display:inline;font:inherit;font-weight:700}
 .vsl .it em{font-style:normal;color:var(--ink)}
 .it.have{opacity:.55}
+/* Habilidades */
+.hb{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:5px}
+.hb>span{background:var(--hondo);text-align:center;font:700 20px/1.3 var(--gr);font-variant-numeric:lining-nums;display:block}
+#avL .hb>span{background:var(--pan)}
+.hb img,.hb i{display:grid;place-items:center;width:100%;aspect-ratio:1;object-fit:cover;background:var(--line);font:700 22px/1 var(--gr)}
+.hb .hecho{opacity:.42}
+.hb .toca{background:var(--acc)!important;color:var(--pan);outline:3px solid var(--acc)}
+.tls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.tls div{background:var(--hondo);padding:10px 14px;display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:2px 10px;font-weight:600;font-size:18px;align-items:baseline}
+#avL .tls div{background:var(--pan)}
+.tls strong{font:700 28px/1 var(--gr);grid-row:span 2;color:var(--acc)}
+.tls .no{color:var(--mut);font-weight:500}
+#avS:not(:empty){background:var(--pan);display:flex;align-items:center;min-height:88px;border-bottom:5px solid var(--line)}
+#avS.nuevo{background:var(--acc);color:var(--pan);border-color:var(--acc)}
+#avS img{width:88px;height:88px;object-fit:cover}
+#avS div{padding:8px 18px;font-size:21px;font-weight:600}
+#avS b{display:block;font:700 34px/1 var(--gr)}
 /* Ruta de compra y tier list */
 .rt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .rt>div{background:var(--pan);border-bottom:5px solid var(--line);font-size:18px;font-weight:600;line-height:1.2}
@@ -274,6 +291,7 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
 #bans .it:first-child img{height:170px;min-height:0}
 #bans .it:first-child b{font-size:54px}
 #bans .it img{height:84px}#bans .it b{font-size:25px}#bans .it>span{padding:10px 12px}
+.hb{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.tls{grid-template-columns:minmax(0,1fr)}
 .rt{grid-template-columns:minmax(0,1fr);gap:6px}
 .rt>div{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;border-bottom-width:3px}.rt img{height:66px}.rt p{padding:6px 12px}.rt b{margin:0}
 .tl>div{grid-template-columns:48px minmax(0,1fr)}.tl strong{font-size:34px}.tl span.hs{grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;gap:5px}.tl button span{display:block}.tl button span b{display:block}
@@ -372,9 +390,10 @@ ol#sug li:first-child[data-id] .sc{font-size:36px}
 <div id="vAvisos" hidden>
   <div class="jg">
     <div class="jb"><div class="rel"><span id="avH" style="display:contents"></span><span id="avC">--:--</span></div><div id="avG"></div></div>
-    <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avI"></div>
+    <div class="jb"><div class="nx" id="avN"></div><div id="avB"></div><div id="avS"></div><div id="avI"></div>
       <div class="fila"><span id="avT" style="flex:1 1 200px"></span><button id="avOn" aria-pressed="false">Activar avisos</button></div></div>
   </div>
+  <div id="avL" style="margin-top:20px"></div>
   <div id="avR" style="margin-top:20px"></div>
   <div id="avVs" class="vsl" style="margin-top:20px"></div>
   <details class="ph" id="avD"><summary>Elegir qué avisar</summary>
@@ -707,6 +726,30 @@ async function loadPop(id){
     cached('tm'+id,`${API}/scenarios/itemTimings?hero_id=${id}`,6048e5,l=>l.map(r=>[r.item,r.time,+r.games])).then(l=>{tiempos[id]=l}).catch(()=>{tiempos[id]=[]})]);
   return pop[id]=d;
 }
+// --- Habilidades: el orden más común en tu rango (habilidades.json, lo arma habilidades.py en el servidor) ---
+const NIVELES_H=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,20];
+let HAB={},nivel=null,nivelT=0;
+// Con tu posición se usa el orden de core o de support; sin ella o con pocos datos, el de todos
+function habDe(id,p=+pos){
+  const d=HAB[id];if(!d)return null;
+  const rol=p>=4?'support':p>=1?'core':'todos',x=d[rol]||d.todos||d.core||d.support;
+  return x&&x.o.length?{...x,rol:d[rol]&&rol!=='todos'?rol:'',ab:d.ab,tal:d.tal}:null;
+}
+function toca(id){ // el punto que corresponde a tu nivel
+  const x=habDe(id);if(!x||!nivel)return null;
+  let i=NIVELES_H.findIndex(n=>n>=nivel);if(i<0||i>=x.o.length)return null;
+  const nom=k=>x.o[k]===undefined?'':x.o[k]<0?'un talento':x.ab[x.o[k]][0];
+  return {i,n:NIVELES_H[i],ya:NIVELES_H[i]===nivel,nom:nom(i),sig:nom(i+1),img:x.o[i]<0?'':x.ab[x.o[i]][1]};
+}
+function habHtml(id,i=-1){
+  const x=habDe(id);if(!x)return '';
+  const max=[...new Set([...x.o].filter(a=>a>=0&&x.o.filter(b=>b===a).length>=4))].sort((a,b)=>x.o.lastIndexOf(a)-x.o.lastIndexOf(b)).map(a=>x.ab[a][0]);
+  const pico=t=>`<img src="${esc(t[1]?CDN+t[1]:'')}" alt="${esc(t[0])}" loading="lazy" data-i="${esc(t[0].split(' ').map(w=>w[0]).join('').slice(0,2))}" onerror="const i=document.createElement('i');i.textContent=this.dataset.i;this.replaceWith(i)">`;
+  return `<div class="hb">${x.o.map((a,k)=>`<span class="${k===i?'toca':k<i?'hecho':''}" title="Nivel ${NIVELES_H[k]}: ${a<0?'talento':esc(x.ab[a][0])}">${a<0?'<i>T</i>':pico(x.ab[a])}${NIVELES_H[k]}</span>`).join('')}</div>
+    ${max.length>1?`<div style="margin-top:10px;font-weight:600">Al máximo: ${esc(max.join(', luego '))}.</div>`:''}
+    <div class="tls">${x.tal.map((t,k)=>[t,[10,15,20,25][k]]).filter(([t])=>t.length===2).map(([t,n])=>{const [a,b]=[...t].sort((p,q)=>q[1]-p[1]);return `<div><strong>${n}</strong><span>${esc(a[0])}</span><span>${a[1]}%</span><span class="no">${esc(b[0])}</span><span class="no">${b[1]}%</span></div>`}).join('')}</div>
+    <div class="note">Lo que más se sube con este héroe${x.rol?' de '+x.rol:''} en tu rango: ${num(x.n)} partidas. Es lo común, no siempre lo mejor.</div>`;
+}
 // --- Ruta de compra: los items grandes que más se compran con un héroe y en qué minuto (OpenDota, todas las medallas) ---
 let tiempos={};
 const CORTES=[240,450,600,720,900,1200,1500,1800]; // OpenDota agrupa así los segundos y no mira después del minuto 30
@@ -739,6 +782,7 @@ function rutaHtml(id,sig){
     return `<div class="${ya?'ya':sig===x.key?'sig':''}"><img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><p><b>${esc(x.it.dname||x.key)}</b>Normal: ${cuando(x)}${ya?'<br><span class="w">Ya lo tienes</span>':g?`<br>${g.left?`Te faltan ${num(g.left)}`:'<span class="w">Te alcanza ya</span>'}`:''}</p></div>`}).join('')}</div>`;
 }
 async function loadThreats(){
+  try{const r=await fetch('habilidades.json',{cache:'no-cache'});if(r.ok)HAB=(await r.json()).heroes||{}}catch(e){}
   try{const r=await fetch('posiciones.json',{cache:'no-cache'});if(r.ok)PO=await r.json()}catch(e){}
   try{const r=await fetch('amenazas.json',{cache:'no-cache'});if(r.ok)TH=await r.json()}catch(e){}}
 
@@ -1129,7 +1173,7 @@ async function showItems(id){
     const d=await loadPop(id);
     if(ih!==id)return;
     const rt=rutaHtml(id);
-    $('iBody').innerHTML=(rt?`<section class="ph"><h3>Ruta de compra</h3>${rt}<div class="note">Los items grandes que más se compran con él y cuándo lo hace la mitad de la gente, en todas las medallas y posiciones. OpenDota mide hasta el minuto 30.</div></section>`:'')+(PH.map(([k,t],pi)=>{
+    $('iBody').innerHTML=(rt?`<section class="ph"><h3>Ruta de compra</h3>${rt}<div class="note">Los items grandes que más se compran con él y cuándo lo hace la mitad de la gente, en todas las medallas y posiciones. OpenDota mide hasta el minuto 30.</div></section>`:'')+(habHtml(id)?`<section class="ph"><h3>Orden de habilidades</h3>${habHtml(id)}</section>`:'')+(PH.map(([k,t],pi)=>{
       const list=Object.entries(d[k]||{}).map(([iid,n])=>{const key=IID[iid],it=key&&IT[key];return it?{key,it,n}:null})
         .filter(x=>x&&!x.key.startsWith('recipe_')&&(pi===0||x.it.qual!=='consumable'))
         .sort((a,b)=>b.n-a.n).slice(0,pi===0?10:8);
@@ -1243,6 +1287,11 @@ function renderAv(){
   const x=proximo(),rr=x&&x.lo?x:null;
   const I=x?`<img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b>${progress(x.key).left?`Te faltan ${num(progress(x.key).left)} de oro`:'Te alcanza ya'}${rr?`. Normal: ${cuando(rr)}`:''}</div>`:'';
   if($('avI').dataset.k!==I){$('avI').innerHTML=I;$('avI').dataset.k=I}
+  const s=own?toca(own):null,fresco=!!s&&s.ya&&Date.now()-nivelT<2e4,SH=s?`${s.img?`<img src="${esc(CDN+s.img)}" alt="" onerror="this.style.visibility='hidden'">`:''}<div>${s.ya?`Nivel ${s.n}, sube`:`En el nivel ${s.n}, sube`}<b>${esc(s.nom)}</b>${s.sig?'Después: '+esc(s.sig):''}</div>`:'';
+  if($('avS').dataset.k!==SH){$('avS').innerHTML=SH;$('avS').dataset.k=SH}
+  $('avS').classList.toggle('nuevo',fresco);
+  const LL=own?habHtml(own,s?s.i:-1):'',LH=LL?`<h3 style="font-size:28px;margin-bottom:10px">Qué subir con ${esc((h||{}).localized_name||'tu héroe')}</h3>${LL}`:'';
+  if($('avL').dataset.k!==LH){$('avL').innerHTML=LH;$('avL').dataset.k=LH}
   const R=own&&pop[own]&&Object.keys(IT).length?rutaHtml(own,x&&x.key):'',RH=R?`<h3 style="font-size:28px;margin-bottom:10px">Tu ruta con ${esc((h||{}).localized_name||'tu héroe')}</h3>${R}<div style="margin-top:8px;font-weight:600">Cuándo lo compra la mitad de la gente, en todas las medallas.</div>`:'';
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
@@ -1318,6 +1367,7 @@ function applyState(s){
     }
   }else if(drafting)extra=' · lector apagado';
   reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
+  const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
   if(av.on&&!tocada())extra+=' · toca la página para oír los avisos';
   // en partida: tu oro y tus items
   const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
@@ -1358,7 +1408,8 @@ function publicar(s){
       else{d.title=st.a.includes(own)?'Para tu equipo':'Qué pickear'+(pos==='mis'||pos==='all'?'':', '+POS[pos][0].toLowerCase());d.rows=suggest().slice(0,3).map(x=>[x.h.localized_name,pct(x.s)])}
     }
   }else{
-    const x=proximo();
+    const x=proximo(),h=own&&Date.now()-nivelT<2e4?toca(own):null;
+    if(h&&h.ya){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n}
     if(x)d.item=[x.it.dname||x.key,progress(x.key).left];
   }
   const k=JSON.stringify(d);
@@ -1723,7 +1774,193 @@ def main():
 if __name__ == "__main__":
     main()
 __DOTA_ARCHIVO_3__
-cat > "$TMP/gsi_server.py" <<'__DOTA_ARCHIVO_4__'
+cat > "$TMP/habilidades.py" <<'__DOTA_ARCHIVO_4__'
+#!/usr/bin/env python3
+"""Aprende en qué orden sube la gente de tu rango las habilidades de cada héroe.
+
+Toma partidas All Pick que entrenar.py ya encontró, le pide a OpenDota el detalle de algunas (una llamada por
+partida, 10 jugadores en cada una) y escribe habilidades.json para la página. Escoge primero las partidas con los
+héroes que menos ejemplos tienen. Lo recogido queda guardado: cada corrida suma.
+
+Uso:  python3 habilidades.py --partidas partidas.db --db habilidades.db --out /var/www/dota-draft/habilidades.json
+"""
+import argparse, collections, json, os, re, sqlite3, statistics, sys
+from entrenar import Api, SinRespuesta, team
+
+NIVELES = [*range(1, 17), 18, 20]      # niveles en los que se recibe un punto (después solo quedan talentos)
+MIN_HEROE, MIN_ROL, MIN_PASO = 30, 60, 25
+
+
+def abrir(path):
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE IF NOT EXISTS vistas (id INTEGER PRIMARY KEY)")
+    db.execute("CREATE TABLE IF NOT EXISTS subidas (partida INTEGER, heroe INTEGER, t INTEGER, rol TEXT, orden TEXT, "
+               "PRIMARY KEY (partida, heroe))")
+    return db
+
+
+def jugadores(m):
+    """(héroe, rol, orden) de cada jugador. Core o support según el oro dentro de su equipo, como hace OpenDota."""
+    out = []
+    ps = [p for p in m.get("players") or [] if isinstance(p, dict) and p.get("hero_id")]
+    for lado in (True, False):
+        eq = sorted((p for p in ps if (p.get("player_slot", 0) < 128) == lado), key=lambda p: -(p.get("gold_per_min") or 0))
+        for i, p in enumerate(eq):
+            orden = [x for x in p.get("ability_upgrades_arr") or [] if type(x) is int]
+            if len(orden) >= 6:
+                out.append((p["hero_id"], "core" if i < 3 else "support", orden))
+    return out
+
+
+def elegir(cand, n, cuantas):
+    """Las partidas que más ayudan ahora: las que tienen héroes con pocos ejemplos."""
+    return sorted(cand, key=lambda c: -sum(1 / (1 + n[h]) for h in c[1]))[:cuantas]
+
+
+def recoger(api, db, cand, tope):
+    n = collections.Counter(dict(db.execute("SELECT heroe, COUNT(*) FROM subidas GROUP BY heroe")))
+    hechas = {r[0] for r in db.execute("SELECT id FROM vistas")}
+    cand, ok, mal = [c for c in cand if c[0] not in hechas], 0, 0
+    while cand and ok < tope and mal < 5:
+        lote = elegir(cand, n, min(50, tope - ok))
+        usadas = {c[0] for c in lote}
+        cand = [c for c in cand if c[0] not in usadas]
+        for mid, _, t in lote:
+            try:
+                m = api.get(f"/matches/{mid}", tries=2)
+                mal = 0
+            except SinRespuesta as e:
+                if "HTTP 404" not in str(e):
+                    mal += 1
+                    if api.left <= 0 or mal >= 5:
+                        print(f"  {e}. Se sigue en la próxima corrida.")
+                        return ok
+                    continue
+                m = {}
+            db.execute("INSERT OR IGNORE INTO vistas VALUES (?)", (mid,))
+            for h, rol, orden in jugadores(m if isinstance(m, dict) else {}):
+                db.execute("INSERT OR IGNORE INTO subidas VALUES (?,?,?,?,?)", (mid, h, t, rol, ",".join(map(str, orden))))
+                n[h] += 1
+            ok += 1
+        db.commit()
+        if ok % 250 == 0:
+            print(f"  {ok} partidas revisadas", flush=True)
+    return ok
+
+
+def camino(ordenes, puntos=len(NIVELES)):
+    """El orden más común. En cada punto sigue a quienes van igual hasta ahí; si quedan pocos, usa el momento
+    típico en que se sube cada habilidad. Nunca inventa más niveles de los que la gente sube."""
+    sec, tengo, grupo = [], collections.Counter(), ordenes
+    while len(sec) < puntos:
+        i = len(sec)
+        grupo = [o for o in grupo if len(o) > i]
+        if len(grupo) < MIN_PASO:
+            break
+        sig = collections.Counter(o[i] for o in grupo).most_common(1)[0][0]
+        sec.append(sig)
+        tengo[sig] += 1
+        # "ir igual" es tener los mismos puntos, aunque los haya puesto en otro orden
+        grupo = [o for o in ordenes if len(o) > i and collections.Counter(o[:i + 1]) == tengo]
+    donde = collections.defaultdict(list)
+    for o in ordenes:
+        c = collections.Counter()
+        for i, x in enumerate(o[:puntos + 4]):
+            c[x] += 1
+            donde[x, c[x]].append(i)
+    minimo = max(3, len(ordenes) * .3)
+    resto = sorted((statistics.median(v), -len(v), x, k) for (x, k), v in donde.items() if k > tengo[x] and len(v) >= minimo)
+    for _, _, x, k in resto:
+        if len(sec) < puntos and k == tengo[x] + 1:
+            sec.append(x)
+            tengo[x] += 1
+    return sec
+
+
+def limpio(s):
+    return re.sub(r"\s+", " ", re.sub(r"\{[^}]*\}", "", str(s or ""))).strip()
+
+
+def resumir(filas, nombres, datos, talentos):
+    """filas: (héroe, rol, orden). Devuelve lo que necesita la página, por héroe."""
+    por = collections.defaultdict(list)
+    es_talento = lambda x: nombres.get(str(x), "").startswith("special_bonus_")
+    for h, rol, o in filas:
+        por[h].append((rol, [x for x in o if str(x) in nombres and nombres[str(x)] != "special_bonus_attributes"]))
+    out = {}
+    for h, l in por.items():
+        if len(l) < MIN_HEROE:
+            continue
+        usadas, d = [], {"n": len(l)}
+        for rol in ("core", "support", "todos"):
+            os_ = [o for r, o in l if rol in (r, "todos") and len(o) >= 6]
+            if len(os_) < (MIN_HEROE if rol == "todos" else MIN_ROL):
+                continue
+            sec = []
+            for x in camino(os_):
+                if es_talento(x):
+                    sec.append(-1)  # cuál talento va aparte
+                else:
+                    if x not in usadas:
+                        usadas.append(x)
+                    sec.append(usadas.index(x))
+            d[rol] = {"n": len(os_), "o": sec}
+        d["ab"] = [[limpio((datos.get(nombres[str(x)]) or {}).get("dname")) or nombres[str(x)],
+                    (datos.get(nombres[str(x)]) or {}).get("img") or ""] for x in usadas]
+        tal = []
+        cuenta = collections.Counter(nombres[str(x)] for _, o in l for x in set(o) if es_talento(x))
+        for nivel in (1, 2, 3, 4):
+            par = [t["name"] for t in talentos.get(h, []) if t.get("level") == nivel]
+            total = sum(cuenta[p] for p in par)
+            tal.append([[limpio((datos.get(p) or {}).get("dname")), round(100 * cuenta[p] / total)] for p in par] if total >= 20 else [])
+        d["tal"] = tal
+        out[h] = d
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--partidas", default="partidas.db", help="base que llena entrenar.py")
+    ap.add_argument("--db", default="habilidades.db")
+    ap.add_argument("--out", default="habilidades.json")
+    ap.add_argument("--new", type=int, default=900, help="partidas nuevas por corrida; cada una es una llamada a OpenDota")
+    ap.add_argument("--key", default=os.environ.get("OPENDOTA_KEY"))
+    ap.add_argument("--delay", type=float, default=1.2)
+    a = ap.parse_args()
+    if not os.path.exists(a.partidas):
+        sys.exit("Todavía no hay partidas: primero tiene que correr entrenar.py.")
+    src = sqlite3.connect(f"file:{os.path.abspath(a.partidas)}?mode=ro", uri=True, timeout=60)
+    r = src.execute("SELECT v FROM meta WHERE k='patch'").fetchone()
+    parche, desde = json.loads(r[0]) if r else ["", 0]
+    db, api = abrir(a.db), Api(a.key, a.new + 60, a.delay)
+    cand = [(i, team(x) + team(y), t) for i, x, y, t in
+            src.execute("SELECT id, a, d, t FROM partidas WHERE t>=? ORDER BY id DESC LIMIT 40000", (desde,))]
+    if a.new:
+        print(f"Habilidades: buscando el orden en hasta {a.new} partidas de tu rango…", flush=True)
+        print(f"  {recoger(api, db, cand, a.new)} partidas nuevas.")
+    try:
+        nombres, datos = api.get("/constants/ability_ids"), api.get("/constants/abilities")
+        ha, heroes = api.get("/constants/hero_abilities"), api.get("/constants/heroes")
+    except SinRespuesta as e:
+        sys.exit(f"{e}. Lo recogido queda guardado; se publica en la próxima corrida.")
+    talentos = {int(i): (ha.get(h.get("name")) or {}).get("talents") or [] for i, h in heroes.items()}
+    db.execute("DELETE FROM subidas WHERE t<?", (desde,))
+    db.commit()
+    filas = [(h, rol, [int(x) for x in o.split(",")]) for h, rol, o in db.execute("SELECT heroe, rol, orden FROM subidas")]
+    res = resumir(filas, nombres, datos, talentos)
+    n = db.execute("SELECT COUNT(DISTINCT partida) FROM subidas").fetchone()[0]
+    tmp = a.out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"v": 1, "parche": parche, "partidas": n, "heroes": res}, f, ensure_ascii=False, separators=(",", ":"))
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, a.out)
+    print(f"Listo: orden de habilidades de {len(res)} héroes con {n} partidas.")
+
+
+if __name__ == "__main__":
+    main()
+__DOTA_ARCHIVO_4__
+cat > "$TMP/gsi_server.py" <<'__DOTA_ARCHIVO_5__'
 #!/usr/bin/env python3
 """Receptor de Dota 2 (Game State Integration) y del lector de pantalla.
 
@@ -1879,6 +2116,7 @@ def compact(d):
         "slot": p["team_slot"] % 5 if type(p.get("team_slot")) is int and p["team_slot"] >= 0 else None,
         "gold": p["gold"] if type(p.get("gold")) is int else None,
         "items": bag(d),
+        "level": h["level"] if type(h.get("level")) is int else None,
         "clock": m["clock_time"] if type(m.get("clock_time")) is int else None,
         "paused": m.get("paused") is True,
         "buyback": h["buyback_cost"] if type(h.get("buyback_cost")) is int else None,
@@ -1955,6 +2193,7 @@ def on_vista(d, now):
         VISTA.clear()
         VISTA.update(pct=num(d.get("pct"), 100), title=txt(d.get("title")), rows=[r for r in rows if r[0]],
                      item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
+                     sube=txt(d.get("sube")), nivel=num(d.get("nivel"), 30),
                      avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
     return 200
 
@@ -2093,8 +2332,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-__DOTA_ARCHIVO_4__
-cat > "$TMP/lector.py" <<'__DOTA_ARCHIVO_5__'
+__DOTA_ARCHIVO_5__
+cat > "$TMP/lector.py" <<'__DOTA_ARCHIVO_6__'
 #!/usr/bin/env python3
 """Lector de pantalla para el asistente de draft de Dota 2 (corre en tu PC con Windows).
 
@@ -2603,8 +2842,8 @@ if __name__ == "__main__":
     except Exception as e:
         log("Error:", repr(e))
         raise
-__DOTA_ARCHIVO_5__
-cat > "$TMP/overlay.py" <<'__DOTA_ARCHIVO_6__'
+__DOTA_ARCHIVO_6__
+cat > "$TMP/overlay.py" <<'__DOTA_ARCHIVO_7__'
 #!/usr/bin/env python3
 """Overlay para Dota 2 en Windows: una franja pequeña encima del juego.
 
@@ -2668,12 +2907,14 @@ def lineas(s, passed=0):
     if gs != LIVE or c is None:
         return []
     on = v["avisos"] if "avisos" in v else NORMAL
+    # recién subiste de nivel: qué habilidad subir. La página la quita sola a los pocos segundos
+    sube = [(v["sube"], f"Nivel {v['nivel']}", WARN)] if v.get("sube") and v.get("nivel") else []
     nxt = []
     for k, name, first, every, last in AVISOS:
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
         if t is not None and k in on and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
             nxt.append((t - c, name))
-    out = [(n, mmss(d), WARN if d <= 30 else INK) for d, n in sorted(nxt)[:3]]
+    out = sube + [(n, mmss(d), WARN if d <= 30 else INK) for d, n in sorted(nxt)[:3]]
     cost, gold, cd = s.get("buyback"), s.get("gold"), s.get("buyback_cd") or 0
     if c >= 1200 and cost and gold is not None:
         out.append(("Recompra", mmss(cd), MUT) if cd > 0 else ("Recompra", "Lista", OK) if gold >= cost
@@ -2851,8 +3092,8 @@ class Overlay:
 
     @staticmethod
     def destacada(ls):
-        """La fila que va en dorado: tu mejor pick, o lo que falta menos de 30 segundos."""
-        return next((i for i, (_, v, col) in enumerate(ls) if v and (v.startswith("+") or (col == WARN and v[0].isdigit() and ":" in v))), None)
+        """La fila que va en dorado: tu mejor pick, la habilidad que toca o lo que falta menos de 30 segundos."""
+        return next((i for i, (_, v, col) in enumerate(ls) if v and (v.startswith(("+", "Nivel")) or (col == WARN and v[0].isdigit() and ":" in v))), None)
 
     def draw(self, ls):
         x, y, w, h = self.rect
@@ -2914,8 +3155,8 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         pass
-__DOTA_ARCHIVO_6__
-cat > "$TMP/iniciar-lector.bat" <<'__DOTA_ARCHIVO_7__'
+__DOTA_ARCHIVO_7__
+cat > "$TMP/iniciar-lector.bat" <<'__DOTA_ARCHIVO_8__'
 @echo off
 title Lector y overlay de Dota 2 (cierra esta ventana para detenerlo)
 cd /d "%~dp0"
@@ -2924,13 +3165,13 @@ py -3 -c "import mss, cv2, numpy" 2>nul || py -3 -m pip install --user mss openc
 if exist overlay.py start "" /b py -3 overlay.py --server __SERVER__
 py -3 lector.py --server __SERVER__ --token __TOKEN__ %*
 pause
-__DOTA_ARCHIVO_7__
-cat > "$TMP/requirements.txt" <<'__DOTA_ARCHIVO_8__'
+__DOTA_ARCHIVO_8__
+cat > "$TMP/requirements.txt" <<'__DOTA_ARCHIVO_9__'
 numpy
 scipy
 scikit-learn
-__DOTA_ARCHIVO_8__
-cat > "$TMP/actualizar.sh" <<'__DOTA_ARCHIVO_9__'
+__DOTA_ARCHIVO_9__
+cat > "$TMP/actualizar.sh" <<'__DOTA_ARCHIVO_10__'
 #!/usr/bin/env bash
 # Mantiene este servidor al día con el repositorio. Si es público entra directo; si es privado, con una llave.
 # El instalador lo deja como el comando:  dota-draft-actualizar
@@ -3016,8 +3257,8 @@ if [ -n "$installed" ] && git -C "$REPO" cat-file -e "$installed" 2>/dev/null; t
   fi
 fi
 exec bash "$REPO/instalar.sh"
-__DOTA_ARCHIVO_9__
-cat > "$TMP/instalar.sh" <<'__DOTA_ARCHIVO_10__'
+__DOTA_ARCHIVO_10__
+cat > "$TMP/instalar.sh" <<'__DOTA_ARCHIVO_11__'
 #!/usr/bin/env bash
 # Instala o actualiza el asistente de draft en un LXC Debian/Ubuntu (como root):
 #   bash instalar.sh
@@ -3055,7 +3296,7 @@ echo "==> Archivos"
 mkdir -p "$WEB" "$APP"
 install -m 644 "$SRC/web/index.html" "$SRC/web/amenazas.json" "$SRC/web/posiciones.json" "$WEB/"
 install -m 644 "$SRC/lector.py" "$SRC/overlay.py" "$WEB/"
-install -m 755 "$SRC/entrenar.py" "$SRC/gsi_server.py" "$APP/"
+install -m 755 "$SRC/entrenar.py" "$SRC/habilidades.py" "$SRC/gsi_server.py" "$APP/"
 install -m 755 "$SRC/actualizar.sh" /usr/local/bin/dota-draft-actualizar
 printf 'PORT=%s\nACCOUNT=%s\nTRAIN_TZ=%s\nGSI_HOST=%s\n' "$PORT" "$ACCOUNT" "$TRAIN_TZ" "$GSI_HOST" > "$CONF"
 rm -f "$WEB/instalar-lector.ps1" "$APP/instalar-lector.ps1" "$APP/lector.py" "$APP/iniciar-lector.bat"
@@ -3149,10 +3390,18 @@ cat > "$APP/reentrenar.sh" <<RETRAIN
 cd $APP && exec flock -n $APP/.lock $APP/venv/bin/python -u entrenar.py --account "$ACCOUNT" --db $APP/partidas.db --out $WEB/model.json "\$@"
 RETRAIN
 chmod +x "$APP/reentrenar.sh"
+cat > "$APP/habilidades.sh" <<HAB
+#!/usr/bin/env bash
+# Orden de habilidades de tu rango: unas 900 llamadas a OpenDota por corrida (el tope gratis es de 3.000 al día)
+cd $APP && exec flock -n $APP/.lock-hab $APP/venv/bin/python -u habilidades.py --partidas $APP/partidas.db --db $APP/habilidades.db --out $WEB/habilidades.json "\$@"
+HAB
+chmod +x "$APP/habilidades.sh"
 
 # Todos los días a las 5:20 a. m. de TRAIN_TZ, convertido a la hora del LXC
 T=$(TZ="$TRAIN_TZ" date -d "05:20" +%s)
 echo "$(date -d "@$T" +%-M) $(date -d "@$T" +%-H) * * * root $APP/reentrenar.sh >> $LOG 2>&1" > /etc/cron.d/dota-draft
+T=$((T + 3000))  # 50 minutos después, cuando ya terminó el modelo
+echo "$(date -d "@$T" +%-M) $(date -d "@$T" +%-H) * * * root $APP/habilidades.sh >> $LOG 2>&1" >> /etc/cron.d/dota-draft
 echo "10 4 * * * www-data /usr/bin/python3 $APP/gsi_server.py --db /var/lib/dota-draft/historial.db --respaldar /var/lib/dota-draft/copias >/dev/null 2>&1" > /etc/cron.d/dota-draft-copia
 cat > /etc/logrotate.d/dota-draft <<ROT
 $LOG {
@@ -3186,6 +3435,10 @@ else
   echo "    La página ya funciona mientras tanto. Si ves HTTP 429, espera: reintenta solo."
   "$APP/reentrenar.sh" 2>&1 | tee -a "$LOG" || echo "No se pudo entrenar todavía; se vuelve a intentar cada día a las 5:20 a. m."
 fi
+if [ ! -s "$WEB/habilidades.json" ] && [ -s "$APP/partidas.db" ]; then
+  echo "==> Orden de habilidades: se recoge en segundo plano (unos 25 minutos). Puedes cerrar esta ventana."
+  systemd-run --quiet --collect --unit=dota-draft-habilidades /bin/bash -c "$APP/habilidades.sh >> $LOG 2>&1" || echo "    Se recogerá esta madrugada."
+fi
 cat <<FIN
 
 En tu PC con Windows:
@@ -3203,5 +3456,5 @@ Registro del entrenamiento: $LOG
 Historial de tus partidas (se conserva al actualizar): /var/lib/dota-draft/historial.db
 Copias diarias del historial (las últimas 14): /var/lib/dota-draft/copias
 FIN
-__DOTA_ARCHIVO_10__
+__DOTA_ARCHIVO_11__
 bash "$TMP/instalar.sh"

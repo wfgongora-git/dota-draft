@@ -2,7 +2,7 @@
 """Genera instalar-completo.sh: un solo archivo que lleva adentro todo lo que instalar.sh necesita."""
 import os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-FILES = ["web/index.html", "web/amenazas.json", "web/posiciones.json", "entrenar.py", "gsi_server.py", "lector.py", "overlay.py", "iniciar-lector.bat", "requirements.txt", "actualizar.sh", "instalar.sh"]
+FILES = ["web/index.html", "web/amenazas.json", "web/posiciones.json", "entrenar.py", "habilidades.py", "gsi_server.py", "lector.py", "overlay.py", "iniciar-lector.bat", "requirements.txt", "actualizar.sh", "instalar.sh"]
 out = ["""#!/usr/bin/env bash
 # Asistente de draft Dota 2 - instalador completo, todo en un archivo.
 # Uso, dentro del LXC como root:   bash instalar-completo.sh
