@@ -21,7 +21,11 @@ En **Héroes** hay además una tier list de tu medalla por posición, y la ruta 
 
 Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
 
-**La página cambia sola** con la partida: bans, draft, partida y después. El río del fondo es tu probabilidad de ganar: se corre hacia el lado del que va perdiendo.
+**La página cambia sola** con la partida: bans, draft, partida y después. La barra entre los dos equipos es tu probabilidad de ganar. Toca una sugerencia para ver por qué conviene; mirarla no la agrega al draft.
+
+El puntaje de cada héroe (+14,1) ordena la lista y no es un porcentaje de victoria. Lo que cambiaría tu probabilidad sale aparte, en el detalle.
+
+No usa inteligencia artificial generativa ni chatbots: es un modelo estadístico y reglas fijas.
 
 | | |
 |---|---|
