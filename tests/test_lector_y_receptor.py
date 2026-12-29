@@ -342,11 +342,12 @@ def test_flecha_sobre_el_poder():
 
 
 def test_que_senalar():
-    s = {"connected": True, "game_state": O.LIVE, "poderes": ["axe_berserkers_call", "axe_battle_hunger"], "vista": {"sube": "Battle Hunger", "sube_ico": "abilities/axe_battle_hunger"}}
+    s = {"connected": True, "game_state": O.LIVE, "poderes": ["axe_berserkers_call", "axe_battle_hunger"], "vista": {"flecha": True, "sube": "Battle Hunger", "sube_ico": "abilities/axe_battle_hunger"}}
     assert O.objetivo(s) == ("abilities/axe_battle_hunger", False)
-    assert O.objetivo({**s, "vista": {"sube": "Un talento", "sube_ico": ""}}) == ("abilities/axe_berserkers_call", True)
-    assert O.objetivo({**s, "vista": {"sube": "", "sube_ico": ""}}) is None and O.objetivo({**s, "vista": None}) is None
+    assert O.objetivo({**s, "vista": {"flecha": True, "sube": "Un talento", "sube_ico": ""}}) == ("abilities/axe_berserkers_call", True)
+    assert O.objetivo({**s, "vista": {"flecha": True, "sube": "", "sube_ico": ""}}) is None and O.objetivo({**s, "vista": None}) is None
     assert O.objetivo({**s, "connected": False}) is None
+    assert O.objetivo({**s, "vista": {**s["vista"], "flecha": False}}) is None                # apagada no mira la pantalla
     assert G.poderes({"abilities": {"ability10": {"name": "j"}, "ability2": {"name": "c"}, "ability0": {"name": "a"}, "ability1": {"name": "../x"}}}) == ["a", "c", "j"]
     assert G.poderes({}) == []
 
@@ -361,3 +362,12 @@ def test_panel_de_compras():
     assert p["contra"][0] == {"t": "Contra su evasión", "h": ["heroes/axe"], "its": [["Monkey King Bar", "y" * 80, ""]]}
     for malo in (None, 5, [], {"sug": 3, "contra": {}}):
         assert G.on_web("/gsi/vista", {"match_id": "81", "tienda": malo}, 8001) == 200 and G.snapshot(8002)["vista"]["tienda"] is None
+
+
+def test_filas_de_compras():
+    t = {"sug": [["Black King Bar", "Faltan 1.150, min 18 a 24", "items/black_king_bar"], ["Blink Dagger", "Ya te alcanza, min 14", "items/blink"], ["Satanic", "Faltan 5.000", ""]],
+         "contra": [{"t": "Contra su evasión", "h": ["heroes/a", "heroes/b", "heroes/c"], "its": [["Monkey King Bar", "x", "items/monkey_king_bar"], ["Otro", "x", ""]]}]}
+    s = {"connected": True, "game_state": O.LIVE, "vista": {"item": ["Black King Bar", 1150], "tienda": t}}
+    assert O.compras(s) == [("Blink Dagger", "Te alcanza", O.OK, "items/blink", []), ("Satanic", "Faltan 5.000", O.INK, "", []),
+                            ("Monkey King Bar", "", O.INK, "items/monkey_king_bar", ["heroes/a", "heroes/b"])]
+    assert O.compras({**s, "vista": None}) == O.compras({**s, "connected": False}) == O.compras({**s, "game_state": "x"}) == []

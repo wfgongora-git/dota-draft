@@ -71,7 +71,7 @@ flowchart LR
 
 - **El orden de habilidades** es el más común en tu rango, separado en core y support. El servidor lo arma cada madrugada: pide el detalle de unas 900 partidas y busca primero los héroes con menos ejemplos. Es lo que hace la gente, no siempre lo mejor.
 - **La ruta de compra** sale de OpenDota: los items de 1.400 de oro o más que más se compran con cada héroe, y los minutos en que lo hace la mitad de los jugadores, en todas las medallas. Si empiezas a armar otro item, el siguiente cambia solo.
-- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. En partida muestra siempre todas las runas y tu ulti. Cuando tienes un punto sin gastar, una flecha marca en la barra de Dota el poder o el árbol de talentos que toca; para ubicarlo mira solo esa barra y solo en ese momento. Los clics pasan derecho a Dota. Con **Ctrl+Alt+I** se abre al lado de la tienda un panel con lo que sigue en tu ruta y qué comprar contra cada amenaza de los rivales.
+- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. En partida muestra siempre todas las runas y tu ulti. Debajo va *Qué comprar*: lo que sigue en tu ruta y un item contra cada amenaza de los rivales (**Ctrl+Alt+I** lo oculta). Los clics pasan derecho a Dota. Durante la partida no mira la pantalla: todo sale de los datos oficiales de Dota. En Ajustes se puede encender una flecha que marca en la barra el poder que toca subir; viene apagada, porque para ubicarlo sí mira esa barra mientras tengas un punto sin gastar.
 
 ![Overlay en el draft y en la partida](docs/img/overlay.jpg)
 

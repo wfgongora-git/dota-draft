@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 11  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 12  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
@@ -325,6 +325,7 @@ def on_vista(d, now):
                      tienda=panel if panel["sug"] or panel["contra"] else None,
                      item_ico=ico(d.get("item_ico")),
                      voz="toca" if d.get("voz") == "toca" else "",
+                     flecha=d.get("flecha") is True,
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
                      recarga=[x for x in d["recarga"][:6] if isinstance(x, str) and NOMBRE.fullmatch(x)] if isinstance(d.get("recarga"), list) else [],
                      avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)

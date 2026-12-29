@@ -23,7 +23,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 11
+VERSION = 12
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -254,7 +254,7 @@ class Iconos(threading.Thread):
 def objetivo(s):
     """Qué señalar en la barra de poderes: (icono a buscar, si es el árbol de talentos). None si no hay punto por gastar."""
     v = s.get("vista") or {}
-    if not s.get("connected") or s.get("game_state") != LIVE or not v.get("sube"):
+    if not v.get("flecha") or not s.get("connected") or s.get("game_state") != LIVE or not v.get("sube"):
         return None
     if v.get("sube_ico"):
         return v["sube_ico"], False
@@ -332,7 +332,8 @@ def ubicar(barra, icono, otros, k):
 
 
 class Flecha:
-    """Marco y flecha sobre el poder que toca subir. Mira solo la barra de poderes, y solo con un punto sin gastar."""
+    """Marco y flecha sobre el poder que toca subir. Viene apagada: es lo único que mira la pantalla en partida
+    (la barra de poderes, y solo con un punto sin gastar). Se enciende en los ajustes de la página."""
     NADA = "#010203"  # color que Windows deja transparente
 
     def __init__(self, raiz, win, iconos):
@@ -410,41 +411,49 @@ class Flecha:
                          cx - a, y0 + a * 3 // 4, cx - a // 2, y0 + a * 3 // 4, fill=OK, outline=BG, width=max(1, round(k)))
 
 
-class Tienda:
-    """Panel de compras para ponerlo al lado de la tienda. Se abre y se cierra con Ctrl+Alt+I."""
-    def __init__(self, raiz, win, iconos, cfg):
+def compras(s):
+    """Filas del panel de compras: [(nombre, valor, color, icono, caras de rivales)]. Lo que ya sale arriba no se repite."""
+    v = s.get("vista") or {}
+    t = v.get("tienda") or {}
+    if not s.get("connected") or s.get("game_state") != LIVE:
+        return []
+    arriba = (v.get("item") or [""])[0]
+    out = []
+    for nombre, nota, ico in [r for r in t.get("sug") or [] if r[0] != arriba][:2]:
+        nota = nota.split(",")[0]
+        out.append((nombre, "Te alcanza" if nota == "Ya te alcanza" else nota, OK if nota == "Ya te alcanza" else INK, ico, []))
+    for g in t.get("contra") or []:
+        for nombre, _, ico in [r for r in g["its"] if r[0] != arriba][:1]:
+            out.append((nombre, "", INK, ico, g["h"][:2]))
+    return out
+
+
+class Compras:
+    """Qué comprar, pegado debajo del overlay y del mismo ancho. Se oculta y se muestra con Ctrl+Alt+I."""
+    def __init__(self, raiz, win, iconos):
         import tkinter as tk
-        self.win, self.ic, self.cfg, self.foto = win, iconos, cfg, tk.PhotoImage
-        self.abierta = self.puesta = False
-        self.hecho, self.fotos, self.agarre, self.rect, self.sitio = None, {}, None, None, (0, 0)
+        self.win, self.ic, self.foto = win, iconos, tk.PhotoImage
+        self.puesta, self.hecho, self.fotos, self.sitio = False, None, {}, (0, 0)
         self.t = t = tk.Toplevel(raiz)
         t.title("Compras Draft Dota 2")
         t.overrideredirect(True)
         t.attributes("-topmost", True)
-        t.attributes("-alpha", .94)
+        t.attributes("-alpha", .85)
         self.cv = tk.Canvas(t, bg=BG, highlightthickness=1, highlightbackground=LINE)
         self.cv.pack(fill="both", expand=True)
-        self.cv.bind("<Button-1>", lambda e: setattr(self, "agarre", (e.x, e.y)))
-        self.cv.bind("<B1-Motion>", self.mueve)
         t.update_idletasks()
         win.show(t.winfo_id(), False)
 
-    def mueve(self, e):
-        if self.rect and self.agarre:
-            x, y, w, h = self.rect
-            self.cfg["tx"], self.cfg["ty"] = (e.x_root - self.agarre[0] - x) / w, (e.y_root - self.agarre[1] - y) / h
-
-    def paso(self, s, rect, moviendo):
-        """rect es la ventana de Dota si hay que mostrarlo, o None."""
-        ver = bool(self.abierta and rect and s.get("connected") and s.get("game_state") == LIVE)
+    def paso(self, filas, caja, rect):
+        """caja: (x, y, ancho, alto, escala) del overlay de arriba, o None si no se está viendo."""
+        ver = bool(filas and caja)
         if ver != self.puesta:
             self.puesta, self.hecho = ver, None
             self.win.show(self.t.winfo_id(), ver)
             self.t.update_idletasks()
         if ver:
-            self.rect = rect
-            self.dibuja((s.get("vista") or {}).get("tienda") or {}, rect)
-            self.win.style(self.t.winfo_id(), not moviendo)
+            self.dibuja(filas, caja, rect)
+            self.win.style(self.t.winfo_id(), True)
             self.win.place(self.t.winfo_id(), *self.sitio)
 
     def imagen(self, k, w, h):
@@ -455,51 +464,45 @@ class Tienda:
             self.fotos[k, w, h] = self.foto(master=self.t, data=self.ic.celda(m, w, h), format="png")
         return self.fotos[k, w, h]
 
-    def dibuja(self, d, rect):
-        x, y, w, h = rect
-        k = h / 1080
+    def dibuja(self, filas, caja, rect):
+        X, Y, W, H0, k = caja
         px = lambda v: max(1, round(v * k))
-        bloques = [("Lo que sigue para ti", [], d["sug"])] if d.get("sug") else []
-        bloques += [(g["t"], g["h"], g["its"]) for g in d.get("contra") or [] if g["its"]]
-        listas = [bool(self.imagen(i, px(48), px(35))) for _, _, its in bloques for *_, i in its]
-        caras = [bool(self.imagen(i, px(36), px(20))) for _, hs, _ in bloques for i in hs]
-        W = px(300)
-        H = px(14) + sum(px(34) + px(44) * len(its) for _, _, its in bloques) if bloques else px(64)
-        self.cfg["tx"], self.cfg["ty"] = min(max(self.cfg["tx"], 0), 1 - W / w), min(max(self.cfg["ty"], .05), max(.05, 1 - H / h))
-        self.sitio = x + round(self.cfg["tx"] * w), y + round(self.cfg["ty"] * h)
-        clave = (json.dumps(bloques), listas, caras, W, H)
+        alto, iw = px(31), px(50) if self.ic else 0
+        H, y = px(30) + alto * len(filas) + px(4), Y + H0 + px(6)
+        if y + H > rect[1] + rect[3]:  # no cabe abajo: va encima, o al lado si tampoco cabe
+            y = Y - H - px(6)
+        self.sitio = (X, y) if y >= rect[1] else (X + W + px(6) if X + 2 * W < rect[0] + rect[2] else X - W - px(6), Y)
+        listas = [bool(self.imagen(i, iw, alto)) for *_, i, _ in filas] if self.ic else []
+        caras = [bool(self.imagen(i, px(40), px(23))) for *_, hs in filas for i in hs]
+        clave = (filas, listas, caras, W, H, k)
         if clave == self.hecho:
             return
         self.hecho = clave
+        if len(self.fotos) > 80:
+            self.fotos.clear()
         self.t.geometry(f"{W}x{H}+{self.sitio[0]}+{self.sitio[1]}")
         c = self.cv
         c.delete("all")
-        c.create_rectangle(0, 0, W, px(4), fill=WARN, width=0)
-
-        def texto(tx, ty, t, col, font, hasta):
-            i = c.create_text(tx, ty, anchor="w", text=t, fill=col, font=font)
-            while t and c.bbox(i)[2] > hasta:
-                t = t[:-1]
-                c.itemconfigure(i, text=t.rstrip(" .,") + "…")
-        if not bloques:
-            return texto(px(12), px(34), "Aún no sé qué sugerirte", MUT, (TEXTO, -px(15)), W - px(8))
-        yy = px(8)
-        for t, hs, its in bloques:
-            fin = W - px(10)
+        c.create_text(px(10), px(16), anchor="w", text="Qué comprar", fill=MUT, font=(TEXTO, -px(14)))
+        yy = px(30)
+        for nombre, val, col, ico, hs in filas:
+            mid, fin = yy + alto // 2, W - px(10)
+            f = self.imagen(ico, iw, alto) if iw else None
+            if f:
+                c.create_image(0, yy, anchor="nw", image=f)
             for i in hs:
-                f = self.imagen(i, px(36), px(20))
+                f = self.imagen(i, px(40), px(23))
                 if f:
-                    c.create_image(fin, yy + px(18), anchor="e", image=f)
-                    fin -= px(40)
-            texto(px(12), yy + px(18), t, WARN, (TEXTO, -px(15)), fin - px(4))
-            yy += px(34)
-            for nombre, nota, i in its:
-                f = self.imagen(i, px(48), px(35))
-                if f:
-                    c.create_image(px(12), yy + px(20), anchor="w", image=f)
-                texto(px(70), yy + px(11), nombre, INK, (TEXTO, -px(16), "bold"), W - px(8))
-                texto(px(70), yy + px(30), nota, OK if nota.startswith("Ya te alcanza") else MUT, (TEXTO, -px(13)), W - px(8))
-                yy += px(44)
+                    c.create_image(fin, mid, anchor="e", image=f)
+                    fin -= px(43)
+            if val:
+                i = c.create_text(fin, mid, anchor="e", text=val, fill=col, font=(NUMERO, -px(15), "bold"))
+                fin = c.bbox(i)[0]
+            i = c.create_text(iw + px(8), mid, anchor="w", text=nombre, fill=INK, font=(TEXTO, -px(17)))
+            while nombre and c.bbox(i)[2] > fin - px(6):
+                nombre = nombre[:-1]
+                c.itemconfigure(i, text=nombre.rstrip() + "…")
+            yy += alto
 
 
 class Windows:
@@ -575,7 +578,7 @@ class Overlay:
         import tkinter as tk
         self.foto, self.fotos, self.ic = tk.PhotoImage, {}, iconos
         self.d, self.win = datos, win
-        self.cfg = {"x": .015, "y": .19, "k": 1.0, "dx": .9, "dy": .17, "dk": 1.0, "tx": .65, "ty": .17}  # fracción de la ventana de Dota; d = draft, t = tienda
+        self.cfg = {"x": .015, "y": .19, "k": 1.0, "dx": .9, "dy": .17, "dk": 1.0, "compras": 1.0}  # fracción de la ventana de Dota; d = draft
         try:
             with open(CFG, encoding="utf-8") as f:
                 self.cfg.update({k: float(v) for k, v in json.load(f).items() if k in self.cfg})
@@ -597,7 +600,8 @@ class Overlay:
         r.update_idletasks()
         win.show(r.winfo_id(), False)
         self.flecha = Flecha(r, win, iconos) if iconos and mss else None
-        self.tienda = Tienda(r, win, iconos, self.cfg)
+        self.compras = Compras(r, win, iconos)
+        self.caja = None
         win.hotkeys("OPI", self.keys.append)
 
     def zoom(self, d):
@@ -638,7 +642,8 @@ class Overlay:
             if tecla == "O":
                 self.hidden = not self.hidden
             elif tecla == "I":
-                self.tienda.abierta = not self.tienda.abierta
+                self.cfg["compras"] = 0.0 if self.cfg["compras"] else 1.0
+                self.save()
             else:
                 self.move = not self.move
                 if self.move:
@@ -650,7 +655,6 @@ class Overlay:
             self.rect = front
         if self.flecha:
             self.flecha.paso(self.d.s, front if not self.hidden and self.d.vivo() else None)
-        self.tienda.paso(self.d.s, self.rect if (front or self.move) and not self.hidden and self.d.vivo() else None, self.move)
         ls = self.d.lineas()
         self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
@@ -664,6 +668,8 @@ class Overlay:
         if show:
             self.draw(ls)
             self.win.style(self.tk.winfo_id(), not self.move)
+            self.win.place(self.tk.winfo_id(), *self.caja[:2])
+        self.compras.paso(compras(self.d.s) if show and self.cfg["compras"] and self.d.vivo() else [], self.caja if show else None, self.rect)
 
     @staticmethod
     def destacada(ls):
@@ -688,8 +694,9 @@ class Overlay:
         self.cfg[self.m + "x"] = min(max(self.cfg[self.m + "x"], 0), 1 - W / w)
         self.cfg[self.m + "y"] = min(max(self.cfg[self.m + "y"], .14), 1 - H / h)
         X, Y = x + round(self.cfg[self.m + "x"] * w), y + round(self.cfg[self.m + "y"] * h)
+        self.caja = (X, Y, W, H, k)
         geo = f"{W}x{H}+{X}+{Y}"
-        if (geo, ls, pics) == self.drawn and (self.tk.winfo_x(), self.tk.winfo_y()) == (X, Y):
+        if (geo, ls, pics) == self.drawn:
             return
         self.drawn = (geo, ls, pics)
         self.tk.geometry(geo)
@@ -739,7 +746,7 @@ def main():
     else:
         print("Overlay: sin iconos porque falta OpenCV. Abre iniciar-lector.bat, que lo instala.", flush=True)
     o = Overlay(d, win, min(1, max(.3, a.opacidad)), ic)
-    print("Overlay listo. Ctrl+Alt+O lo oculta o muestra; Ctrl+Alt+P permite arrastrarlo y cambiar su tamaño con la rueda; Ctrl+Alt+I abre el panel de compras.", flush=True)
+    print("Overlay listo. Ctrl+Alt+O lo oculta o muestra; Ctrl+Alt+P permite arrastrarlo y cambiar su tamaño con la rueda; Ctrl+Alt+I oculta o muestra qué comprar.", flush=True)
     o.tick()
     o.tk.mainloop()
 
