@@ -23,7 +23,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 12
+VERSION = 13
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -35,8 +35,9 @@ TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
 # id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/index.html
 AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 36000),
           ("oro", "Runas de oro", 240, 240, 36000), ("sab", "Sabiduría", 420, 420, 36000),
-          ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080)]
-NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm"]  # encendidos si la página no dice otra cosa
+          ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080),
+          ("noche", "Noche", 300, 600, 36000), ("dia", "Día", 600, 600, 36000)]
+NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm", "noche", "dia"]  # encendidos si la página no dice otra cosa
 
 RUNAS = ("agua", "poder", "oro", "sab")  # estas salen siempre, aunque les quites la voz
 
@@ -88,6 +89,8 @@ def lineas(s, passed=0):
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
         if t is not None and (k in on or k in RUNAS) and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
             nxt.append((t - c, name, k))
+    if len(cielo := [x for x in nxt if x[2] in ("noche", "dia")]) == 2:
+        nxt.remove(max(cielo))  # solo el cambio que sigue
     out = callada + sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
     if s.get("ulti"):
         name, cd = s["ulti"]
@@ -163,6 +166,12 @@ def dibujo(k):
     elif k == "loto":
         for a, h in ((-68, "D9659A"), (68, "D9659A"), (-35, "EE8DB6"), (35, "EE8DB6"), (0, "FFC4DA")):
             t = np.deg2rad(a); cv2.ellipse(m, ((float(64 + 42 * np.sin(t)), float(104 - 42 * np.cos(t))), (34.0, 84.0), float(a)), col(h), -1)
+    elif k == "noche":
+        cir(60, 64, 50, "B9C4F5"); cv2.circle(m, (84, 50), 42, (0, 0, 0, 0), -1)
+    elif k == "dia":
+        for a in range(0, 360, 45):
+            t = np.deg2rad(a); cv2.line(m, (64, 64), (round(64 + 56 * np.cos(t)), round(64 + 56 * np.sin(t))), col("FFC857"), 11)
+        cir(64, 64, 33, "FFDF8E")
     elif k == "rec":
         cv2.ellipse(m, (64, 66), (42, 42), 0, -50, 215, col("7ED6A2"), 17); pol([(64, 2), (110, 26), (68, 62)], "7ED6A2")
     elif k == "talento":

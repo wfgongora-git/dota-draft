@@ -1374,11 +1374,13 @@ const AV=[
   ['sab','Sabiduría','Cada 7 min, con 30 segundos de anticipación',1,420,420,2520,30,'sabiduría'],
   ['stack','Stack','Cada minuto, de 1:55 a 14:55',1,115,60,895,15,'stack'],
   ['torm','Tormentor','El primero, a los 15:00, un minuto antes',1,900,900,900,60,'Tormentor'],
-  ['loto','Lotos','Cada 3 min, hasta 18:00',0,180,180,1080,20,'lotos']];
+  ['loto','Lotos','Cada 3 min, hasta 18:00',0,180,180,1080,20,'lotos'],
+  ['noche','Noche','Cada 5 minutos: noche a los 5:00, día a los 10:00…',1,300,600,36000,20,'llega la noche'],
+  ['dia','Día','',1,600,600,36000,20,'llega el día']]; // comparten el interruptor de noche
 const RUNA={agua:240,poder:36e3,oro:36e3,sab:36e3}; // sus contadores salen siempre; los límites de arriba son de la voz
 const BB=1500; // recompra: desde el minuto 25
 let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},compra={k:null,falta:false,ok:0,dichos:{}},avPoll=0,voz=null;
-const avVe=x=>av.si[x[0]]||(x[3]&&!av.no[x[0]]);
+const avVe=x=>{const k=x[0]==='dia'?'noche':x[0];return av.si[k]||(x[3]&&!av.no[k])};
 const mmss=t=>{const s=Math.abs(Math.floor(t));return (t<0?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 // El reloj sigue corriendo entre un dato de Dota y el siguiente, salvo en pausa
 const hora=()=>reloj?reloj.c+(reloj.p?0:Math.min(15,(performance.now()-reloj.t)/1000)):null;
@@ -1515,7 +1517,7 @@ function renderAv(){
   $('avOn').textContent=av.on?'Silenciar avisos':'Activar avisos por voz';$('avOn').setAttribute('aria-pressed',av.on);
   $('avT').textContent=av.on&&!tk?'Toca cualquier parte de la página para que pueda sonar.':c===null?(av.on?'Avisos activados: empiezan solos con la partida.':'Te digo en voz alta las runas, cuándo stackear y si te quedas sin recompra.'):reloj.p?'Partida en pausa.':av.on?($('avT').dataset.u?'Último aviso: '+$('avT').dataset.u:'Avisos activados.'):'Los avisos por voz están apagados.';
   const l=[];
-  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(x[0]!=='stack'||t-c<=20))l.push([t,x[1]])}
+  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(x[0]!=='stack'||t-c<=20)&&!(x[0]==='noche'&&c>300&&Math.floor(c/300)%2)&&!(x[0]==='dia'&&Math.floor(c/300)%2===0))l.push([t,x[1]])}
   l.sort((a,b)=>a[0]-b[0]);
   const g=l.shift();
   $('avG').className=g&&c!==null&&g[0]-Math.floor(c)<=30?'urge':'';
@@ -1541,7 +1543,7 @@ function renderAv(){
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
-$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+$('avO').innerHTML=[...AV.filter(x=>x[0]!=='dia').map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});

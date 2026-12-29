@@ -1383,11 +1383,13 @@ const AV=[
   ['sab','Sabiduría','Cada 7 min, con 30 segundos de anticipación',1,420,420,2520,30,'sabiduría'],
   ['stack','Stack','Cada minuto, de 1:55 a 14:55',1,115,60,895,15,'stack'],
   ['torm','Tormentor','El primero, a los 15:00, un minuto antes',1,900,900,900,60,'Tormentor'],
-  ['loto','Lotos','Cada 3 min, hasta 18:00',0,180,180,1080,20,'lotos']];
+  ['loto','Lotos','Cada 3 min, hasta 18:00',0,180,180,1080,20,'lotos'],
+  ['noche','Noche','Cada 5 minutos: noche a los 5:00, día a los 10:00…',1,300,600,36000,20,'llega la noche'],
+  ['dia','Día','',1,600,600,36000,20,'llega el día']]; // comparten el interruptor de noche
 const RUNA={agua:240,poder:36e3,oro:36e3,sab:36e3}; // sus contadores salen siempre; los límites de arriba son de la voz
 const BB=1500; // recompra: desde el minuto 25
 let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},compra={k:null,falta:false,ok:0,dichos:{}},avPoll=0,voz=null;
-const avVe=x=>av.si[x[0]]||(x[3]&&!av.no[x[0]]);
+const avVe=x=>{const k=x[0]==='dia'?'noche':x[0];return av.si[k]||(x[3]&&!av.no[k])};
 const mmss=t=>{const s=Math.abs(Math.floor(t));return (t<0?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 // El reloj sigue corriendo entre un dato de Dota y el siguiente, salvo en pausa
 const hora=()=>reloj?reloj.c+(reloj.p?0:Math.min(15,(performance.now()-reloj.t)/1000)):null;
@@ -1524,7 +1526,7 @@ function renderAv(){
   $('avOn').textContent=av.on?'Silenciar avisos':'Activar avisos por voz';$('avOn').setAttribute('aria-pressed',av.on);
   $('avT').textContent=av.on&&!tk?'Toca cualquier parte de la página para que pueda sonar.':c===null?(av.on?'Avisos activados: empiezan solos con la partida.':'Te digo en voz alta las runas, cuándo stackear y si te quedas sin recompra.'):reloj.p?'Partida en pausa.':av.on?($('avT').dataset.u?'Último aviso: '+$('avT').dataset.u:'Avisos activados.'):'Los avisos por voz están apagados.';
   const l=[];
-  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(x[0]!=='stack'||t-c<=20))l.push([t,x[1]])}
+  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(x[0]!=='stack'||t-c<=20)&&!(x[0]==='noche'&&c>300&&Math.floor(c/300)%2)&&!(x[0]==='dia'&&Math.floor(c/300)%2===0))l.push([t,x[1]])}
   l.sort((a,b)=>a[0]-b[0]);
   const g=l.shift();
   $('avG').className=g&&c!==null&&g[0]-Math.floor(c)<=30?'urge':'';
@@ -1550,7 +1552,7 @@ function renderAv(){
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
-$('avO').innerHTML=[...AV.map(x=>[x[0],x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+$('avO').innerHTML=[...AV.filter(x=>x[0]!=='dia').map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
@@ -2277,7 +2279,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 12  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 13  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
@@ -3267,7 +3269,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 12
+VERSION = 13
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -3279,8 +3281,9 @@ TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
 # id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/index.html
 AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 36000),
           ("oro", "Runas de oro", 240, 240, 36000), ("sab", "Sabiduría", 420, 420, 36000),
-          ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080)]
-NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm"]  # encendidos si la página no dice otra cosa
+          ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080),
+          ("noche", "Noche", 300, 600, 36000), ("dia", "Día", 600, 600, 36000)]
+NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm", "noche", "dia"]  # encendidos si la página no dice otra cosa
 
 RUNAS = ("agua", "poder", "oro", "sab")  # estas salen siempre, aunque les quites la voz
 
@@ -3332,6 +3335,8 @@ def lineas(s, passed=0):
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
         if t is not None and (k in on or k in RUNAS) and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
             nxt.append((t - c, name, k))
+    if len(cielo := [x for x in nxt if x[2] in ("noche", "dia")]) == 2:
+        nxt.remove(max(cielo))  # solo el cambio que sigue
     out = callada + sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
     if s.get("ulti"):
         name, cd = s["ulti"]
@@ -3407,6 +3412,12 @@ def dibujo(k):
     elif k == "loto":
         for a, h in ((-68, "D9659A"), (68, "D9659A"), (-35, "EE8DB6"), (35, "EE8DB6"), (0, "FFC4DA")):
             t = np.deg2rad(a); cv2.ellipse(m, ((float(64 + 42 * np.sin(t)), float(104 - 42 * np.cos(t))), (34.0, 84.0), float(a)), col(h), -1)
+    elif k == "noche":
+        cir(60, 64, 50, "B9C4F5"); cv2.circle(m, (84, 50), 42, (0, 0, 0, 0), -1)
+    elif k == "dia":
+        for a in range(0, 360, 45):
+            t = np.deg2rad(a); cv2.line(m, (64, 64), (round(64 + 56 * np.cos(t)), round(64 + 56 * np.sin(t))), col("FFC857"), 11)
+        cir(64, 64, 33, "FFDF8E")
     elif k == "rec":
         cv2.ellipse(m, (64, 66), (42, 42), 0, -50, 215, col("7ED6A2"), 17); pol([(64, 2), (110, 26), (68, 62)], "7ED6A2")
     elif k == "talento":

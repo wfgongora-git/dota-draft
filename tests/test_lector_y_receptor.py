@@ -371,3 +371,10 @@ def test_filas_de_compras():
     assert O.compras(s) == [("Blink Dagger", "Te alcanza", O.OK, "items/blink", []), ("Satanic", "Faltan 5.000", O.INK, "", []),
                             ("Monkey King Bar", "", O.INK, "items/monkey_king_bar", ["heroes/a", "heroes/b"])]
     assert O.compras({**s, "vista": None}) == O.compras({**s, "connected": False}) == O.compras({**s, "game_state": "x"}) == []
+
+
+def test_noche_y_dia():
+    s = lambda c: {"connected": True, "game_state": O.LIVE, "clock": c, "age": 0, "vista": {"avisos": ["noche", "dia"]}}
+    f = lambda c: [r[:2] for r in O.lineas(s(c)) if r[3] in ("noche", "dia")]
+    assert f(280) == [("Noche", "0:20")] and f(301) == [("Día", "4:59")] and f(2334) == [("Día", "1:06")] and f(2401) == [("Noche", "4:59")]
+    assert not [r for r in O.lineas({**s(280), "vista": {"avisos": []}}) if r[3] in ("noche", "dia")]
