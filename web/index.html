@@ -383,7 +383,7 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
   </ol>
   <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
   <h3>Overlay: lo importante encima del juego</h3>
-  <div class="note">Descarga <a href="overlay.py" download>overlay.py</a> en la misma carpeta del lector: se abre con el mismo .bat. <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+P</b> sirve para moverlo. Deja esta página abierta, porque es la que calcula las sugerencias.</div>
+  <div class="note">Descarga <a href="overlay.py" download>overlay.py</a> en la misma carpeta del lector: se abre con el mismo .bat. <b>Ctrl+Alt+I</b> abre y cierra el panel de compras, <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+P</b> sirve para moverlo. Deja esta página abierta, porque es la que calcula las sugerencias.</div>
   <h3>Lector de pantalla: aliados, enemigos y bans</h3>
   <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download>lector.py</a> e <a href="iniciar-lector.bat" download>iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
 </details>
@@ -1653,6 +1653,13 @@ function proximo(){
 // --- Overlay: la página calcula y overlay.py solo dibuja ---
 let ovOn=false,ovK='',ovT=0,ovCarga=false;
 const ico=p=>((p||'').match(/dota_react\/((?:heroes|items|abilities)\/[a-z0-9_]+)\.png/)||[])[1]||''; // imagen que dibuja el overlay
+// Panel para la tienda: lo que sigue en tu ruta y qué comprar contra cada amenaza de los rivales
+function tienda(buy){
+  const f=x=>{const g=progress(x.key);return [x.it.dname||x.key,!g?'':g.left?`Faltan ${num(g.left)}`:'Ya te alcanza',ico(x.it.img)]};
+  const r=ruta(own).filter(x=>!tiene(x.key)).slice(0,4),sug=r.map(x=>{const y=f(x);y[1]+=(y[1]?', ':'')+cuando(x);return y}),ya=new Set(r.map(x=>x.key)),g={};
+  for(const x of buy)if(!tiene(x.key)&&!ya.has(x.key))(g[x.tag]=g[x.tag]||[]).push(x);
+  return {sug,contra:Object.entries(g).slice(0,3).map(([t,l])=>({t:'Contra '+NEED[t][0],h:st.e.map(e=>[e,Math.max(0,...(TH[e]||[]).filter(z=>z[0]===t).map(z=>z[1]))]).filter(z=>z[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,3).map(z=>ico(by[z[0]].img)),its:l.slice(0,2).map(x=>[x.it.dname||x.key,x.why,ico(x.it.img)])}))};
+}
 function publicar(s){
   ovOn=!!s.overlay;
   const drafting=DRAFT.includes(s.game_state);
@@ -1671,6 +1678,7 @@ function publicar(s){
     const x=proximo(),h=own?toca(own):null;
     if(h&&h.nuevo){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n;d.sube_ico=ico(h.img)}
     if(x){d.item=[x.it.dname||x.key,progress(x.key).left];d.item_ico=ico(x.it.img)}
+    if(listos&&own)d.tienda=tienda(st.e.length?counters(own).slice(0,8):[]);
   }
   const k=JSON.stringify(d);
   if(k===ovK&&Date.now()-ovT<8000)return;

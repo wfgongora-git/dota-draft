@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 10  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 11  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
@@ -306,6 +306,12 @@ def on_vista(d, now):
     num = lambda v, top: v if type(v) is int and 0 <= v <= top else None
     pair = lambda v: v if isinstance(v, list) and len(v) == 2 else ["", ""]
     ico = lambda v: v if isinstance(v, str) and re.fullmatch(r"(heroes|items|abilities)/[a-z0-9_]{1,80}", v) else ""
+    fila = lambda r: [txt(r[0]), r[1][:80] if isinstance(r[1], str) else "", ico(r[2])] if isinstance(r, list) and len(r) == 3 and txt(r[0]) else None
+    filas = lambda v, n: [f for f in map(fila, v[:n]) if f] if isinstance(v, list) else []
+    td = obj(d, "tienda")
+    grupos = [g for g in td["contra"][:3] if isinstance(g, dict)] if isinstance(td.get("contra"), list) else []
+    panel = {"sug": filas(td.get("sug"), 4), "contra": [{"t": txt(g.get("t")), "h": [i for i in map(ico, g["h"][:3]) if i] if isinstance(g.get("h"), list) else [],
+                                                       "its": filas(g.get("its"), 2)} for g in grupos]}
     icos = d["icos"] if isinstance(d.get("icos"), list) else []
     rows = [(txt(a), txt(b), ico(icos[i]) if i < len(icos) else "") for i, (a, b) in enumerate(map(pair, d["rows"][:4]))] if isinstance(d.get("rows"), list) else []
     name, left = pair(d.get("item"))
@@ -316,6 +322,7 @@ def on_vista(d, now):
         VISTA.update(pct=num(d.get("pct"), 100), title=txt(d.get("title")), rows=[r[:2] for r in rows if r[0]],
                      icos=[r[2] for r in rows if r[0]],  # aparte: un overlay viejo espera filas de dos
                      item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
+                     tienda=panel if panel["sug"] or panel["contra"] else None,
                      item_ico=ico(d.get("item_ico")),
                      voz="toca" if d.get("voz") == "toca" else "",
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),

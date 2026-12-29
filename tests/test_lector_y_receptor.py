@@ -349,3 +349,15 @@ def test_que_senalar():
     assert O.objetivo({**s, "connected": False}) is None
     assert G.poderes({"abilities": {"ability10": {"name": "j"}, "ability2": {"name": "c"}, "ability0": {"name": "a"}, "ability1": {"name": "../x"}}}) == ["a", "c", "j"]
     assert G.poderes({}) == []
+
+
+def test_panel_de_compras():
+    G.on_game({"map": {"game_state": G.LIVE, "matchid": "81", "clock_time": 900}, "player": {"team_name": "dire"}, "hero": {"id": 2}}, 8000)
+    v = {"match_id": "81", "tienda": {"sug": [["Black King Bar", "Faltan 1.150, min 18 a 24", "items/black_king_bar"], ["x"], 7, ["", "a", ""]],
+         "contra": [{"t": "Contra su evasión", "h": ["heroes/axe", "../x", 3], "its": [["Monkey King Bar", "y" * 200, "http://x"]]}, "mal", {"t": 5}]}}
+    assert G.on_web("/gsi/vista", v, 8000) == 200
+    p = G.snapshot(8001)["vista"]["tienda"]
+    assert p["sug"] == [["Black King Bar", "Faltan 1.150, min 18 a 24", "items/black_king_bar"]]
+    assert p["contra"][0] == {"t": "Contra su evasión", "h": ["heroes/axe"], "its": [["Monkey King Bar", "y" * 80, ""]]}
+    for malo in (None, 5, [], {"sug": 3, "contra": {}}):
+        assert G.on_web("/gsi/vista", {"match_id": "81", "tienda": malo}, 8001) == 200 and G.snapshot(8002)["vista"]["tienda"] is None
