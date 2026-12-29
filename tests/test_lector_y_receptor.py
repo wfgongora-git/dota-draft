@@ -315,10 +315,10 @@ def test_flecha_sobre_el_poder():
         m = cv2.resize(r.integers(0, 255, (9, 9, 3), np.uint8), (128, 128), interpolation=cv2.INTER_CUBIC)
         return np.dstack([m, np.full((128, 128), 255, np.uint8)])
     ics = [icono() for _ in range(5)]
-    for k in (1, 1440 / 1080, 720 / 1080):
-        lado, barra = round(48 * k), np.full((round(80 * k), round(960 * k), 3), 30, np.uint8)
+    for k, base in ((1, 48), (1, 57), (1, 64), (1, 74), (1440 / 1080, 48), (1440 / 1080, 64), (720 / 1080, 48), (720 / 1080, 64)):
+        lado, barra = round(base * k), np.full((round(130 * k), round(960 * k), 3), 30, np.uint8)
         for i, m in enumerate(ics[:4]):
-            x, y = round((300 + 58 * i) * k), round(17 * k)
+            x, y = round((300 + (base + 10) * i) * k), round(35 * k)
             p = cv2.resize(m[:, :, :3], (lado, lado), interpolation=cv2.INTER_AREA)
             if i == 1:
                 p = cv2.cvtColor(cv2.cvtColor(p, cv2.COLOR_BGR2GRAY) // 2, cv2.COLOR_GRAY2BGR)
@@ -326,7 +326,7 @@ def test_flecha_sobre_el_poder():
             cv2.putText(barra, "110", (x + lado // 2, y + lado - 2), 0, .4 * k, (255, 200, 90), 1)
         for i, m in enumerate(ics[:4]):
             x, y, n = O.ubicar(barra, m, k)
-            assert abs(x - (300 + 58 * i) * k) <= 2 and abs(y - 17 * k) <= 2 and abs(n - lado) <= 2
+            assert abs(x - (300 + (base + 10) * i) * k) <= 3 and abs(y - 35 * k) <= 3 and abs(n - lado) <= 3
         assert O.ubicar(barra, ics[4], k) is None and O.ubicar(np.zeros_like(barra), ics[0], k) is None
 
 

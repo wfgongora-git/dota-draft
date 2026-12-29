@@ -23,7 +23,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 8
+VERSION = 9
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -263,10 +263,10 @@ def objetivo(s):
 
 def ubicar(barra, icono, k):
     """(x, y, lado) del poder dentro de la imagen de la barra, o None si no está claro.
-    Compara solo la franja del centro: arriba va la tecla y abajo el maná. En gris, porque así salen los no aprendidos."""
+    El tamaño cambia con la cantidad de poderes del héroe. Compara solo la franja del centro: arriba va la tecla y abajo el maná. En gris, porque así salen los no aprendidos."""
     g, t = cv2.cvtColor(barra, cv2.COLOR_BGR2GRAY), cv2.cvtColor(icono[:, :, :3], cv2.COLOR_BGR2GRAY)
     mejor = (0, None)
-    for lado in sorted({round(n * k) for n in range(44, 51)}):
+    for lado in sorted({round(n * k) for n in range(44, 79, 2)}):
         x0, x1, y0, y1 = (round(lado * f) for f in (.06, .94, .28, .74))
         p = cv2.resize(t, (lado, lado), interpolation=cv2.INTER_AREA)[y0:y1, x0:x1]
         if p.shape[0] < 8 or p.shape[0] > g.shape[0] or p.shape[1] > g.shape[1] or p.std() < 4:
@@ -274,7 +274,7 @@ def ubicar(barra, icono, k):
         _, v, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(g, p, cv2.TM_CCOEFF_NORMED))
         if v > mejor[0]:
             mejor = (v, (x - x0, y - y0, lado))
-    return mejor[1] if mejor[0] >= .88 else None  # el correcto da .93 o más; el que más se parece de otros héroes, .84
+    return mejor[1] if mejor[0] >= .89 else None  # el correcto da .92 o más; el que más se parece de otros héroes, .87
 
 
 class Flecha:
@@ -301,12 +301,12 @@ class Flecha:
         if m is None:
             return None
         self.sct = self.sct or getattr(mss, "MSS", mss.mss)()
-        caja = {"left": x + round(w / 2 - 480 * k), "top": y + h - round(150 * k), "width": round(960 * k), "height": round(80 * k)}
+        caja = {"left": x + round(w / 2 - 480 * k), "top": y + h - round(180 * k), "width": round(960 * k), "height": round(130 * k)}
         p = ubicar(np.ascontiguousarray(np.asarray(self.sct.grab(caja))[:, :, :3]), m, k)
         if not p:
             return None
         px, py, lado = caja["left"] + p[0], caja["top"] + p[1], p[2]
-        return (px - round(112 * k), py - round(4 * k), round(58 * k), True) if que[1] else (px, py, lado, False)
+        return (px - round(112 * k), py + lado // 2 - round(27 * k), round(58 * k), True) if que[1] else (px, py, lado, False)
 
     def paso(self, s, rect):
         """rect es la ventana de Dota si está al frente, o None."""
