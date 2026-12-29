@@ -1599,6 +1599,15 @@ function applyState(s){
     if(!st.a.includes(h.id)){drop(h.id);if(st.a.length<5)st.a.push(h.id)}
     if(st.a.includes(h.id)){own=h.id;ch=true}
   }
+  // Demo Hero, página abierta a mitad de partida o cambio de héroe con un aliado: en partida manda el que dice Dota
+  if(h&&jugando(gs)&&own!==h.id&&!ign.has(h.id)){
+    if(!st.a.includes(h.id)){
+      if(!s.match_id||s.match_id!==lastMatch){clearDraft();if(st.a.length+st.e.length)st={...st,a:[],e:[]}}
+      drop(h.id);const i=st.a.indexOf(own);
+      if(i>=0)st.a[i]=h.id;else if(st.a.length<5)st.a.push(h.id);
+    }
+    if(st.a.includes(h.id)){own=h.id;ch=true}
+  }
   const pk=s.picks;
   if(pk&&drafting){
     if((pk.version||1)<LECTOR)extra=' · lector viejo: descarga lector.py otra vez';

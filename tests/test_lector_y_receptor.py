@@ -318,22 +318,34 @@ def test_flecha_sobre_el_poder():
     for k, base in ((1, 48), (1, 57), (1, 64), (1, 74), (1440 / 1080, 48), (1440 / 1080, 64), (720 / 1080, 48), (720 / 1080, 64)):
         lado, barra = round(base * k), np.full((round(130 * k), round(960 * k), 3), 30, np.uint8)
         for i, m in enumerate(ics[:4]):
-            x, y = round((300 + (base + 10) * i) * k), round(35 * k)
+            x, y = round((300 + round(base * 1.24) * i) * k), round(35 * k)
             p = cv2.resize(m[:, :, :3], (lado, lado), interpolation=cv2.INTER_AREA)
             if i == 1:
                 p = cv2.cvtColor(cv2.cvtColor(p, cv2.COLOR_BGR2GRAY) // 2, cv2.COLOR_GRAY2BGR)
             barra[y:y + lado, x:x + lado] = p
             cv2.putText(barra, "110", (x + lado // 2, y + lado - 2), 0, .4 * k, (255, 200, 90), 1)
         for i, m in enumerate(ics[:4]):
-            x, y, n = O.ubicar(barra, m, k)
-            assert abs(x - (300 + (base + 10) * i) * k) <= 3 and abs(y - 35 * k) <= 3 and abs(n - lado) <= 3
-        assert O.ubicar(barra, ics[4], k) is None and O.ubicar(np.zeros_like(barra), ics[0], k) is None
+            x, y, n = O.ubicar(barra, m, [], k)
+            assert abs(x - (300 + round(base * 1.24) * i) * k) <= 3 and abs(y - 35 * k) <= 3 and abs(n - lado) <= 3
+        assert O.ubicar(barra, ics[4], [(o, 1) for o in ics[:4]], k) is None and O.ubicar(np.zeros_like(barra), ics[0], [(o, -1) for o in ics[1:]], k) is None
+        if k < 1:
+            continue
+        # la ulti sin aprender, casi una mancha, se busca en la fila de otro poder y del lado que toca
+        x, y = round((300 + round(base * 1.24) * 3) * k), round(35 * k)
+        p = cv2.resize(cv2.cvtColor(ics[3][:, :, :3], cv2.COLOR_BGR2GRAY), (lado, lado), interpolation=cv2.INTER_AREA).astype(np.float32)
+        barra[y:y + lado, x:x + lado] = np.clip(p * .12 + 40 + r.normal(0, 2, p.shape), 0, 255).astype(np.uint8)[:, :, None]
+        guia = O.claro(barra, ics[0], k)
+        a, b, _ = O.en_fila(barra, ics[3], guia, 1, k)
+        assert abs(a - x) <= 4 and abs(b - y) <= 4
+        assert O.en_fila(barra, ics[3], guia, -1, k) is None and O.en_fila(barra, ics[4], guia, 1, k) is None
+        assert O.sigue(barra, ics[3], (a, b, _), k) and not O.sigue(barra, ics[4], (a, b, _), k)
 
 
 def test_que_senalar():
-    s = {"connected": True, "game_state": O.LIVE, "primera": "axe_berserkers_call", "vista": {"sube": "Battle Hunger", "sube_ico": "abilities/axe_battle_hunger"}}
+    s = {"connected": True, "game_state": O.LIVE, "poderes": ["axe_berserkers_call", "axe_battle_hunger"], "vista": {"sube": "Battle Hunger", "sube_ico": "abilities/axe_battle_hunger"}}
     assert O.objetivo(s) == ("abilities/axe_battle_hunger", False)
     assert O.objetivo({**s, "vista": {"sube": "Un talento", "sube_ico": ""}}) == ("abilities/axe_berserkers_call", True)
     assert O.objetivo({**s, "vista": {"sube": "", "sube_ico": ""}}) is None and O.objetivo({**s, "vista": None}) is None
     assert O.objetivo({**s, "connected": False}) is None
-    assert G.primera({"abilities": {"ability0": {"name": "axe_berserkers_call"}}}) == "axe_berserkers_call" and G.primera({}) == "" == G.primera({"abilities": {"ability0": {"name": "../x"}}})
+    assert G.poderes({"abilities": {"ability10": {"name": "j"}, "ability2": {"name": "c"}, "ability0": {"name": "a"}, "ability1": {"name": "../x"}}}) == ["a", "c", "j"]
+    assert G.poderes({}) == []

@@ -23,7 +23,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 9
+VERSION = 10
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -258,23 +258,77 @@ def objetivo(s):
         return None
     if v.get("sube_ico"):
         return v["sube_ico"], False
-    return ("abilities/" + s["primera"], True) if v["sube"].lower() == "un talento" and s.get("primera") else None
+    return ("abilities/" + s["poderes"][0], True) if v["sube"].lower() == "un talento" and s.get("poderes") else None
 
 
-def ubicar(barra, icono, k):
-    """(x, y, lado) del poder dentro de la imagen de la barra, o None si no está claro.
-    El tamaño cambia con la cantidad de poderes del héroe. Compara solo la franja del centro: arriba va la tecla y abajo el maná. En gris, porque así salen los no aprendidos."""
-    g, t = cv2.cvtColor(barra, cv2.COLOR_BGR2GRAY), cv2.cvtColor(icono[:, :, :3], cv2.COLOR_BGR2GRAY)
-    mejor = (0, None)
-    for lado in sorted({round(n * k) for n in range(44, 79, 2)}):
+def compara(g, icono, lados):
+    """[(parecido, mapa, x0, y0, lado)] del icono en la imagen gris g. Usa solo la franja del centro: arriba va la
+    tecla y abajo el maná. En gris, porque así salen los poderes no aprendidos."""
+    t, out = cv2.cvtColor(icono[:, :, :3], cv2.COLOR_BGR2GRAY), []
+    for lado in lados:
         x0, x1, y0, y1 = (round(lado * f) for f in (.06, .94, .28, .74))
         p = cv2.resize(t, (lado, lado), interpolation=cv2.INTER_AREA)[y0:y1, x0:x1]
-        if p.shape[0] < 8 or p.shape[0] > g.shape[0] or p.shape[1] > g.shape[1] or p.std() < 4:
-            continue
-        _, v, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(g, p, cv2.TM_CCOEFF_NORMED))
-        if v > mejor[0]:
-            mejor = (v, (x - x0, y - y0, lado))
-    return mejor[1] if mejor[0] >= .89 else None  # el correcto da .92 o más; el que más se parece de otros héroes, .87
+        if p.shape[0] >= 8 and p.shape[0] <= g.shape[0] and p.shape[1] <= g.shape[1] and p.std() >= 2:
+            m = np.nan_to_num(cv2.matchTemplate(g, p, cv2.TM_CCOEFF_NORMED), nan=-1, posinf=-1, neginf=-1)
+            out.append((float(m.max()), m, x0, y0, lado))
+    return out
+
+
+def claro(barra, icono, k):
+    """(x, y, lado) de un poder que se ve bien, o None. El tamaño cambia con la cantidad de poderes del héroe."""
+    r = compara(cv2.cvtColor(barra, cv2.COLOR_BGR2GRAY), icono, sorted({round(n * k) for n in range(44, 79, 2)}))
+    v, m, x0, y0, lado = max(r, key=lambda c: c[0], default=(0, None, 0, 0, 0))
+    if v < .89:  # el correcto suele dar .92 o más; el que más se parece de otros héroes, .87
+        return None
+    y, x = np.unravel_index(m.argmax(), m.shape)
+    return int(x) - x0, int(y) - y0, lado
+
+
+def en_fila(barra, icono, guia, sentido, k):
+    """Un poder oscuro o casi liso: se busca solo en la fila de otro que sí se ve, y tiene que ganar por mucho.
+    Mira solo donde puede haber una casilla, a la derecha (1) o a la izquierda (-1) de la guía según el orden de Dota."""
+    gx, gy, gl = guia
+    d = max(3, round(6 * k))
+    alto = max(0, gy + round(gl * .28) - d)  # solo la franja del centro, unos píxeles arriba o abajo
+    g = cv2.cvtColor(barra[alto:gy + round(gl * .74) + 2 * d], cv2.COLOR_BGR2GRAY)
+    r = compara(g, icono, range(max(8, gl - round(2 * k)), gl + round(6 * k) + 1))
+    if not r:
+        return None
+    puntos, otro = [], -1
+    for _, m, x0, y0, lado in r:
+        col = m.max(axis=0)
+        paso = sentido * (np.arange(len(col)) - x0 - gx) / gl  # distancia a la guía, en iconos
+        n = np.maximum(1, np.round(paso / 1.25))
+        col[(n > 6) | (paso < 1.15 * n) | (paso > 1.34 * n)] = -1
+        x = int(col.argmax())
+        puntos.append((float(col[x]), x - x0, int(m[:, x].argmax()) - y0 + alto, lado))
+        col[max(0, x - lado * 2 // 3):x + lado * 2 // 3] = -1
+        otro = max(otro, float(col.max()))
+    v, x, y, lado = max(puntos)
+    return (x, y, lado) if v >= .78 and v - otro >= .1 else None
+
+
+def sigue(barra, icono, p, k):
+    """¿El poder sigue donde estaba? Más tolerante que buscarlo: la flecha ya está dibujada al lado."""
+    x, y, lado = p
+    d = max(2, round(3 * k))
+    y0, x0 = max(0, y + round(lado * .28) - d), max(0, x + round(lado * .06) - d)
+    g = cv2.cvtColor(barra[y0:y + round(lado * .74) + d, x0:x + round(lado * .94) + d], cv2.COLOR_BGR2GRAY)
+    r = compara(g, icono, [lado])
+    return bool(r) and r[0][0] >= .7
+
+
+def ubicar(barra, icono, otros, k):
+    """(x, y, lado) del poder en la imagen de la barra, o None si no está claro.
+    otros: [(icono, sentido)] de los demás poderes; sentido 1 si el que buscas va a su derecha, -1 si a la izquierda."""
+    p = claro(barra, icono, k)
+    if p:
+        return p
+    for o, sentido in otros:
+        guia = claro(barra, o, k)
+        if guia:
+            return en_fila(barra, icono, guia, sentido, k)
+    return None
 
 
 class Flecha:
@@ -284,7 +338,7 @@ class Flecha:
     def __init__(self, raiz, win, iconos):
         import tkinter as tk
         self.win, self.ic, self.sct = win, iconos, None
-        self.que, self.pos, self.luego, self.fallos, self.puesta, self.geo = None, None, 0, 0, False, None
+        self.que, self.pos, self.luego, self.fallos, self.puesta, self.geo, self.visto = None, None, 0, 0, False, None, None
         self.t = t = tk.Toplevel(raiz)
         t.title("Flecha Draft Dota 2")
         t.overrideredirect(True)
@@ -295,28 +349,38 @@ class Flecha:
         t.update_idletasks()
         win.show(t.winfo_id(), False)
 
-    def busca(self, que, rect):
+    def busca(self, que, rect, poderes):
         x, y, w, h = rect
         k, m = h / 1080, self.ic.get(que[0])
         if m is None:
             return None
         self.sct = self.sct or getattr(mss, "MSS", mss.mss)()
         caja = {"left": x + round(w / 2 - 480 * k), "top": y + h - round(180 * k), "width": round(960 * k), "height": round(130 * k)}
-        p = ubicar(np.ascontiguousarray(np.asarray(self.sct.grab(caja))[:, :, :3]), m, k)
+        l = ["abilities/" + n for n in poderes]
+        yo = l.index(que[0]) if que[0] in l else -1
+        otros = [(self.ic.get(n), 1 if i < yo else -1) for i, n in enumerate(l) if i != yo and yo >= 0]
+        otros = [o for o in otros if o[0] is not None]
+        barra = np.ascontiguousarray(np.asarray(self.sct.grab(caja))[:, :, :3])
+        p = self.visto if self.visto and sigue(barra, m, self.visto, k) else ubicar(barra, m, otros, k)
+        self.visto = p
         if not p:
             return None
         px, py, lado = caja["left"] + p[0], caja["top"] + p[1], p[2]
-        return (px - round(112 * k), py + lado // 2 - round(27 * k), round(58 * k), True) if que[1] else (px, py, lado, False)
+        return (px - round(113 * k), py + lado // 2 - round(29 * k), round(58 * k), True) if que[1] else (px, py, lado, False)
 
     def paso(self, s, rect):
         """rect es la ventana de Dota si está al frente, o None."""
         que, ya = objetivo(s) if rect else None, time.monotonic()
+        if s.get("game_state") == LIVE:
+            for n in s.get("poderes") or []:
+                self.ic.get("abilities/" + n)  # se descargan desde ya, para no esperar al subir de nivel
         if (que, rect) != self.que:
-            self.que, self.pos, self.luego, self.fallos = (que, rect), None, 0, 0
+            self.que, self.pos, self.luego, self.fallos, self.visto = (que, rect), None, 0, 0, None
         if que and ya >= self.luego:
-            self.luego, p = ya + 1.5, self.busca(que, rect)
+            p = self.busca(que, rect, s.get("poderes") or [])
+            self.luego = ya + (1.5 if p else .7)
             self.fallos = 0 if p else self.fallos + 1
-            if p or self.fallos >= 2:  # miraste otra unidad o algo tapa la barra
+            if p or self.fallos >= 3:  # miraste otra unidad o algo tapa la barra
                 self.pos = p
         ver = bool(que and self.pos)
         if ver != self.puesta:
@@ -330,7 +394,7 @@ class Flecha:
 
     def dibuja(self, k, sube):
         x, y, lado, arbol = self.pos
-        m, arriba = max(3, round(5 * k)), round(58 * k)  # sobre el poder queda libre el botón "+" de Dota
+        m, arriba = max(3, round(5 * k)), round(78 * k)  # sobre el poder queda libre el botón "+" de Dota
         W, H = lado + 2 * m, lado + m + arriba
         geo, self.sitio = f"{W}x{H}+{x - m}+{y - arriba}", (x - m, y - arriba)
         if (geo, sube) == self.geo:
@@ -340,10 +404,10 @@ class Flecha:
         self.geo = (geo, sube)
         c, g = self.cv, max(2, round(3 * k))
         c.delete("all")
-        (c.create_oval if arbol else c.create_rectangle)(g // 2 + 1, arriba - m + g // 2 + 1, W - g // 2 - 1, H - g // 2 - 1, outline=WARN, width=g)
+        (c.create_oval if arbol else c.create_rectangle)(g // 2 + 1, arriba - m + g // 2 + 1, W - g // 2 - 1, H - g // 2 - 1, outline=OK, width=g)
         cx, y0, a = W // 2, round((2 if sube else 7) * k), round(13 * k)
         c.create_polygon(cx - a // 2, y0, cx + a // 2, y0, cx + a // 2, y0 + a * 3 // 4, cx + a, y0 + a * 3 // 4, cx, y0 + a * 7 // 4,
-                         cx - a, y0 + a * 3 // 4, cx - a // 2, y0 + a * 3 // 4, fill=WARN, outline=BG, width=max(1, round(k)))
+                         cx - a, y0 + a * 3 // 4, cx - a // 2, y0 + a * 3 // 4, fill=OK, outline=BG, width=max(1, round(k)))
 
 
 class Windows:
