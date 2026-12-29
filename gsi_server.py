@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 7  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 8  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
@@ -168,6 +168,12 @@ def habilidades(d):
             if isinstance(a.get("name"), str) and NOMBRE.fullmatch(a["name"]) and type(a.get("level")) is int and 0 < a["level"] < 10]
 
 
+def primera(d):
+    """El poder de la primera casilla: junto a él está el árbol de talentos."""
+    n = obj(obj(d, "abilities"), "ability0").get("name")
+    return n if isinstance(n, str) and NOMBRE.fullmatch(n) else ""
+
+
 def talentos(h):
     """Cuántos talentos llevas, o None si no lo dice."""
     l = [h[f"talent_{i}"] for i in range(1, 9) if type(h.get(f"talent_{i}")) is bool]
@@ -213,6 +219,7 @@ def compact(d):
         "paused": m.get("paused") is True,
         "ulti": ulti(d),
         "habs": habilidades(d),
+        "primera": primera(d),
         "tals": talentos(h),
         "recargas": recargas(d),
         "tp": tp(d),

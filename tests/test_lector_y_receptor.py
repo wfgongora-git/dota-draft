@@ -305,3 +305,35 @@ def test_overlay_avisa_si_la_voz_esta_muda():
     assert O.lineas(G.snapshot(7001))[0][:2] == ("Sin voz: toca la página", None)
     G.on_web("/gsi/vista", {"match_id": "80", "voz": "<x>"}, 7001)
     assert not any("voz" in r[0] for r in O.lineas(G.snapshot(7001)))
+
+
+def test_flecha_sobre_el_poder():
+    """Encuentra el poder en la barra, también en gris y con números encima; si no está, no señala nada."""
+    import cv2, numpy as np
+    r = np.random.default_rng(4)
+    def icono():
+        m = cv2.resize(r.integers(0, 255, (9, 9, 3), np.uint8), (128, 128), interpolation=cv2.INTER_CUBIC)
+        return np.dstack([m, np.full((128, 128), 255, np.uint8)])
+    ics = [icono() for _ in range(5)]
+    for k in (1, 1440 / 1080, 720 / 1080):
+        lado, barra = round(48 * k), np.full((round(80 * k), round(960 * k), 3), 30, np.uint8)
+        for i, m in enumerate(ics[:4]):
+            x, y = round((300 + 58 * i) * k), round(17 * k)
+            p = cv2.resize(m[:, :, :3], (lado, lado), interpolation=cv2.INTER_AREA)
+            if i == 1:
+                p = cv2.cvtColor(cv2.cvtColor(p, cv2.COLOR_BGR2GRAY) // 2, cv2.COLOR_GRAY2BGR)
+            barra[y:y + lado, x:x + lado] = p
+            cv2.putText(barra, "110", (x + lado // 2, y + lado - 2), 0, .4 * k, (255, 200, 90), 1)
+        for i, m in enumerate(ics[:4]):
+            x, y, n = O.ubicar(barra, m, k)
+            assert abs(x - (300 + 58 * i) * k) <= 2 and abs(y - 17 * k) <= 2 and abs(n - lado) <= 2
+        assert O.ubicar(barra, ics[4], k) is None and O.ubicar(np.zeros_like(barra), ics[0], k) is None
+
+
+def test_que_senalar():
+    s = {"connected": True, "game_state": O.LIVE, "primera": "axe_berserkers_call", "vista": {"sube": "Battle Hunger", "sube_ico": "abilities/axe_battle_hunger"}}
+    assert O.objetivo(s) == ("abilities/axe_battle_hunger", False)
+    assert O.objetivo({**s, "vista": {"sube": "Un talento", "sube_ico": ""}}) == ("abilities/axe_berserkers_call", True)
+    assert O.objetivo({**s, "vista": {"sube": "", "sube_ico": ""}}) is None and O.objetivo({**s, "vista": None}) is None
+    assert O.objetivo({**s, "connected": False}) is None
+    assert G.primera({"abilities": {"ability0": {"name": "axe_berserkers_call"}}}) == "axe_berserkers_call" and G.primera({}) == "" == G.primera({"abilities": {"ability0": {"name": "../x"}}})

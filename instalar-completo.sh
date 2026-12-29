@@ -2258,7 +2258,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 7  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 8  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
@@ -2411,6 +2411,12 @@ def habilidades(d):
             if isinstance(a.get("name"), str) and NOMBRE.fullmatch(a["name"]) and type(a.get("level")) is int and 0 < a["level"] < 10]
 
 
+def primera(d):
+    """El poder de la primera casilla: junto a él está el árbol de talentos."""
+    n = obj(obj(d, "abilities"), "ability0").get("name")
+    return n if isinstance(n, str) and NOMBRE.fullmatch(n) else ""
+
+
 def talentos(h):
     """Cuántos talentos llevas, o None si no lo dice."""
     l = [h[f"talent_{i}"] for i in range(1, 9) if type(h.get(f"talent_{i}")) is bool]
@@ -2456,6 +2462,7 @@ def compact(d):
         "paused": m.get("paused") is True,
         "ulti": ulti(d),
         "habs": habilidades(d),
+        "primera": primera(d),
         "tals": talentos(h),
         "recargas": recargas(d),
         "tp": tp(d),
@@ -3227,8 +3234,12 @@ try:
     import numpy as np
 except ImportError:
     cv2 = None
+try:
+    import mss
+except ImportError:
+    mss = None
 
-VERSION = 7
+VERSION = 8
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -3336,6 +3347,9 @@ class Datos(threading.Thread):
                     print("Overlay: sin conexión con el servidor:", e, flush=True)
                 self.off = True
             time.sleep(1 if self.s.get("game_state") in (*DRAFT, LIVE) else 3)
+
+    def vivo(self):
+        return bool(self.t) and time.monotonic() - self.t < 20
 
     def lineas(self):
         passed = time.monotonic() - self.t
@@ -3453,6 +3467,101 @@ class Iconos(threading.Thread):
         return cv2.imencode(".png", np.clip(out + .5, 0, 255).astype(np.uint8))[1].tobytes()
 
 
+def objetivo(s):
+    """Qué señalar en la barra de poderes: (icono a buscar, si es el árbol de talentos). None si no hay punto por gastar."""
+    v = s.get("vista") or {}
+    if not s.get("connected") or s.get("game_state") != LIVE or not v.get("sube"):
+        return None
+    if v.get("sube_ico"):
+        return v["sube_ico"], False
+    return ("abilities/" + s["primera"], True) if v["sube"].lower() == "un talento" and s.get("primera") else None
+
+
+def ubicar(barra, icono, k):
+    """(x, y, lado) del poder dentro de la imagen de la barra, o None si no está claro.
+    Compara solo la franja del centro: arriba va la tecla y abajo el maná. En gris, porque así salen los no aprendidos."""
+    g, t = cv2.cvtColor(barra, cv2.COLOR_BGR2GRAY), cv2.cvtColor(icono[:, :, :3], cv2.COLOR_BGR2GRAY)
+    mejor = (0, None)
+    for lado in sorted({round(n * k) for n in range(44, 51)}):
+        x0, x1, y0, y1 = (round(lado * f) for f in (.06, .94, .28, .74))
+        p = cv2.resize(t, (lado, lado), interpolation=cv2.INTER_AREA)[y0:y1, x0:x1]
+        if p.shape[0] < 8 or p.shape[0] > g.shape[0] or p.shape[1] > g.shape[1] or p.std() < 4:
+            continue
+        _, v, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(g, p, cv2.TM_CCOEFF_NORMED))
+        if v > mejor[0]:
+            mejor = (v, (x - x0, y - y0, lado))
+    return mejor[1] if mejor[0] >= .88 else None  # el correcto da .93 o más; el que más se parece de otros héroes, .84
+
+
+class Flecha:
+    """Marco y flecha sobre el poder que toca subir. Mira solo la barra de poderes, y solo con un punto sin gastar."""
+    NADA = "#010203"  # color que Windows deja transparente
+
+    def __init__(self, raiz, win, iconos):
+        import tkinter as tk
+        self.win, self.ic, self.sct = win, iconos, None
+        self.que, self.pos, self.luego, self.fallos, self.puesta, self.geo = None, None, 0, 0, False, None
+        self.t = t = tk.Toplevel(raiz)
+        t.title("Flecha Draft Dota 2")
+        t.overrideredirect(True)
+        t.attributes("-topmost", True)
+        t.attributes("-transparentcolor", self.NADA)
+        self.cv = tk.Canvas(t, bg=self.NADA, highlightthickness=0)
+        self.cv.pack(fill="both", expand=True)
+        t.update_idletasks()
+        win.show(t.winfo_id(), False)
+
+    def busca(self, que, rect):
+        x, y, w, h = rect
+        k, m = h / 1080, self.ic.get(que[0])
+        if m is None:
+            return None
+        self.sct = self.sct or getattr(mss, "MSS", mss.mss)()
+        caja = {"left": x + round(w / 2 - 480 * k), "top": y + h - round(150 * k), "width": round(960 * k), "height": round(80 * k)}
+        p = ubicar(np.ascontiguousarray(np.asarray(self.sct.grab(caja))[:, :, :3]), m, k)
+        if not p:
+            return None
+        px, py, lado = caja["left"] + p[0], caja["top"] + p[1], p[2]
+        return (px - round(112 * k), py - round(4 * k), round(58 * k), True) if que[1] else (px, py, lado, False)
+
+    def paso(self, s, rect):
+        """rect es la ventana de Dota si está al frente, o None."""
+        que, ya = objetivo(s) if rect else None, time.monotonic()
+        if (que, rect) != self.que:
+            self.que, self.pos, self.luego, self.fallos = (que, rect), None, 0, 0
+        if que and ya >= self.luego:
+            self.luego, p = ya + 1.5, self.busca(que, rect)
+            self.fallos = 0 if p else self.fallos + 1
+            if p or self.fallos >= 2:  # miraste otra unidad o algo tapa la barra
+                self.pos = p
+        ver = bool(que and self.pos)
+        if ver != self.puesta:
+            self.puesta, self.geo = ver, None
+            self.win.show(self.t.winfo_id(), ver)
+            self.t.update_idletasks()
+        if ver:
+            self.dibuja(rect[3] / 1080, int(ya * 2) % 2)
+            self.win.style(self.t.winfo_id(), True)
+            self.win.place(self.t.winfo_id(), *self.sitio)
+
+    def dibuja(self, k, sube):
+        x, y, lado, arbol = self.pos
+        m, arriba = max(3, round(5 * k)), round(58 * k)  # sobre el poder queda libre el botón "+" de Dota
+        W, H = lado + 2 * m, lado + m + arriba
+        geo, self.sitio = f"{W}x{H}+{x - m}+{y - arriba}", (x - m, y - arriba)
+        if (geo, sube) == self.geo:
+            return
+        if not self.geo or self.geo[0] != geo:
+            self.t.geometry(geo)
+        self.geo = (geo, sube)
+        c, g = self.cv, max(2, round(3 * k))
+        c.delete("all")
+        (c.create_oval if arbol else c.create_rectangle)(g // 2 + 1, arriba - m + g // 2 + 1, W - g // 2 - 1, H - g // 2 - 1, outline=WARN, width=g)
+        cx, y0, a = W // 2, round((2 if sube else 7) * k), round(13 * k)
+        c.create_polygon(cx - a // 2, y0, cx + a // 2, y0, cx + a // 2, y0 + a * 3 // 4, cx + a, y0 + a * 3 // 4, cx, y0 + a * 7 // 4,
+                         cx - a, y0 + a * 3 // 4, cx - a // 2, y0 + a * 3 // 4, fill=WARN, outline=BG, width=max(1, round(k)))
+
+
 class Windows:
     """Lo que tkinter no trae: dejar pasar los clics, atajos globales y saber si Dota está al frente."""
     TITLE = "Dota 2"
@@ -3490,6 +3599,10 @@ class Windows:
 
     def show(self, wid, on):
         self.u.ShowWindow(self.u.GetAncestor(wid, 2), 4 if on else 0)  # 4 = mostrar sin activar
+
+    def place(self, wid, x, y):
+        """Posición exacta: la que se pide por tkinter a veces se pierde al mostrar la ventana."""
+        self.u.SetWindowPos(self.u.GetAncestor(wid, 2), self.w.HWND(-1), x, y, 0, 0, 0x1 | 0x10)
 
     def style(self, wid, through):
         """Encima de todo, sin quitarle el foco a Dota, y transparente a los clics salvo al moverlo."""
@@ -3543,6 +3656,7 @@ class Overlay:
         self.cv.bind("<MouseWheel>", lambda e: self.zoom(1 if e.delta > 0 else -1))
         r.update_idletasks()
         win.show(r.winfo_id(), False)
+        self.flecha = Flecha(r, win, iconos) if iconos and mss else None
         win.hotkeys("OP", self.keys.append)
 
     def zoom(self, d):
@@ -3590,6 +3704,8 @@ class Overlay:
         front = self.win.dota()
         if front:
             self.rect = front
+        if self.flecha:
+            self.flecha.paso(self.d.s, front if not self.hidden and self.d.vivo() else None)
         ls = self.d.lineas()
         self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
