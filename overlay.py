@@ -23,7 +23,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 13
+VERSION = 14
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -111,6 +111,9 @@ def lineas(s, passed=0):
     if v.get("item"):
         name, left = v["item"][:2]
         out.append((name, f"Faltan {miles(left)}" if left else "Te alcanza", INK if left else OK, v.get("item_ico") or ""))
+    if v.get("tip"):  # un consejo corto: la página lo quita sola
+        t, det, i = v["tip"]
+        out += [(t, None, WARN, i)] + ([(det, None, INK, "")] if det else [])
     return out
 
 

@@ -378,3 +378,16 @@ def test_noche_y_dia():
     f = lambda c: [r[:2] for r in O.lineas(s(c)) if r[3] in ("noche", "dia")]
     assert f(280) == [("Noche", "0:20")] and f(301) == [("Día", "4:59")] and f(2334) == [("Día", "1:06")] and f(2401) == [("Noche", "4:59")]
     assert not [r for r in O.lineas({**s(280), "vista": {"avisos": []}}) if r[3] in ("noche", "dia")]
+
+
+def test_consejos():
+    import gsi_server as G
+    d = {"map": {"clock_time": 900}, "player": {"gold": 2000, "gold_unreliable": 1800, "deaths": 4},
+         "hero": {"health_percent": 80, "mana_percent": 65}, "abilities": {"ability3": {"name": "x_ulti", "level": 1, "ultimate": True, "can_cast": True}}}
+    s = G.compact(d)
+    assert (s["vida"], s["mana"], s["muertes"], s["inseguro"], s["ulti_ok"]) == (80, 65, 4, 1800, True)
+    v = G.compact({"map": {}, "player": {"deaths": "x"}, "hero": {}})
+    assert v["muertes"] is None and v["inseguro"] is None and v["ulti_ok"] is None
+    b = {"connected": True, "game_state": O.LIVE, "clock": 900, "age": 0, "vista": {"avisos": []}}
+    con = O.lineas({**b, "vista": {"avisos": [], "tip": ["Listo para pelear", "Tienes ulti y Blink", "items/blink"]}})
+    assert [r[0] for r in con[-2:]] == ["Listo para pelear", "Tienes ulti y Blink"] and con[:-2] == O.lineas(b)

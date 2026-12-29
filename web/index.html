@@ -218,7 +218,7 @@ body:not(.mano) [data-fill]{display:none}
 #avG.urge{border-color:var(--acc)}#avG.urge strong{color:var(--acc)}
 #avG p{margin:0;font-size:18px}
 .nx{display:grid;gap:8px}
-.nx div,#avB,#avU,#avS:not(:empty),#avI:not(:empty){background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.nx div,#avB,#avU,#avS:not(:empty),#avK:not(:empty),#avI:not(:empty){background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .nx div{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 18px;font-size:18px}
 .nx b{font-size:26px}
 .nx .y{border-color:var(--acc)}.nx .y b{color:var(--acc)}
@@ -227,11 +227,12 @@ body:not(.mano) [data-fill]{display:none}
 #avB{padding:14px 16px}
 #avU img{width:56px;height:56px;object-fit:cover;margin-right:16px}
 #avU:not(:has(img)){padding:10px 16px;font-size:15px}
-#avS:not(:empty),#avI:not(:empty){display:flex;align-items:center;min-height:76px}
+#avS:not(:empty),#avK:not(:empty),#avI:not(:empty){display:flex;align-items:center;min-height:76px}
 #avS img{width:76px;height:76px;object-fit:cover;flex:none}
-#avI img{width:100px;height:76px;object-fit:cover;flex:none;align-self:stretch}
-#avS div,#avI>div{padding:8px 16px;color:var(--mut);flex:1}
-#avS b,#avI>div>b{display:block;font-size:22px;line-height:1.2;color:var(--ink)}
+#avI img,#avK img{width:100px;height:76px;object-fit:cover;flex:none;align-self:stretch}
+#avS div,#avK div,#avI>div{padding:8px 16px;color:var(--mut);flex:1}
+#avK:not(:empty){border-left:4px solid var(--acc)}
+#avS b,#avK b,#avI>div>b{display:block;font-size:22px;line-height:1.2;color:var(--ink)}
 #avS.nuevo{border-color:var(--al);box-shadow:inset 0 0 0 1px var(--al)}#avS.nuevo div{color:var(--al)}
 .oro3{display:flex;gap:2px;height:6px;margin:6px 0 4px;background:var(--line);border-radius:3px;overflow:hidden}
 .oro3 i{background:var(--neu)}.oro3 i+i{background:var(--acc)}
@@ -438,7 +439,7 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
   <div class="rel" id="avH"></div>
   <div class="jg">
     <div class="jb"><div id="avG"></div><div class="nx" id="avN"></div></div>
-    <div class="jb"><div id="avU" hidden></div><div class="nx" id="avX"></div><div id="avB"></div><div id="avS"></div><div id="avI"></div>
+    <div class="jb"><div id="avK" aria-live="polite"></div><div id="avU" hidden></div><div class="nx" id="avX"></div><div id="avB"></div><div id="avS"></div><div id="avI"></div>
       <div class="fila"><span id="avT" style="flex:1 1 200px"></span><button id="avOn" aria-pressed="false">Activar avisos</button></div></div>
   </div>
   <div id="avL"></div>
@@ -800,9 +801,10 @@ async function loadItemsMeta(){
   const [items,ids,pat]=await Promise.all([cached('it3',`${API}/constants/items`,6048e5,slimItems),cached('cIds',`${API}/constants/item_ids`,6048e5),cached('cPatch',`${API}/constants/patch`,864e5)]);
   IT=items;IID=ids;const l=pat[pat.length-1];patch=l?l.name:'';
 }
+const loadTiempos=id=>cached('tm'+id,`${API}/scenarios/itemTimings?hero_id=${id}`,6048e5,l=>l.map(r=>[r.item,r.time,+r.games])).then(l=>{tiempos[id]=l}).catch(()=>{tiempos[id]=[]});
 async function loadPop(id){
   const [d]=await Promise.all([cached('ip'+id,`${API}/heroes/${id}/itemPopularity`,864e5),
-    cached('tm'+id,`${API}/scenarios/itemTimings?hero_id=${id}`,6048e5,l=>l.map(r=>[r.item,r.time,+r.games])).then(l=>{tiempos[id]=l}).catch(()=>{tiempos[id]=[]})]);
+    loadTiempos(id)]);
   return pop[id]=d;
 }
 // --- Habilidades: el orden más común en tu rango (habilidades.json, lo arma habilidades.py en el servidor) ---
@@ -1493,11 +1495,72 @@ function cosas(c){
   if(wd&&wd.max>0&&quedan(wd)<=0){wd.max=0;if(conWards())t.push('Ya hay wards en la tienda')}
   return t.join('. ');
 }
+// --- Consejos: uno a la vez, con lo que Dota dice de ti y los héroes del draft. De los rivales no se sabe nada en
+// vivo: sus items son un promedio de cuándo se compran.
+const PICO={blink:'No te quedes adelante',black_king_bar:'Tus hechizos pueden fallarle',invis_sword:'Lleva dust o centinelas',silver_edge:'Lleva dust o centinelas',radiance:'Evita peleas largas',orchid:'Te puede silenciar',bloodthorn:'Te puede silenciar',sheepstick:'Te puede dejar sin responder',desolator:'Cuida tus torres'};
+const PELEA=['blink','overwhelming_blink','swift_blink','arcane_blink','black_king_bar'];
+const DEF=['black_king_bar','pipe','eternal_shroud','glimmer_cape','sphere','lotus_orb','manta','cyclone','ghost','heavens_halberd','shivas_guard','crimson_guard','blade_mail'];
+let est={},tip=null,tips={},tipCarga=false;
+const tipNuevo=()=>{tip=null;tips={ult:-999,k:{},riesgo:null,listo:null}};tipNuevo();
+async function cargaConsejos(){ // de a uno, para no saturar OpenDota
+  if(tipCarga||!own||(Object.keys(IT).length&&pop[own]&&st.e.every(e=>tiempos[e])))return;
+  tipCarga=true;
+  try{await loadItemsMeta();if(!pop[own])await loadPop(own);for(const e of [...st.e])if(!tiempos[e]){await loadTiempos(e);await new Promise(r=>setTimeout(r,1200))}}catch(e){}
+  setTimeout(()=>{tipCarga=false},2e4);
+}
+const CORTO={blink:'Blink',black_king_bar:'BKB',monkey_king_bar:'MKB',heavens_halberd:'Halberd',shivas_guard:'Shiva',silver_edge:'Silver Edge',cyclone:'Eul',sheepstick:'Hex',sphere:'Linken',radiance:'Radiance',eye_of_skadi:'Skadi',skadi:'Skadi'};
+const nomIt=k=>CORTO[k]||(IT[k]||{}).dname||k.replace(/_/g,' '),icoIt=k=>ico((IT[k]||{}).img);
+function candidato(c){
+  const hace=(k,s)=>c-(tips.k[k]??-9999)>=s,vivo=est.vivo!==false,x=proximo(),px=x&&progress(x.key);
+  // 1. Oro que se puede perder, sin recompra y sin estar por completar un item
+  const oro=est.inseguro??(reloj.g||0),sin=reloj.bb>0&&(reloj.cd>0||reloj.g<reloj.bb);
+  if(vivo&&c>=900&&sin&&oro>=1500&&!(px&&px.left>0&&px.left<=600)){
+    if(tips.riesgo===null)tips.riesgo=c;
+    if(c-tips.riesgo>=8&&hace('riesgo',300)){const n=num(Math.floor(oro/100)*100);return {k:'riesgo',t:`${n} de oro sin gastar`,d:px&&!px.left?`Compra ${nomIt(x.key)} antes de pelear`:'Sin recompra: compra algo ya',i:px&&!px.left?icoIt(x.key):'',voz:`Tienes ${n} de oro sin gastar y no tienes recompra. Compra antes de pelear`}}
+  }else tips.riesgo=null;
+  // 2. Un rival llega al minuto en que la mitad de los que compran ese item ya lo tiene
+  let p=null;
+  if(c>=360)for(const e of st.e){
+    const r=ruta(e),top=Math.max(1,...r.map(y=>y.g));
+    for(const y of r)if(PICO[y.key]&&y.g>=top*.45&&c>=y.mid&&c<y.mid+150&&!tips.k[`p${e}${y.key}`]&&(!p||y.g/top>p.v))p={v:y.g/top,e,y};
+  }
+  if(p){const h=by[p.e].localized_name,n=nomIt(p.y.key);return {k:`p${p.e}${p.y.key}`,t:`${h}: ¿ya tiene ${n}?`,d:PICO[p.y.key],i:icoIt(p.y.key),voz:`${h} ya suele tener ${n}. ${PICO[p.y.key]}`}}
+  // 3. Al caer la noche, según quién la aprovecha
+  const n=Math.floor(c/600);
+  if(vivo&&c%600>=300&&c%600<345&&n<4&&!tips.k['n'+n]){
+    const inv=n<2&&st.e.find(e=>(TH[e]||[]).some(z=>z[0]==='inv'&&z[1]>=2)),e=st.e.includes(60)?60:inv;
+    if(e){const h=by[e].localized_name;return {k:'n'+n,t:`De noche, ojo con ${h}`,d:e===60?'No vayas solo':'No vayas solo y lleva dust',i:ico(by[e].img),voz:`De noche, ojo con ${h}. No vayas solo`}}
+  }
+  // 4. Ulti, item de pelea, vida y maná listos a la vez
+  const its=PELEA.filter(k=>cds[k]&&quedan(cds[k])<=0),listo=vivo&&c>=360&&ul&&ulFalta()<=0&&est.ok!==false&&(est.mana??100)>=60&&(est.vida??100)>=70;
+  if(!listo)tips.listo=null;else if(tips.listo===null)tips.listo=c;
+  if(listo&&c-tips.listo>=3&&c-tips.listo<60&&hace('listo',360)&&(its.length||ul.max>=60))return {k:'listo',t:'Listo para pelear',d:`Tienes ${junta(['ulti',...its.slice(0,2).map(nomIt),...(its.length>1?[]:['maná'])])}`,i:'abilities/'+ul.n,voz:''};
+  // 5. Un item contra ellos, antes que el que sigue en tu ruta
+  if(c>=600&&x&&px&&!px.have&&px.pieces<(x.it.cost||1)*.3&&hace('compra',420)){
+    const muere=est.muertes>=4&&est.muertes/(c/60)>=.28,l=counters(own).filter(y=>y.u>=.08&&y.s>=3&&!tiene(y.key)&&!tips.k['c'+y.key]);
+    const y=muere?l.find(y=>DEF.includes(y.key)):l[0]&&!l.some(z=>z.key===x.key)?l[0]:null;
+    if(y&&(muere||y.key!==x.key))return {k:'c'+y.key,g:'compra',t:muere?`Mueres mucho: ${nomIt(y.key)}`:`${nomIt(y.key)} antes que ${nomIt(x.key)}`,d:`Sirve contra ${NEED[y.tag][0]}`,i:icoIt(y.key),voz:''};
+  }
+  return null;
+}
+// Lo que hay que decir, o '' . Nunca encima de un aviso de reloj y con dos minutos
+// entre uno y otro; solo uno importante (con voz) puede salir antes, si el último fue de los menores
+function consejo(c,z,ocupada){
+  if(av.no.tips){tip=null;return ''}
+  if(tip&&c-tip.c>25)tip=null;
+  if(c<0||reloj.p||!own)return '';
+  cargaConsejos();
+  if(!Object.keys(IT).length)return '';
+  const y=candidato(c);
+  if(!y||c-tips.ult<(y.voz&&!tips.voz?30:120)||ocupada||avisosEntre(z,z+7)||(window.speechSynthesis&&speechSynthesis.speaking))return '';
+  tips.ult=tips.k[y.k]=c;tips.voz=!!y.voz;if(y.g)tips.k[y.g]=c;tip={...y,c};
+  return y.voz;
+}
 function avisar(todo=true){
   const c=hora();
-  if(c===null){avUlt=null;return}
+  if(c===null){avUlt=null;tip=null;return}
   const z=c+(reloj.p?0:demora());
-  if(avUlt===null||z<avUlt-5||z>avUlt+30){avUlt=z;rec={falta:0,listo:true,t:-999};compra={k:null,falta:false,ok:0,dichos:{},nueva:true};return} // partida nueva o página recién abierta
+  if(avUlt===null||z<avUlt-5||z>avUlt+30){avUlt=z;rec={falta:0,listo:true,t:-999};compra={k:null,falta:false,ok:0,dichos:{},nueva:true};tipNuevo();return} // partida nueva o página recién abierta
   const f=recFalta();let t=avisosEntre(Math.max(avUlt,z-6),z);avUlt=Math.max(avUlt,z);
   if(todo&&c>=BB&&f!==null&&!av.no.rec){
     if(f<=0){rec.falta=0;rec.listo=true}
@@ -1507,6 +1570,7 @@ function avisar(todo=true){
   const uu=av.on&&todo?ultiLista():'';if(uu)t+=(t?'. ':'')+uu;
   const co=av.on&&todo?cosas(c):'';if(co)t+=(t?'. ':'')+co;
   const y=av.on&&todo?alcanza(c):'';if(y)t+=(t?'. ':'')+y;
+  const co2=todo?consejo(c,z,!!t):'';if(co2)t=co2;
   if(t&&av.on){decir(t);$('avT').dataset.u=t}
 }
 function renderAv(){
@@ -1531,6 +1595,8 @@ function renderAv(){
   if(U.dataset.k!==UH){U.innerHTML=UH;U.dataset.k=UH}
   const X=c===null?[]:[...recargando().map(k=>[(IT[k]||{}).dname||k.replace(/_/g,' '),mmss(Math.ceil(quedan(cds[k])))]),...(tpF!==null&&!av.no.tp?[['TP','No llevas',1]]:[]),...(wd&&conWards()?[['Wards',quedan(wd)>0?mmss(Math.ceil(quedan(wd))):'Hay']]:[])];
   $('avX').hidden=!X.length;$('avX').innerHTML=X.map(([n,v,y])=>`<div class="${y?'y':''}"><span>${esc(n)}</span><b>${v}</b></div>`).join('');
+  const K=tip&&c!==null?`${tip.i?`<img src="${CDN}/apps/dota2/images/dota_react/${esc(tip.i)}.png" alt="" onerror="this.style.visibility='hidden'">`:''}<div><b>${esc(tip.t)}</b>${esc(tip.d)}</div>`:'';
+  if($('avK').dataset.k!==K){$('avK').innerHTML=K;$('avK').dataset.k=K}
   const x=proximo(),rr=x&&x.lo?x:null;
   const I=x?`<img src="${esc(x.it.img?CDN+x.it.img:'')}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b>${progress(x.key).left?`Te faltan ${num(progress(x.key).left)} de oro`:'Te alcanza ya'}${rr?`. Normal: ${cuando(rr)}`:''}${bolsa(x)}</div>`:'';
   if($('avI').dataset.k!==I){$('avI').innerHTML=I;$('avI').dataset.k=I}
@@ -1543,7 +1609,7 @@ function renderAv(){
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
-$('avO').innerHTML=[...AV.filter(x=>x[0]!=='dia').map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+$('avO').innerHTML=[...AV.filter(x=>x[0]!=='dia').map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
@@ -1629,7 +1695,7 @@ function applyState(s){
   }else if(drafting)extra=' · lector apagado';
   reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
   const tarde=!!reloj&&s.age>25;document.body.classList.toggle('viejo',tarde);if(tarde)extra+=` · último dato hace ${Math.round(s.age)} s`;
-  habs=reloj?s.habs||null:null;tals=s.tals;cosasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
+  habs=reloj?s.habs||null:null;tals=s.tals;est={vida:s.vida,mana:s.mana,muertes:s.muertes,inseguro:s.inseguro,ok:s.ulti_ok,vivo:s.vivo};cosasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
   const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
   extra+=muda()?' · voz en silencio':av.on?' · voz activada':' · voz apagada';avisoMuda();
   // en partida: tu oro y tus items
@@ -1682,6 +1748,7 @@ function publicar(s){
     const x=proximo(),h=own?toca(own):null;
     if(h&&h.nuevo){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n;d.sube_ico=ico(h.img)}
     if(x){d.item=[x.it.dname||x.key,progress(x.key).left];d.item_ico=ico(x.it.img)}
+    if(tip)d.tip=[tip.t,tip.d,tip.i];
     if(listos&&own)d.tienda=tienda(st.e.length?counters(own).slice(0,8):[]);
   }
   const k=JSON.stringify(d);

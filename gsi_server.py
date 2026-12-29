@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 13  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 14  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
@@ -156,7 +156,16 @@ def ulti(d):
 
 
 NOMBRE = re.compile(r"[a-z0-9_]{1,80}")
+entero = lambda v: v if type(v) is int and v >= 0 else None
 segundos = lambda v: max(0, round(v)) if type(v) in (int, float) else 0
+
+
+def ulti_ok(d):
+    """Si Dota dice que tu ulti se puede lanzar ya (aprendida, sin recarga y con maná). None si no lo dice."""
+    for a in obj(d, "abilities").values():
+        if isinstance(a, dict) and a.get("ultimate") is True and a.get("passive") is not True and type(a.get("can_cast")) is bool:
+            return a["can_cast"]
+    return None
 
 
 def habilidades(d):
@@ -224,6 +233,11 @@ def compact(d):
         "tals": talentos(h),
         "recargas": recargas(d),
         "tp": tp(d),
+        "ulti_ok": ulti_ok(d),
+        "vida": entero(h.get("health_percent")),
+        "mana": entero(h.get("mana_percent")),
+        "muertes": entero(p.get("deaths")),
+        "inseguro": entero(p.get("gold_unreliable")),  # el oro que se puede perder al morir
         "vivo": h.get("alive") is not False,
         "wards": segundos(m["ward_purchase_cooldown"]) if type(m.get("ward_purchase_cooldown")) in (int, float) else None,
         "buyback": h["buyback_cost"] if type(h.get("buyback_cost")) is int else None,
@@ -315,6 +329,7 @@ def on_vista(d, now):
     icos = d["icos"] if isinstance(d.get("icos"), list) else []
     rows = [(txt(a), txt(b), ico(icos[i]) if i < len(icos) else "") for i, (a, b) in enumerate(map(pair, d["rows"][:4]))] if isinstance(d.get("rows"), list) else []
     name, left = pair(d.get("item"))
+    tip = fila(d.get("tip"))
     with LOCK:
         if str(d.get("match_id") or "") != STATE.get("match_id", ""):
             return 400  # de otra partida
@@ -323,7 +338,7 @@ def on_vista(d, now):
                      icos=[r[2] for r in rows if r[0]],  # aparte: un overlay viejo espera filas de dos
                      item=[txt(name), num(left, 99999)] if txt(name) and num(left, 99999) is not None else None,
                      tienda=panel if panel["sug"] or panel["contra"] else None,
-                     item_ico=ico(d.get("item_ico")),
+                     item_ico=ico(d.get("item_ico")), tip=tip,
                      voz="toca" if d.get("voz") == "toca" else "",
                      flecha=d.get("flecha") is True,
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
