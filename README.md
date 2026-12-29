@@ -14,7 +14,7 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 |---|---|
 | **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
 | **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, qué tan bien combina con tus aliados, tu historial con él y lo que le falta a tu equipo. |
-| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir, contando las que ya subiste. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor, cuando ya te alcanza para tu próximo item, cuando vuelven tu ulti, Blink, BKB y otros items de recarga larga, si no llevas TP, cuando vuelve a haber wards (si juegas de support) y si te quedas sin oro para recompra. |
+| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir, contando las que ya subiste. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor, noche y día, cuando ya te alcanza para tu próximo item, cuando vuelven tu ulti, Blink, BKB y otros items de recarga larga, si no llevas TP, cuando vuelve a haber wards (si juegas de support) y si te quedas sin oro para recompra. Y [consejos cortos](#los-consejos) según cómo vas. |
 | **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. También tu progreso por semana, las fallas que se repiten y qué héroes te conviene jugar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
 
 En **Héroes** hay además una tier list de tu medalla por posición, y la ruta de compra de cada uno.
@@ -29,7 +29,7 @@ No usa inteligencia artificial generativa ni chatbots: es un modelo estadístico
 
 | | |
 |---|---|
-| ![Sugerencias de bans](docs/img/bans.jpg)<br>**Bans:** a quién banear, según los héroes que juegas | ![Pantalla de partida](docs/img/partida.jpg)<br>**Partida:** lo próximo en grande, tu recompra y qué comprar |
+| ![Sugerencias de bans](docs/img/bans.jpg)<br>**Bans:** a quién banear, según los héroes que juegas | ![Pantalla de partida](docs/img/partida.jpg)<br>**Partida:** lo próximo en grande, un consejo, tu recompra y qué comprar |
 | ![Nota de la partida](docs/img/nota.jpg)<br>**Después:** tu nota, ganes o pierdas, y qué mejorar | ![Progreso por semana](docs/img/progreso.jpg)<br>**Progreso:** semana a semana, y lo que se repite |
 
 ![Tier list por posición](docs/img/tiers.jpg)
@@ -62,7 +62,7 @@ flowchart LR
 - **El lector completa el resto** mirando la pantalla, igual que tú: compara los retratos de la barra superior con los oficiales.
 - **El modelo** es una regresión logística: cuánto pesa cada héroe, cada enfrentamiento entre dos héroes y cada pareja de aliados. Las parejas de aliados solo se usan si mejoran la predicción en partidas apartadas para comprobarlo. Usa solo partidas All Pick de tu medalla y las vecinas, del parche actual, y se reentrena cada día.
 
-- **Los avisos** usan solo el reloj de la partida y tu propio oro. No dicen nada de los rivales.
+- **Los avisos** usan el reloj de la partida y tus propios datos: oro, items, ulti, vida, maná y muertes. De los rivales, lo único que se sabe son los héroes del draft.
 - **Core o support** sale de tu posición en el draft; si no se pudo leer, de tus last hits por minuto. La nota dice cuál usó y se puede cambiar.
 - **La nota** compara tus muertes, asistencias, oro, experiencia y daño con los de otros jugadores del mismo héroe, tu medalla y tu tipo de rol (core o support), según OpenDota. 50 es lo normal.
 
@@ -71,9 +71,23 @@ flowchart LR
 
 - **El orden de habilidades** es el más común en tu rango, separado en core y support. El servidor lo arma cada madrugada: pide el detalle de unas 900 partidas y busca primero los héroes con menos ejemplos. Es lo que hace la gente, no siempre lo mejor.
 - **La ruta de compra** sale de OpenDota: los items de 1.400 de oro o más que más se compran con cada héroe, y los minutos en que lo hace la mitad de los jugadores, en todas las medallas. Si empiezas a armar otro item, el siguiente cambia solo.
-- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. En partida muestra siempre todas las runas y tu ulti, y cuánto falta para la noche o el día. También sale algún *consejo* corto (oro en riesgo, cuándo un rival suele tener su item clave, la noche, si estás listo para pelear o qué comprar antes). Lo de los rivales es un promedio: Dota no dice qué items llevan. Debajo va *Qué comprar*: lo que sigue en tu ruta y un item contra cada amenaza de los rivales (**Ctrl+Alt+I** lo oculta). Los clics pasan derecho a Dota. Durante la partida no mira la pantalla: todo sale de los datos oficiales de Dota. En Ajustes se puede encender una flecha que marca en la barra el poder que toca subir; viene apagada, porque para ubicarlo sí mira esa barra mientras tengas un punto sin gastar.
+- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. En partida muestra siempre todas las runas y tu ulti, y cuánto falta para la noche o el día. También sale algún [consejo](#los-consejos). Debajo va *Qué comprar*: lo que sigue en tu ruta y un item contra cada amenaza de los rivales (**Ctrl+Alt+I** lo oculta). Los clics pasan derecho a Dota. Durante la partida no mira la pantalla: todo sale de los datos oficiales de Dota. En Ajustes se puede encender una flecha que marca en la barra el poder que toca subir; viene apagada, porque para ubicarlo sí mira esa barra mientras tengas un punto sin gastar.
 
 ![Overlay en el draft y en la partida](docs/img/overlay.jpg)
+
+### Los consejos
+
+Durante la partida sale uno a la vez, unos 25 segundos, en la página y en el overlay. Van cada 2 minutos como mucho, aunque uno con voz puede salir antes si el último fue de los que no hablan. La voz nunca los dice encima de una runa.
+
+| Consejo | Cuándo sale | Con qué datos | Voz |
+|---|---|---|---|
+| **Oro en riesgo** | Desde el 15:00, con 1.500 o más por perder y sin recompra | Los tuyos, en vivo | Sí |
+| **Item del rival** | Cuando la mitad de los que lo compran ya lo tiene | Un promedio de todas las medallas | Sí |
+| **Noche** | Al caer, si hay Night Stalker o héroes invisibles | El reloj y los héroes del draft | Sí |
+| **Listo para pelear** | Ulti, vida y maná listos, más Blink o BKB si los llevas | Los tuyos, en vivo | No |
+| **Compra** | Desde el 10:00, si otro item sirve más contra ellos o mueres mucho | Los tuyos y los héroes del draft | No |
+
+Dota no dice qué items llevan los rivales, dónde están ni quién va ganando. Por eso su item va como pregunta (*Axe: ¿ya tiene Blink?*), y "listo para pelear" habla de ti, no de si conviene entrar. Se apagan en *Elegir qué avisar*.
 
 ### ¿Qué tanto acierta?
 
@@ -141,6 +155,8 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 **No sale tu ulti o no sabe qué subiste.** Descarga otra vez el archivo `gamestate_integration_draft.cfg`, reemplaza el de Dota y reinicia el juego. De tus aliados Dota no manda nada.
 
+**No salen consejos sobre los rivales.** Solo cuentan los enemigos que quedaron en el draft: si faltó alguno, agrégalo en la pestaña *Draft*, con *Corregir héroes*.
+
 **No suenan los avisos.** Si acabas de recargar la página, tócala una vez: el navegador no deja sonar nada antes. La página muestra una barra amarilla y el overlay dice *Sin voz* mientras falte. Si la voz natural se traba, sigue una del equipo. Usa *Probar voz* en Partida, dentro de *Elegir qué avisar*. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
 
 **Dice 0 partidas en mi historial.** Activa *Expose Public Match Data* en las opciones sociales de Dota.
@@ -170,7 +186,7 @@ pip install -r requirements.txt pytest opencv-python-headless
 python -m pytest tests
 ```
 
-**Después de un parche**, revisa los tiempos de los avisos (`AV` en `web/index.html` y `AVISOS` en `overlay.py`). Revisa también las amenazas contra los datos nuevos y regenera los archivos:
+**Después de un parche**, revisa los tiempos de los avisos (`AV` en `web/index.html` y `AVISOS` en `overlay.py`) y los items clave de los consejos (`PICO` y `PELEA` en `web/index.html`). Revisa también las amenazas contra los datos nuevos y regenera los archivos:
 
 ```bash
 npm pack dotaconstants && tar xzf dotaconstants-*.tgz
