@@ -95,7 +95,18 @@ En una prueba real con 100.000 partidas del parche 7.42 (de Herald a Crusader), 
 
 Es una ventaja real, pero modesta: se equivoca en unas 4 de cada 10. Sirve para decidir entre dos héroes, no para dar una partida por perdida.
 
-## Instalación
+## Programa de escritorio
+
+La forma más fácil: todo en tu PC, sin servidor ni Python.
+
+- **Windows:** abre `DraftDota2-Windows-….exe`. Windows puede decir *Windows protegió su PC*, porque el instalador no está firmado: toca *Más información* → *Ejecutar de todas formas*.
+- **Linux:** descomprime `DraftDota2-Linux-….tar.gz` y abre `DotaDraft/DotaDraft`. Necesita Chrome o Chromium para abrirse en su propia ventana. No trae overlay, y el lector solo funciona con X11.
+
+La primera vez muestra una guía corta: tu cuenta (la detecta de Steam en ese PC, o pegas tu ID), un botón para conectar Dota y la opción de lanzamiento. El lector y el overlay se abren solos, y el modelo de tu rango se entrena en segundo plano, nunca durante una partida. Todo se cierra con la ventana.
+
+Tus datos quedan en `%LOCALAPPDATA%\DotaDraft` (Windows) o `~/.local/share/DotaDraft` (Linux). Para actualizar, instala la versión nueva encima. Esta versión solo se abre en ese PC: para verla también en el celular, usa la de servidor.
+
+## Instalación en un servidor
 
 Necesitas un servidor Debian o Ubuntu en tu red (sirve un LXC de Proxmox con 1 núcleo, 2 GB de RAM y 6 GB de disco) y Dota 2 en un PC con Windows.
 
@@ -175,6 +186,8 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 | `lector.py`, `iniciar-lector.bat` | Lector de pantalla para Windows (OpenCV). |
 | `overlay.py` | Franja encima del juego para Windows. OpenCV solo para los iconos: sin él muestra texto. |
 | `instalar.sh`, `actualizar.sh` | Instalación y actualización en el servidor. |
+| `escritorio.py`, `web/escritorio.js` | El programa de escritorio: junta todo lo anterior en un PC. |
+| `escritorio/` | Cómo se empaqueta. GitHub Actions arma y prueba los dos paquetes (`escritorio.yml`). |
 | `tools/build_installer.py` | Genera `instalar-completo.sh`. Córrelo después de cambiar cualquier archivo. |
 | `tools/amenazas.txt` | Qué amenaza representa cada héroe, para los items. |
 | `tools/posiciones.txt` | En qué posiciones se juega cada héroe. |

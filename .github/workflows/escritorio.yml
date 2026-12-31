@@ -1,0 +1,56 @@
+name: Programa de escritorio
+on:
+  push:
+    branches: [master, feat/escritorio]
+    paths: ["*.py", "web/**", "escritorio/**", "tools/probar_escritorio.py", "requirements*.txt", ".github/workflows/escritorio.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  empaquetar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-escritorio.txt
+      - run: pip install -r requirements-escritorio.txt pyinstaller pytest
+      - run: python -m pytest -q tests
+      - run: pyinstaller --noconfirm escritorio/DotaDraft.spec
+      - id: v
+        shell: bash
+        run: echo "v=$(python -c 'import escritorio; print(escritorio.VERSION)')" >> "$GITHUB_OUTPUT"
+      - name: Probar en Windows
+        if: runner.os == 'Windows'
+        run: python tools/probar_escritorio.py dist/DotaDraft/DotaDraft.exe --ventana dist/ventana.png
+      - name: Probar en Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" python tools/probar_escritorio.py dist/DotaDraft/DotaDraft --ventana dist/ventana.png
+      - name: Instalador de Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /DVersion=${{ steps.v.outputs.v }} escritorio\instalador.iss
+          if ($LASTEXITCODE) { exit 1 }
+          $s = Start-Process -Wait -PassThru (Get-Item dist\DraftDota2-Windows-*.exe) -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
+          if ($s.ExitCode -or -not (Test-Path "$env:LOCALAPPDATA\Programs\DotaDraft\DotaDraft.exe")) { throw "El instalador no instaló" }
+      - name: Paquete de Linux
+        if: runner.os == 'Linux'
+        run: tar -C dist -czf dist/DraftDota2-Linux-${{ steps.v.outputs.v }}.tar.gz DotaDraft
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: DraftDota2-${{ runner.os }}
+          path: |
+            dist/DraftDota2-*
+            dist/ventana.png

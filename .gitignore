@@ -12,3 +12,7 @@ lector.log*
 retratos/
 diagnostico.png
 .DS_Store
+
+# Programa de escritorio
+build/
+dist/

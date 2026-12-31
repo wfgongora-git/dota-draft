@@ -1,0 +1,126 @@
+"""Programa de escritorio: Steam, configuración y servidor local."""
+import json, os, sys, threading, time, urllib.error, urllib.request
+import pytest
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import escritorio as E
+import gsi_server as G
+
+
+def escribe(p, t):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(t, encoding="utf-8")
+
+
+@pytest.fixture
+def steam(tmp_path):
+    c, otro = tmp_path / "Steam", tmp_path / "disco D"
+    escribe(c / "config/loginusers.vdf", '"users"\n{\n"76561197960265729"\n{\n"PersonaName" "Viejo"\n"MostRecent" "0"\n"Timestamp" "9"\n}\n'
+            '"76561197960266728"\n{\n"PersonaName" "Ñato \\"pro\\" {x}"\n"MostRecent" "1"\n"Timestamp" "5"\n}\n}')
+    escribe(c / "steamapps/libraryfolders.vdf", '"libraryfolders" { "0" { "path" "%s" } "1" { "path" "%s" } }' %
+            tuple(str(p).replace("\\", "\\\\") for p in (c, otro)))
+    (otro / "steamapps/common/dota 2 beta/game/dota").mkdir(parents=True)
+    return str(c), otro
+
+
+def test_cuentas_y_dota(steam):
+    c, otro = steam
+    assert E.cuentas_steam([c]) == [{"id": "1000", "nombre": 'Ñato "pro" {x}'}, {"id": "1", "nombre": "Viejo"}]
+    d = E.carpeta_dota([c])
+    assert os.path.samefile(d, otro / "steamapps/common/dota 2 beta/game/dota")
+    assert E.carpeta_dota([]) is None and E.cuentas_steam(["/no/existe"]) == []
+    assert not E.cfg_al_dia(d, "t")
+    E.conecta_dota(d, "t")
+    assert E.cfg_al_dia(d, "t") and not E.cfg_al_dia(d, "otro")
+    v = E.vdf(E.texto_cfg("t"))["dota-draft-escritorio"]
+    assert v["auth"]["token"] == "t" and v["uri"].endswith("/gsi") and v["data"]["abilities"] == "1"
+
+
+def test_opcion_de_lanzamiento(steam, tmp_path):
+    c = steam[0]
+    assert not E.opcion_lanzamiento([c], "1000")
+    escribe(tmp_path / "Steam/userdata/1000/config/localconfig.vdf",
+            '"UserLocalConfigStore" { "Software" { "Valve" { "Steam" { "apps" { "570" { "LaunchOptions" "-novid -gamestateintegration" } } } } } }')
+    assert E.opcion_lanzamiento([c], "1000") and not E.opcion_lanzamiento([c], None)
+
+
+def test_id_cuenta():
+    assert E.id_cuenta(" 123456789 ") == E.id_cuenta("https://www.opendota.com/players/123456789") == "123456789"
+    assert E.id_cuenta("https://steamcommunity.com/profiles/76561197960266728/") == "1000"
+    assert [E.id_cuenta(x) for x in ("", None, "0", "hola", "99999999999", "-5")] == [None] * 6
+
+
+@pytest.fixture
+def app(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, "DATOS", str(tmp_path))
+    monkeypatch.setattr(E, "PUERTO", 38571)
+    monkeypatch.setattr(E, "URL", "http://127.0.0.1:38571")
+    monkeypatch.setattr(E, "carpetas_steam", lambda: [])
+    a = E.App(E.Config(str(tmp_path / "config.json")))
+    monkeypatch.setattr(E.Manejador, "app", a)
+    monkeypatch.setattr(G, "TOKEN", a.cfg["token"])
+    G.STATE.clear()
+    s = E.Servidor(("127.0.0.1", 38571), E.Manejador)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    yield a
+    s.shutdown(); s.server_close(); G.STATE.clear()
+
+
+def pide(ruta, d=None, **h):
+    r = urllib.request.Request("http://127.0.0.1:38571" + ruta, data=None if d is None else json.dumps(d).encode(),
+                               headers={"Content-Type": "application/json", **h})
+    try:
+        with urllib.request.urlopen(r) as x:
+            return x.status, x.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+def test_servidor(app, tmp_path):
+    assert pide("/")[1].index("app/escritorio.js") < pide("/")[1].index("<script>")
+    assert pide("/amenazas.json")[0] == 200 and pide("/model.json")[0] == 404
+    for r in ("/config.json.tmp", "/../escritorio.py", "/historial.db"):
+        assert pide(r)[0] == 404
+    assert app.cfg["token"] not in pide("/app/estado")[1]
+    # ni otra web ni un nombre que apunte a este equipo
+    assert pide("/app/cuenta", {"id": "5"}, Origin="https://malo.com")[0] == 403
+    assert pide("/app/estado", Host="malo.com:38571")[0] == 403
+    assert pide("/app/cuenta", {"id": "hola"})[0] == 400 and app.cfg["cuenta"] is None
+    assert pide("/app/cuenta", {"id": "76561197960266728"})[0] == 200
+    assert E.Config(str(tmp_path / "config.json"))["cuenta"] == "1000"
+    assert json.loads(pide("/config.json")[1]) == {"account": "1000"}
+    assert pide("/app/dota", {})[0] == 404
+    assert pide("/gsi", {"auth": {"token": "x"}})[0] == 403
+
+
+def test_entrena_solo_fuera_de_partida(app, monkeypatch, tmp_path):
+    class P:
+        returncode = None
+        def poll(self): return self.returncode
+        def terminate(self): self.returncode = -15
+        def wait(self, t): pass
+    hechas = []
+    monkeypatch.setattr(E, "lanza", lambda k, *a, **o: hechas.append(k) or P())
+    app.revisa_tareas()
+    assert hechas == []                       # sin cuenta elegida todavía no
+    app.cfg.pon(cuenta="7")
+    app.revisa_tareas()
+    assert hechas == ["entrenar"]
+    juego = lambda e: G.on_game({"map": {"game_state": e, "matchid": "1"}, "player": {"team_name": "dire"}}, time.time())
+    juego(G.LIVE)
+    app.revisa_tareas(); app.revisa_tareas()
+    assert app.tarea is None and hechas == ["entrenar"]   # se detiene al jugar
+    juego(G.POST)
+    app.revisa_tareas()
+    assert hechas == ["entrenar"] * 2         # y sigue al terminar
+    for f in ("model.json", "partidas.db"):
+        (tmp_path / f).write_text("{}")
+    app.tarea[1].returncode = 0
+    app.revisa_tareas()
+    assert app.cfg["modelo_de"] == "7" and hechas[-1] == "habilidades"
+    app.cfg.pon(cuenta="8")                   # otra cuenta: otro rango
+    app.tarea[1].returncode = 0
+    app.revisa_tareas()
+    app.cfg.pon(intento={})
+    app.tarea = None
+    app.revisa_tareas()
+    assert hechas[-1] == "entrenar"
