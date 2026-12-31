@@ -281,6 +281,7 @@ class App:
     def __init__(self, cfg):
         self.cfg, self.fin = cfg, threading.Event()
         self.vista, self.cerrada = time.time(), 0.0  # última señal de la página, y cuándo avisó que se cerraba
+        self.ventana = None
         self.hijos, self.tarea, self.caidas = {}, None, {}
 
     # -- lector y overlay --
@@ -381,7 +382,8 @@ class App:
                 print("Algo falló y lo reintento:", repr(e))
             ya = time.time()
             callada, antes = callada + 1 if self.vista == antes else 0, self.vista
-            if (self.cerrada > self.vista and ya - self.cerrada > 6) or callada > 900:
+            murio = self.ventana is not None and self.ventana.poll() is not None and callada > 8  # se cayó sin avisar
+            if (self.cerrada > self.vista and ya - self.cerrada > 6) or murio or callada > 900:
                 break
         self.termina()
 
@@ -481,6 +483,7 @@ def navegador():
 
 
 def abre_ventana(url=URL):
+    """Devuelve el proceso de la ventana, o None si la muestra un navegador que ya estaba abierto."""
     n = navegador()
     if n:
         # Sin frenar la página cuando Dota la tapa, y con la voz permitida desde el comienzo
@@ -491,10 +494,11 @@ def abre_ventana(url=URL):
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             if p.wait(3) == 0:
-                return  # se la pasó a una ventana que ya estaba abierta
+                return None  # se la pasó a una ventana que ya estaba abierta
         except subprocess.TimeoutExpired:
-            return
+            return p
     webbrowser.open(url)
+    return None
 
 
 def avisa(texto):
@@ -535,7 +539,9 @@ def main():
         return pieza(sys.argv[1], sys.argv[2:])
     sin_ventana = "--sin-ventana" in sys.argv
     if ya_abierta():
-        return None if sin_ventana else abre_ventana()
+        if not sin_ventana:
+            abre_ventana()
+        return
     registro("app")
     cfg = Config(en_datos("config.json"))
     if cfg["cuenta"] is None:
@@ -551,7 +557,7 @@ def main():
     G.DB, G.TOKEN, Manejador.app = G.History(db), cfg["token"], App(cfg)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     if not sin_ventana:
-        abre_ventana()
+        Manejador.app.ventana = abre_ventana()
     try:
         Manejador.app.ciclo()
     except KeyboardInterrupt:

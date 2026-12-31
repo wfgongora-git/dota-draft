@@ -54,3 +54,26 @@ jobs:
           path: |
             dist/DraftDota2-*
             dist/ventana.png
+
+  # Deja los dos paquetes en un borrador de Release, que solo ve el dueño del repositorio hasta que lo publique
+  borrador:
+    needs: empaquetar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: listo
+          merge-multiple: true
+      - run: |
+          v="v$(sed -n 's/^VERSION = "\(.*\)"/\1/p' escritorio.py)"
+          case "$(gh release view "$v" --json isDraft --jq .isDraft 2>/dev/null)" in
+            false) echo "$v ya está publicada: sube VERSION en escritorio.py para hacer otra."; exit 0 ;;
+            "") gh release create "$v" --draft --target "$GITHUB_SHA" --title "Draft Dota 2 $v" --notes "Windows: abre el .exe. Linux: descomprime el .tar.gz y abre DotaDraft/DotaDraft." ;;
+          esac
+          gh release upload "$v" listo/DraftDota2-* --clobber
