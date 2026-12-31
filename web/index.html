@@ -264,19 +264,23 @@ body:not(.mano) [data-fill]{display:none}
 .rel .dato b{display:block;font:700 42px/1 var(--d)}
 .jg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
 .jb{display:grid;gap:8px}
-#avG{background:radial-gradient(closest-side,#17505A,var(--pan));border:1px solid var(--line);border-radius:var(--r);text-align:center;padding:18px 20px 22px}
-#avG b{display:block;font:700 30px/1.1 var(--d)}
+.sb{display:block;width:32px;height:32px;object-fit:cover;border-radius:6px;flex:none}svg.sb{overflow:visible;border-radius:0}
+.sb.li{fill:none;stroke:var(--neu);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#avG .sb{display:inline-block;vertical-align:middle;width:68px;height:68px;margin:0 16px 0 0;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--k) 60%,transparent))}
+#avG{background:radial-gradient(closest-side,color-mix(in srgb,var(--k) 34%,var(--pan)),var(--pan));border:1px solid var(--line);border-radius:var(--r);text-align:center;padding:18px 20px 22px}
+#avG b{display:inline-block;vertical-align:middle;font:700 34px/1.1 var(--d)}
+#avG strong{margin-top:6px}
 #avG strong{display:block;font:700 156px/.95 var(--d)}
 #avG.urge{border-color:var(--acc)}#avG.urge strong{color:var(--acc)}
 #avG p{margin:0;font-size:18px}
 .nx{display:grid;gap:8px}
 .nx div,#avB,#avU,#avS:not(:empty),#avK:not(:empty),#avI:not(:empty){background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.nx div{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 18px;font-size:18px}
-.nx b{font:700 32px/1 var(--d)}
+.nx div{display:flex;gap:14px;align-items:center;min-height:50px;padding:0 18px;font-size:18px}
+.nx b{font:700 32px/1 var(--d);margin-left:auto}
 .nx .y{border-color:var(--acc)}.nx .y b{color:var(--acc)}
 #avB,#avU{border-left:4px solid var(--b,var(--line));font-size:18px;min-height:56px}
 #avU{display:flex;align-items:center}
-#avB{padding:14px 16px}
+#avB{padding:12px 16px;display:flex;gap:14px;align-items:center}
 #avU img{width:56px;height:56px;object-fit:cover;margin-right:16px}
 #avU:not(:has(img)){padding:10px 16px;font-size:15px}
 #avS:not(:empty),#avK:not(:empty),#avI:not(:empty){display:flex;align-items:center;min-height:76px}
@@ -293,7 +297,8 @@ body:not(.mano) [data-fill]{display:none}
 #avOn[aria-pressed=false]{background:var(--acc);color:var(--osc);border-color:var(--acc);font-weight:650}
 body.viejo .jg,body.viejo .rel{opacity:.55}
 .op{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:4px 14px;margin-top:12px}
-.op label{display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px;align-items:center;min-height:48px;cursor:pointer}
+.op label{display:grid;grid-template-columns:20px 32px minmax(0,1fr);gap:12px;align-items:center;min-height:48px;cursor:pointer}
+#gsiHelp .op label{grid-template-columns:20px minmax(0,1fr)}
 .op input{width:20px;height:20px;accent-color:var(--al)}
 .op small{display:block;color:var(--mut);font-size:13px}
 .vol{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
@@ -1468,6 +1473,19 @@ const AV=[
   ['noche','Noche','Cada 5 minutos: noche a los 5:00, día a los 10:00…',1,300,600,36000,20,'llega la noche'],
   ['dia','Día','',1,600,600,36000,20,'llega el día']]; // comparten el interruptor de noche
 const RUNA={agua:240,poder:36e3,oro:36e3,sab:36e3}; // sus contadores salen siempre; los límites de arriba son de la voz
+// Los mismos símbolos que dibuja overlay.py: [color, dibujo de 128 x 128]
+const SIMB={
+  agua:['#4FA9E8','<path fill="#4FA9E8" d="M64 6C78 34 102 54 102 80a38 38 0 0 1-76 0C26 54 50 34 64 6z"/><path fill="#2F7FC0" d="M64 118a38 38 0 0 0 38-38c0-8-2-15-6-22 0 34-20 50-54 50 6 6 14 10 22 10z"/><ellipse fill="#CDEBFF" cx="50" cy="78" rx="8" ry="14" transform="rotate(18 50 78)"/>'],
+  poder:['#E0684C','<path fill="#D9573F" d="M64 6l46 36-14 70H32L18 42z"/><path fill="#A93A2B" d="M110 42L96 112H64V98l26-36z"/><path fill="#FFD9A0" d="M64 26l26 36-26 36-26-36z"/><path fill="#FFF3DC" d="M64 26v72L38 62z"/>'],
+  oro:['#FFC94A','<circle cx="64" cy="64" r="56" fill="#C98A1B"/><circle cx="64" cy="61" r="53" fill="#F0B338"/><circle cx="64" cy="61" r="40" fill="#FFE08A"/><path fill="#B87514" d="M64 34l21 27-21 27-21-27z"/><path fill="#E0A032" d="M64 34v54L43 61z"/>'],
+  sab:['#A98BF0','<path fill="#A98BF0" d="M64 4l16 44 44 16-44 16-16 44-16-44L4 64l44-16z"/><path fill="#7F5FD0" d="M64 124l16-44 44-16H64z"/><circle cx="64" cy="64" r="13" fill="#F1EAFF"/>'],
+  stack:['#5DB985','<path fill="#3E8F62" d="M64 66l52 26-52 26-52-26z"/><path fill="#5DB985" d="M64 38l52 26-52 26-52-26z"/><path fill="#A5E8BF" d="M64 10l52 26-52 26-52-26z"/>'],
+  torm:['#58C7C9','<path fill="#BDF3F0" d="M64 8l48 26-48 26-48-26z"/><path fill="#2F9AA0" d="M16 34l48 26v60L16 92z"/><path fill="#58C7C9" d="M112 34L64 60v60l48-28z"/>'],
+  loto:['#EE8DB6','<g transform="translate(64 108)"><g fill="#D9659A"><ellipse rx="17" ry="42" cy="-42" transform="rotate(-68)"/><ellipse rx="17" ry="42" cy="-42" transform="rotate(68)"/></g><g fill="#EE8DB6"><ellipse rx="17" ry="44" cy="-44" transform="rotate(-35)"/><ellipse rx="17" ry="44" cy="-44" transform="rotate(35)"/></g><ellipse rx="17" ry="46" cy="-46" fill="#FFC4DA"/></g>'],
+  noche:['#8F9EE8','<path fill="#B9C4F5" d="M74 14a52 52 0 1 0 38 74A46 46 0 0 1 74 14z"/><path fill="#E8ECFF" d="M98 22l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/>'],
+  dia:['#FFC857','<path stroke="#FFC857" stroke-width="11" stroke-linecap="round" d="M64 10v108M10 64h108M26 26l76 76M102 26l-76 76"/><circle cx="64" cy="64" r="34" fill="#FFDF8E" stroke="#0A1A1F" stroke-width="5"/>'],
+  rec:['#7ED6A2','<path fill="none" stroke="#7ED6A2" stroke-width="17" d="M88 32a42 42 0 1 1-50 2"/><path fill="#7ED6A2" d="M64 2l46 24-42 36z"/>']};
+const simb=k=>SIMB[k]?`<svg class="sb" viewBox="0 0 128 128" aria-hidden="true">${SIMB[k][1]}</svg>`:/^(items|abilities)\//.test(k)?`<img class="sb" src="${CDN}/apps/dota2/images/dota_react/${esc(k)}.png" alt="" onerror="this.style.visibility='hidden'">`:'';
 const BB=1500; // recompra: desde el minuto 25
 let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},compra={k:null,falta:false,ok:0,dichos:{}},avPoll=0,voz=null;
 const avVe=x=>{const k=x[0]==='dia'?'noche':x[0];return av.si[k]||(x[3]&&!av.no[k])};
@@ -1669,20 +1687,21 @@ function renderAv(){
   $('avOn').textContent=av.on?'Silenciar avisos':'Activar avisos por voz';$('avOn').setAttribute('aria-pressed',av.on);
   $('avT').textContent=av.on&&!tk?'Toca cualquier parte de la página para que pueda sonar.':c===null?(av.on?'Avisos activados: empiezan solos con la partida.':'Te digo en voz alta las runas, cuándo stackear y si te quedas sin recompra.'):reloj.p?'Partida en pausa.':av.on?($('avT').dataset.u?'Último aviso: '+$('avT').dataset.u:'Avisos activados.'):'Los avisos por voz están apagados.';
   const l=[];
-  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(x[0]!=='stack'||t-c<=20)&&!(x[0]==='noche'&&c>300&&Math.floor(c/300)%2)&&!(x[0]==='dia'&&Math.floor(c/300)%2===0))l.push([t,x[1]])}
+  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(x[0]!=='stack'||t-c<=20)&&!(x[0]==='noche'&&c>300&&Math.floor(c/300)%2)&&!(x[0]==='dia'&&Math.floor(c/300)%2===0))l.push([t,x[1],x[0]])}
   l.sort((a,b)=>a[0]-b[0]);
   const g=l.shift();
   $('avG').className=g&&c!==null&&g[0]-Math.floor(c)<=30?'urge':'';
-  $('avG').innerHTML=c===null?'<p>Aquí sale lo próximo, en grande, cuando arranque la partida.</p>':g?`<b>${esc(g[1])}</b><strong>${mmss(g[0]-Math.floor(c))}</strong>`:'<p>Ya no quedan avisos de reloj. Cuida tu recompra.</p>';
-  $('avN').innerHTML=l.map(([t,n])=>`<div class="${t-c<=30?'y':''}"><span>${esc(n)}</span><b>${mmss(t-Math.floor(c))}</b></div>`).join('');
+  $('avG').style.setProperty('--k',g&&c!==null?SIMB[g[2]][0]:'#2C7F8A');
+  $('avG').innerHTML=c===null?'<p>Aquí sale lo próximo, en grande, cuando arranque la partida.</p>':g?`${simb(g[2])}<b>${esc(g[1])}</b><strong>${mmss(g[0]-Math.floor(c))}</strong>`:'<p>Ya no quedan avisos de reloj. Cuida tu recompra.</p>';
+  $('avN').innerHTML=l.map(([t,n,k])=>`<div class="${t-c<=30?'y':''}">${simb(k)}<span>${esc(n)}</span><b>${mmss(t-Math.floor(c))}</b></div>`).join('');
   const f=c===null?null:recFalta(),B=$('avB');
   B.hidden=c===null;B.style.setProperty('--b',f===null?'var(--line)':f>0?'var(--acc)':'var(--al)');
-  B.innerHTML=c===null?'':reloj.cd>0?`Recompra lista en ${mmss(reloj.cd)}`:f===null?'Dota todavía no manda el costo de la recompra.':f>0?`Recompra: te faltan <b>${num(f)}</b> de oro`:`<b>Recompra lista</b>, te sobran ${num(-f)}`;
+  B.innerHTML=c===null?'':simb('rec')+'<span>'+(reloj.cd>0?`Recompra lista en ${mmss(reloj.cd)}`:f===null?'Dota todavía no manda el costo de la recompra.':f>0?`Recompra: te faltan <b>${num(f)}</b> de oro`:`<b>Recompra lista</b>, te sobran ${num(-f)}`)+'</span>';
   const uf=Math.ceil(ulFalta()),U=$('avU');U.hidden=!ul&&!sinUlti;U.style.setProperty('--b',ul&&!uf?'var(--al)':'var(--line)');
   const UH=ul?`<img src="${CDN}/apps/dota2/images/dota_react/abilities/${esc(ul.n)}.png" alt="" onerror="this.style.visibility='hidden'"><div>${uf?`Tu ulti vuelve en <b>${mmss(uf)}</b>`:'<b>Tu ulti está lista</b>'}</div>`:sinUlti?'Para ver tu ulti, descarga otra vez el archivo de Dota (.cfg) y reinicia el juego.':'';
   if(U.dataset.k!==UH){U.innerHTML=UH;U.dataset.k=UH}
-  const X=c===null?[]:[...recargando().map(k=>[(IT[k]||{}).dname||k.replace(/_/g,' '),mmss(Math.ceil(quedan(cds[k])))]),...(tpF!==null&&!av.no.tp?[['TP','No llevas',1]]:[]),...(wd&&conWards()?[['Wards',quedan(wd)>0?mmss(Math.ceil(quedan(wd))):'Hay']]:[])];
-  $('avX').hidden=!X.length;$('avX').innerHTML=X.map(([n,v,y])=>`<div class="${y?'y':''}"><span>${esc(n)}</span><b>${v}</b></div>`).join('');
+  const X=c===null?[]:[...recargando().map(k=>[(IT[k]||{}).dname||k.replace(/_/g,' '),mmss(Math.ceil(quedan(cds[k]))),0,'items/'+k]),...(tpF!==null&&!av.no.tp?[['TP','No llevas',1,'items/tpscroll']]:[]),...(wd&&conWards()?[['Wards',quedan(wd)>0?mmss(Math.ceil(quedan(wd))):'Hay',0,'items/ward_observer']]:[])];
+  $('avX').hidden=!X.length;$('avX').innerHTML=X.map(([n,v,y,k])=>`<div class="${y?'y':''}">${simb(k)}<span>${esc(n)}</span><b>${v}</b></div>`).join('');
   const K=tip&&c!==null?`${tip.i?`<img src="${CDN}/apps/dota2/images/dota_react/${esc(tip.i)}.png" alt="" onerror="this.style.visibility='hidden'">`:''}<div><b>${esc(tip.t)}</b>${esc(tip.d)}</div>`:'';
   if($('avK').dataset.k!==K){$('avK').innerHTML=K;$('avK').dataset.k=K}
   const x=proximo(),rr=x&&x.lo?x:null;
@@ -1697,7 +1716,8 @@ function renderAv(){
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
-$('avO').innerHTML=[...AV.filter(x=>x[0]!=='dia').map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+const UNI=Object.fromEntries([['ulti','<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>'],['item','<path d="M4 8h16l-1 12H5zM8 8a4 4 0 0 1 8 0"/>'],['tips','<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z"/>']].map(([k,d])=>[k,`<svg class="sb li" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
+$('avO').innerHTML=[...AV.filter(x=>x[0]!=='dia').map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}>${simb({ulti:'',cds:'items/blink',tp:'items/tpscroll',wards:'items/ward_observer'}[k]||k)||UNI[k]}<span>${n}<small>${d}</small></span></label>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
