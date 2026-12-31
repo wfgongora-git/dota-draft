@@ -37,10 +37,15 @@ b,strong{font-weight:650}
 button:focus-visible,input:focus-visible,select:focus-visible,li:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--neu);outline-offset:2px}
 main{max-width:1440px;margin:0 auto;padding:0 24px 48px}
 header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0}
-.marca{font:700 24px/1 var(--d);margin-right:12px;white-space:nowrap}
-.tabs{display:flex;gap:4px;margin-right:auto}
-.tabs button{background:#0A1A1FB3;color:var(--ink)}
+.marca{font:700 24px/1 var(--d);margin-right:auto;white-space:nowrap}
+/* Menú: a la izquierda; en el celular, abajo */
+body{padding-left:92px}
+.tabs{position:fixed;z-index:5;left:0;top:0;bottom:0;width:92px;display:flex;flex-direction:column;gap:6px;padding:14px 8px;background:#040E11F2;border-right:1px solid var(--line);overflow-y:auto}
+.tabs button{display:grid;justify-items:center;gap:4px;align-content:center;min-height:62px;padding:6px 2px;border-color:transparent;background:none;color:var(--mut);font-size:13px;line-height:1.1}
+.tabs button:hover{color:var(--ink)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--osc);font-weight:650}
+.tabs button:last-child{margin-top:auto}
 .cab{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between;margin:14px 0 12px}
 #titulo{font-size:38px;line-height:1.05}
 .estado{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--mut)}
@@ -96,6 +101,18 @@ header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 
 .sw{display:flex;gap:10px;align-items:center;background:none;border-color:transparent;padding:0 4px}
 .sw::before{content:'';width:42px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 50%,var(--ink) 8px,transparent 9px),var(--line)}
 .sw[aria-checked=true]::before{background:radial-gradient(circle at 30px 50%,var(--osc) 8px,transparent 9px),var(--al)}
+/* Estado */
+#vEstado{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+#vEstado .ph{margin:0}#vEstado .iz{display:grid;gap:16px}
+#esR{display:flex;gap:12px;align-items:center;font-size:30px}
+.pt{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c,var(--mut))}
+.pt.ok{--c:var(--al)}.pt.ojo{--c:var(--acc)}.pt.mal{--c:var(--en)}
+#esL{list-style:none;margin:0;padding:4px 20px}
+#esL li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 14px;padding:12px 0;border-top:1px solid var(--line)}
+#esL li:first-child{border:0}#esL .pt{margin-top:4px}
+#esL small{color:var(--mut);font-size:14px;display:block}#esL b{display:block;font-size:17px}#esL em{font-style:normal;color:var(--mut);font-size:14px}#esL .ojo+div em{color:var(--acc)}
+#gsiHelp code{overflow-wrap:anywhere}
+#gsiHelp ol{margin:8px 0;padding-left:24px}#gsiHelp h3:not(:first-child){margin:22px 0 4px}
 /* Draft: equipos y estimación */
 .teams{display:grid;grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:20px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px 14px}
 .team h2{font-size:18px;color:var(--c);margin-bottom:8px}
@@ -358,11 +375,12 @@ body.baneo:not(.mano) .teams,body.baneo:not(.mano) #sugTabla{display:none}
 }
 @media (max-width:1080px){.tj>span{max-width:72%}.tj b{font-size:23px}.tj small{font-size:13px}.barra .vz{margin-left:0}}
 @media (max-width:760px){
+#vEstado{grid-template-columns:minmax(0,1fr)}#vEstado .iz{display:contents}#gsiHelp{order:1}
 .hub{height:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.heroe{grid-column:1/-1;order:-1;height:340px}.col{gap:10px;grid-template-rows:repeat(3,148px)}.tj{padding:12px}.tj>span{max-width:88%}.tj img{height:80%;opacity:.8}.tj img.cuadro{height:100%;width:80%;opacity:.55}
-main{padding:0 14px 40px}
+main{padding:0 14px 96px}
 header{gap:8px}
-.marca{margin-right:auto}
-.tabs{order:1;flex:1 1 100%;margin:0}.tabs button{flex:1 1 auto;padding:0 4px;font-size:14px}
+body{padding-left:0}
+.tabs{top:auto;right:0;width:auto;flex-direction:row;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line)}.tabs button{flex:1 1 0;min-height:50px;font-size:11px;padding:4px 0}.tabs button:last-child{margin:0}.tabs svg{width:21px;height:21px}
 #ajustes{order:2;padding:14px}
 .cab{margin:12px 0 10px}#titulo{font-size:32px}
 #st.listo{display:none}
@@ -395,7 +413,7 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
 .g{grid-template-columns:76px minmax(0,1fr)}.g>img{width:76px;height:43px}.g .r{grid-column:1/-1}.g .r img{width:36px;height:21px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media (min-width:761px) and (max-width:1439px){.filtros .chips{gap:5px}.filtros .chips button,.filtros select{padding:0 9px;font-size:13px}.filtros .chips>span:not([id]){font-size:12px}.bans button{width:40px;height:24px}}
+@media (min-width:761px) and (max-width:1530px){.filtros .chips{gap:5px}.filtros .chips button,.filtros select{padding:0 9px;font-size:13px}.filtros .chips>span:not([id]){font-size:12px}.bans button{width:40px;height:24px}}
 </style>
 </head>
 <body data-v="inicio">
@@ -403,11 +421,12 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
 <header>
   <span class="marca">Dota Draft</span>
   <div class="tabs" role="tablist">
-    <button role="tab" data-v="inicio" aria-selected="true">Inicio</button>
-    <button role="tab" data-v="draft" aria-selected="false">Draft</button>
-    <button role="tab" data-v="avisos" aria-selected="false">Partida</button>
-    <button role="tab" data-v="historial" aria-selected="false">Progreso</button>
-    <button role="tab" data-v="items" aria-selected="false">Héroes</button>
+    <button role="tab" data-v="inicio" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Inicio</button>
+    <button role="tab" data-v="draft" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l12 12M4 4v4M4 4h4M20 4L8 16M20 4v4M20 4h-4M5 14l5 5M19 14l-5 5M4 20l3-3M20 20l-3-3"/></svg>Draft</button>
+    <button role="tab" data-v="avisos" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Partida</button>
+    <button role="tab" data-v="historial" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></svg>Progreso</button>
+    <button role="tab" data-v="items" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v7M9 11h6"/></svg>Héroes</button>
+    <button role="tab" data-v="estado" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Estado</button>
   </div>
   <button id="mano" class="solo-draft" aria-expanded="false" aria-controls="aMano">Corregir héroes</button>
   <button id="cfg" aria-expanded="false" aria-controls="ajustes">Ajustes</button>
@@ -421,21 +440,6 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
     </div>
     <div id="me" class="note"></div>
     <div id="how" class="note"></div>
-    <details id="gsiHelp" style="margin-top:16px">
-  <summary><b>Conectar Dota 2 (para que el draft se llene solo)</b></summary>
-  <ol>
-    <li>Descarga <a id="cfgLink" href="gamestate_integration_draft.cfg" download>gamestate_integration_draft.cfg</a>.</li>
-    <li>Cópialo en <code>Steam\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\</code> (crea la carpeta si no existe).</li>
-    <li>En Steam: clic derecho en Dota 2 → Propiedades → Opciones de lanzamiento → agrega <code>-gamestateintegration</code>.</li>
-    <li>Reinicia Dota. Cuando entres a una partida, arriba debe decir <b>Dota: conectado</b>.</li>
-  </ol>
-  <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
-  <h3>Overlay: lo importante encima del juego</h3>
-  <div class="note">Descarga <a href="overlay.py" download>overlay.py</a> en la misma carpeta del lector: se abre con el mismo .bat. <b>Ctrl+Alt+I</b> oculta o muestra qué comprar, <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+P</b> sirve para moverlo. Deja esta página abierta, porque es la que calcula las sugerencias.</div>
-  <div class="op"><label><input type="checkbox" id="avF"><span>Flecha sobre el poder que toca subir<small>Apagada, el overlay no mira la pantalla. Encendida, mira la barra de poderes mientras tengas un punto sin gastar.</small></span></label></div>
-  <h3>Lector de pantalla: aliados, enemigos y bans</h3>
-  <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download>lector.py</a> e <a href="iniciar-lector.bat" download>iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
-</details>
   </div>
 </header>
 <button id="muda" hidden>La voz está en silencio. Toca aquí para que pueda sonar.</button>
@@ -461,6 +465,26 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
     <div class="mp" id="inPool"></div>
     <div class="vz"><button class="sw" id="inV" role="switch" aria-checked="false">Avisos por voz</button><input id="inVol" type="range" min="10" max="100" step="5" aria-label="Volumen de la voz"><button id="inT">Probar voz</button></div>
   </div>
+</div>
+<div id="vEstado" hidden>
+  <div class="iz">
+    <section class="ph"><h2 id="esR"></h2><p id="esD"></p><div class="ctl"><button class="pri" id="esV">Probar voz</button><button id="esO">Revisar otra vez</button></div></section>
+    <section class="ph" id="gsiHelp"><h3>Para dejarlo listo</h3>
+  <ol>
+    <li>Descarga <a id="cfgLink" href="gamestate_integration_draft.cfg" download>gamestate_integration_draft.cfg</a>.</li>
+    <li>Cópialo en <code>Steam\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\</code> (crea la carpeta si no existe).</li>
+    <li>En Steam: clic derecho en Dota 2 → Propiedades → Opciones de lanzamiento → agrega <code>-gamestateintegration</code>.</li>
+    <li>Reinicia Dota. Cuando entres a una partida, arriba debe decir <b>Dota: conectado</b>.</li>
+  </ol>
+  <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
+  <h3>Overlay: lo importante encima del juego</h3>
+  <div class="note">Descarga <a href="overlay.py" download>overlay.py</a> en la misma carpeta del lector: se abre con el mismo .bat. <b>Ctrl+Alt+I</b> oculta o muestra qué comprar, <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+P</b> sirve para moverlo. Deja esta página abierta, porque es la que calcula las sugerencias.</div>
+  <div class="op"><label><input type="checkbox" id="avF"><span>Flecha sobre el poder que toca subir<small>Apagada, el overlay no mira la pantalla. Encendida, mira la barra de poderes mientras tengas un punto sin gastar.</small></span></label></div>
+  <h3>Lector de pantalla: aliados, enemigos y bans</h3>
+  <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download>lector.py</a> e <a href="iniciar-lector.bat" download>iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
+</section>
+  </div>
+  <ul class="ph" id="esL"></ul>
 </div>
 <div id="vDraft" hidden>
   <div id="aMano">
@@ -570,7 +594,7 @@ const ATTR={all:'Todos',str:'Fuerza',agi:'Agilidad',int:'Inteligencia',uni:'Univ
 
 let H=[],by={},mu={},st=S.get('draft',{a:[],e:[],b:[]}),hist=[],tgt='e',role=null,onlyPool=false,attr='all',fresh=false;
 let br=S.get('br','5'),pool=new Set(S.get('pool',[])),acc=S.get('acc',null),side=S.get('side','0'),M=null,oldModel=false,mine={};
-let HG=[],hist2mine={},TH={},pop={},apodo='';
+let HG=[],hist2mine={},TH={},pop={},apodo='',cuentaOk=null;
 let PO={},pos=S.get('pos','mis'),posAuto=false,posMano=false,libres=[],live=null;
 let own=S.get('own',0),auto=S.get('auto',{}),ign=new Set(S.get('ign',[])),lastMatch=S.get('match','');
 // own: tu héroe · auto: id→equipo puesto por el lector · ign: los que quitaste a mano y el lector no debe reponer
@@ -623,18 +647,19 @@ function logit(a,e){let L=(+side)*(M?M.intercept:0);for(const x of a)L+=hw(x);fo
 const myGames=()=>Object.keys(mine).length?mine:hist2mine;
 function me(id){const r=myGames()[id];if(!r||!r.g)return 0;const p=(r.w+50)/(r.g+100);return Math.log(p/(1-p))}
 async function loadMe(){
-  mine={};apodo='';$('me').textContent='';
-  if(!acc)return render();
+  mine={};apodo='';cuentaOk=null;$('me').textContent='';
+  if(!acc){cuentaOk='sin';return render()}
   try{
     const [p,hs]=await Promise.all([cached('p'+acc,`${API}/players/${acc}`,216e5),cached('ph'+acc,`${API}/players/${acc}/heroes?date=365`,216e5)]);
     for(const r of hs)if(r.games)mine[+r.hero_id]={g:r.games,w:r.win};
     const n=p.profile&&p.profile.personaname;apodo=n||'';
+    cuentaOk=Object.keys(mine).length?'ok':'privada';
     if(!n&&!hs.length){$('me').textContent='No hay datos de esa cuenta. Activa “Expose Public Match Data” en Dota 2 y espera a jugar unas partidas.';return render()}
     if(!Object.keys(mine).length)try{localStorage.removeItem('ph'+acc);localStorage.removeItem('p'+acc)}catch(e){} // perfil privado: se vuelve a mirar en la próxima visita
     const tot=Object.values(mine).reduce((s,r)=>s+r.g,0);
     $('me').textContent=`Jugando como ${n||acc}${p.rank_tier?' · medalla '+$('br').options[Math.min(8,Math.floor(p.rank_tier/10))-1].textContent:''} · ${tot} partidas en el último año con ${Object.keys(mine).length} héroes`;
     if(p.rank_tier&&S.get('br',null)===null){br=String(Math.min(8,Math.floor(p.rank_tier/10)));$('br').value=br;msg(status())}
-  }catch(e){$('me').textContent='No se pudieron leer tus partidas: '+e.message}
+  }catch(e){cuentaOk='error';$('me').textContent='No se pudieron leer tus partidas: '+e.message}
   render();
 }
 async function loadModel(){
@@ -834,7 +859,7 @@ function verMano(v){
 function dotaConectado(v){if(conectado===v)return;conectado=v;if(!manoYo)verMano(!v)}
 function titular(){
   const n=st.a.length+st.e.length,yo=by[own],g=HG&&HG[0],puesto=POS[pos]&&POS[pos][1]&&POS[pos][1].length===1?', '+POS[pos][0].toLowerCase():'';
-  $('titulo').textContent=view==='inicio'?(apodo?`Hola, ${apodo}`:'Hola'):view==='items'?(ih&&by[ih]?by[ih].localized_name:'Héroes más fuertes'):view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tus partidas')
+  $('titulo').textContent=view==='inicio'?(apodo?`Hola, ${apodo}`:'Hola'):view==='estado'?'¿Funciona?':view==='items'?(ih&&by[ih]?by[ih].localized_name:'Héroes más fuertes'):view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tus partidas')
     :view==='avisos'?(reloj?reloj.p?'En pausa':'En partida':'Partida'):!H.length?'Dota Draft':document.body.classList.contains('baneo')?'Banea a uno de estos':st.a.length>=5&&st.e.length>=5?'Draft completo':st.a.includes(own)?`Ya tienes a ${yo.localized_name}`:'Te toca elegir'+puesto;
 }
 document.querySelector('.mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tgt=b.dataset.t;render()}});
@@ -1407,9 +1432,10 @@ async function showItems(id){
 function setView(v){
   view=v;document.body.dataset.v=v;document.body.classList.toggle('iv',v==='items');
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
-  for(const [k,id] of [['inicio','vInicio'],['draft','vDraft'],['items','vItems'],['historial','vHist'],['avisos','vAvisos']])$(id).hidden=k!==v;
+  for(const [k,id] of [['inicio','vInicio'],['estado','vEstado'],['draft','vDraft'],['items','vItems'],['historial','vHist'],['avisos','vAvisos']])$(id).hidden=k!==v;
   if(v==='historial')loadHist();
   if(v==='inicio')renderInicio();
+  if(v==='estado')renderEstado();
   if(v==='avisos'){renderAv();renderVs()}
   const q=[...st.a,...st.e];
   $('iQuick').innerHTML='<button data-tl>Tier list</button>'+q.map(id=>`<button data-id="${id}" style="border-bottom:3px solid var(--${st.a.includes(id)?'mio':'suyo'})">${esc(by[id].localized_name)}</button>`).join('');
@@ -1767,6 +1793,28 @@ $('inV').addEventListener('click',()=>{$('avOn').click();renderInicio()});
 $('inVol').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av);barraVoz()});
 $('inT').addEventListener('click',()=>$('avP').click());
 
+// --- Estado: qué está funcionando y qué falta. El programa de escritorio agrega lo suyo en window.PROGRAMA ---
+let gsiUlt=null; // lo último que respondió el receptor; false si no responde
+const HACE=t=>t<60?`Hace ${Math.round(t)} s`:t<3600?`Hace ${Math.round(t/60)} min`:'Hace más de una hora';
+function renderEstado(){
+  const s=gsiUlt||{},P=window.PROGRAMA,on=!!s.connected,pk=s.picks,l=[];
+  const falta=P&&!P.cfg?'Toca Conectar en los pasos.':P&&!P.opcion?'Falta la opción de lanzamiento: mira los pasos.':'';
+  l.push(['Dota',on?'ok':falta?'ojo':'',on?'Conectado':falta?'Sin conectar':'Esperando',on?'':falta||'Abre Dota 2 y deja esta ventana abierta.']);
+  l.push(['Último dato de Dota',on?'ok':'',typeof s.age==='number'?HACE(s.age):'Ninguno todavía','']);
+  l.push(['Partida',on&&GS[s.game_state]?'ok':'',on&&GS[s.game_state]?GS[s.game_state][0].toUpperCase()+GS[s.game_state].slice(1):'Ninguna','']);
+  l.push(['Lector de héroes',...(P&&!P.lector?['ojo','No funciona con Wayland','Entra a tu sesión con X11 o escribe los héroes a mano.']:pk&&(pk.version||1)<LECTOR?['ojo','Lector viejo','Descarga lector.py otra vez.']:pk&&pk.age<15?['ok','Leyendo la pantalla','']:['','En espera','Solo lee durante la selección de héroes.'])]);
+  l.push(['Overlay sobre el juego',...(s.overlay?['ok','Encendido','']:P&&!P.overlay?['','Solo existe en Windows','']:['','Apagado',P?'Se abre solo. Si sigue apagado en un minuto, cierra y abre el programa.':'Abre iniciar-lector.bat en tu PC.'])]);
+  l.push(['Avisos por voz',...(muda()?['ojo','En silencio','Toca cualquier parte de la página.']:av.on?['ok','Encendidos','']:['','Apagados','Se encienden en Inicio, abajo.'])]);
+  l.push(['Tus partidas públicas',...({ok:['ok',apodo?`Cuenta de ${apodo}`:'Se ven bien',''],sin:['ojo','Sin cuenta',P?'Pon tu cuenta en los pasos.':'Pon tu ID en Ajustes.'],privada:['ojo','No se ven tus partidas','En Dota: Ajustes, Social, activa “Expose Public Match Data”.'],error:['ojo','OpenDota no respondió','Se intenta otra vez al abrir la página.']}[cuentaOk]||['','Revisando…',''])]);
+  l.push(['Modelo de tu rango',M?'ok':'',M?`Entrenado con ${num(M.matches)} partidas`:'Todavía no está',M?'':'Mientras tanto se usan los winrates de OpenDota.']);
+  pinta($('esL'),l.map(([n,c,v,h])=>`<li><i class="pt ${c}"></i><div><small>${n}</small><b>${esc(v)}</b>${h?`<em>${esc(h)}</em>`:''}</div></li>`).join(''));
+  const [c,t,d]=gsiUlt===false?['mal','Sin conexión','El programa que recibe los datos de Dota no responde.']:on?['ok','Funcionando','Dota está enviando tus datos.']:falta?['ojo','Falta un paso',falta]:['','Esperando a Dota',P?'Todo listo. Abre Dota 2 cuando quieras.':'Abre Dota 2. Si no se conecta, revisa los pasos.'];
+  pinta($('esR'),`<i class="pt ${c}"></i>${t}`);$('esD').textContent=d;
+}
+addEventListener('programa',()=>{if(view==='estado')renderEstado()});
+$('esV').addEventListener('click',()=>$('avP').click());
+$('esO').addEventListener('click',async()=>{const b=$('esO');b.textContent='Revisando…';if(cuentaOk!=='ok')loadMe();await pollGsi();b.textContent='Revisar otra vez'});
+
 // --- Dota (GSI) envía tu héroe, tu lado y la fase; el lector de pantalla, las 10 casillas y los bans ---
 const LECTOR=2,LECTOR_NUEVO=3,SEL='DOTA_GAMERULES_STATE_HERO_SELECTION',DRAFT=[SEL,'DOTA_GAMERULES_STATE_STRATEGY_TIME'];
 let gsiLast=S.get('gs',''),gsiTimer=0,visto=false;const conHash=location.hash.length>1;
@@ -1903,11 +1951,12 @@ async function pollGsi(atras){
   try{
     const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
     const s=await r.json();
-    dotaConectado(!!s.connected);
+    gsiUlt=s;dotaConectado(!!s.connected);
     if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
     else if(H.length){if(applyState(s))wait=800;publicar(s)}
     ovOn=!!s.overlay;
-  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){pill('Sin conexión con el receptor');dotaConectado(false)}else console.error(e)}
+  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){gsiUlt=false;pill('Sin conexión con el receptor');dotaConectado(false)}else console.error(e)}
+  if(view==='estado')renderEstado();
   if(!document.hidden)gsiTimer=setTimeout(pollGsi,wait); // en segundo plano lo llama el worker
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollGsi()});
@@ -1920,7 +1969,7 @@ async function init(){
     for(const k of ['a','e','b'])st[k]=(st[k]||[]).filter(id=>by[id]);
     if(acc===null){try{acc=(await(await fetch('config.json',{cache:'no-cache'})).json()).account||''}catch(e){acc=''}$('acc').value=acc}
     await Promise.all([loadModel(),loadThreats()]);loadHist().then(()=>{if(H.length)render()});importOD(fresh).then(ok=>{if(ok)loadHist().then(render)});
-    if(['#draft','#items','#historial','#avisos'].includes(location.hash))setView(location.hash.slice(1));
+    if(['#draft','#estado','#items','#historial','#avisos'].includes(location.hash))setView(location.hash.slice(1));
     msg(status());render();await loadMe();await ensure();
   }catch(e){msg('No se pudo cargar OpenDota: '+e.message+' — revisa la conexión a internet del servidor y del navegador.');render()}
 }

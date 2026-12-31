@@ -21,7 +21,7 @@ En **Héroes** hay además una tier list de tu medalla por posición, y la ruta 
 
 Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
 
-**Inicio** reúne todo: tu héroe más jugado, el aro con tu última nota, una tarjeta por cada parte de la app y, abajo, tu posición y la voz.
+**Inicio** reúne todo: tu héroe más jugado, el aro con tu última nota, una tarjeta por cada parte de la app y, abajo, tu posición y la voz. **Estado** dice qué está funcionando y qué falta por conectar.
 
 **La página cambia sola** con la partida: bans, draft, partida y después. La barra entre los dos equipos es tu probabilidad de ganar. Toca una sugerencia para ver por qué conviene; mirarla no la agrega al draft.
 
