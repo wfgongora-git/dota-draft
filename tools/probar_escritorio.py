@@ -69,6 +69,7 @@ if "--ventana" in sys.argv:
     import base64, cv2, numpy as np  # la foto también va en el registro, en pequeño
     i = cv2.resize(np.array(f)[:, :, :3], (1000, round(1000 * f.height / f.width)), interpolation=cv2.INTER_AREA)
     print("FOTO:" + base64.b64encode(cv2.imencode(".jpg", i, [cv2.IMWRITE_JPEG_QUALITY, 60])[1]).decode(), flush=True)
+    assert i.std() > 5, "la ventana salió en negro"
     subprocess.run(["taskkill", "/IM", "msedge.exe"] if WIN else ["pkill", "-f", "user-data-dir=" + D])
     app.wait(60)
     print("bien: al cerrar la ventana termina el programa")

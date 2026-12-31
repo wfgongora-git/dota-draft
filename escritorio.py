@@ -429,7 +429,7 @@ class Manejador(G.Handler):
         if ruta in ("/", "/index.html"):
             a.vista = time.time()
             with open(os.path.join(RES, "web", "index.html"), encoding="utf-8") as f:
-                h = f.read().replace("<head>", '<head>\n<script src="app/escritorio.js"></script>', 1)
+                h = f.read().replace("<head>", '<head>\n<meta name="google" content="notranslate">\n<script src="app/escritorio.js"></script>', 1)
             return self.archivo(h.encode(), ".html")
         if ruta == "/app/escritorio.js":
             with open(os.path.join(RES, "web", "escritorio.js"), encoding="utf-8") as f:
@@ -478,8 +478,8 @@ def navegador():
         rutas = [os.path.join(b, p) for p in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe",
                                               r"BraveSoftware\Brave-Browser\Application\brave.exe") for b in bases if b]
         return next((r for r in rutas if os.path.isfile(r)), None)
-    return next(filter(None, map(shutil.which, ("microsoft-edge", "google-chrome", "google-chrome-stable", "chromium",
-                                                "chromium-browser", "brave-browser"))), None)
+    return next(filter(None, map(shutil.which, ("google-chrome", "google-chrome-stable", "chromium",
+                                                "chromium-browser", "brave-browser", "microsoft-edge"))), None)
 
 
 def abre_ventana(url=URL):
@@ -490,7 +490,7 @@ def abre_ventana(url=URL):
         p = subprocess.Popen([n, f"--app={url}", f"--user-data-dir={en_datos('ventana')}", "--window-size=1440,900", "--no-first-run",
                               "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required",
                               "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
-                              "--disable-backgrounding-occluded-windows"],
+                              "--disable-backgrounding-occluded-windows", "--disable-features=Translate"],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             if p.wait(3) == 0:
