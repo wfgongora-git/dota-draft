@@ -56,7 +56,12 @@ jobs:
         shell: bash
         run: |
           mkdir arte
-          if gh release download recursos-draftor --pattern "*[Dd]raftor*.zip" --dir arte; then
+          if ! gh release download recursos-draftor --pattern "*[Dd]raftor*.zip" --dir arte; then
+            # Si el zip se soltó en la descripción del borrador en vez de en los adjuntos, GitHub deja ahí su enlace
+            u="$(gh release view recursos-draftor --json body --jq .body | grep -oE 'https://github.com/user-attachments/files/[0-9]+/[A-Za-z0-9._-]+\.zip' | head -1 || true)"
+            if [ -n "$u" ]; then echo "::add-mask::$u"; curl -fsSL -o arte/recursos.zip "$u"; fi
+          fi
+          if ls arte/*.zip >/dev/null 2>&1; then
             python -m zipfile -e arte/*.zip arte/x
             mkdir -p web/assets
             if [ -d arte/x/Draftor ]; then mv arte/x/Draftor web/assets/draftor; else mv arte/x web/assets/draftor; fi
