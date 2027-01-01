@@ -1,0 +1,10 @@
+name: Prueba de la barra de título
+on: push
+permissions: {contents: read}
+jobs:
+  p:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install mss opencv-python-headless numpy
+      - run: python p.py
