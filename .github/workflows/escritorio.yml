@@ -50,11 +50,23 @@ jobs:
           cache-dependency-path: requirements-escritorio.txt
       - run: pip install -r requirements-escritorio.txt pyinstaller pytest
       # Los retratos propios no están en el repositorio, que es público: salen del borrador «recursos-draftor»
+      # (sirve recursos-draftor.zip o el zip original, que lleva todo dentro de «Draftor/»). Sin ellos se prueba, pero no se entrega.
       - name: Retratos propios
+        id: arte
         shell: bash
         run: |
-          gh release download recursos-draftor --pattern recursos-draftor.zip --dir "$RUNNER_TEMP"
-          python -m zipfile -e "$RUNNER_TEMP/recursos-draftor.zip" web/assets/draftor
+          mkdir arte
+          if gh release download recursos-draftor --pattern "*[Dd]raftor*.zip" --dir arte; then
+            python -m zipfile -e arte/*.zip arte/x
+            mkdir -p web/assets
+            if [ -d arte/x/Draftor ]; then mv arte/x/Draftor web/assets/draftor; else mv arte/x web/assets/draftor; fi
+            rm -f web/assets/draftor/*.*
+            find web/assets/draftor -type f ! -name "[0-9]*.webp" ! -name "[0-9]*.png" -delete
+            echo "si=--con-retratos" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Falta el borrador recursos-draftor: esta compilación solo sirve de prueba y no se sube."
+          fi
+          rm -rf arte
       - run: python -m pytest -q tests
       - run: pyinstaller --noconfirm escritorio/Draftor.spec
       - id: v
@@ -62,13 +74,13 @@ jobs:
         run: echo "v=$(python -c 'import escritorio; print(escritorio.VERSION)')" >> "$GITHUB_OUTPUT"
       - name: Probar en Windows
         if: runner.os == 'Windows'
-        run: python tools/probar_escritorio.py dist/Draftor/Draftor.exe --con-retratos --ventana fotos
+        run: python tools/probar_escritorio.py dist/Draftor/Draftor.exe ${{ steps.arte.outputs.si }} --ventana fotos
       - name: Overlay dibujado en Windows
         if: runner.os == 'Windows'
         run: python tools/foto_overlay.py fotos
       - name: Probar en Linux
         if: runner.os == 'Linux'
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" python tools/probar_escritorio.py dist/Draftor/Draftor --con-retratos --ventana fotos
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" python tools/probar_escritorio.py dist/Draftor/Draftor ${{ steps.arte.outputs.si }} --ventana fotos
       - name: Instalador de Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -90,13 +102,13 @@ jobs:
         run: tar -C dist -czf dist/Draftor-Linux-${{ steps.v.outputs.v }}.tar.gz Draftor
       # Nada de esto va a los artefactos ni al registro de Actions: en un repositorio público los ve cualquiera
       - name: Fotos de la prueba
-        if: always()
+        if: always() && steps.arte.outputs.si
         shell: bash
         run: |
           [ -d fotos ] || exit 0
           python -m zipfile -c "fotos-${{ runner.os }}.zip" fotos/
           gh release upload recursos-draftor "fotos-${{ runner.os }}.zip" --clobber
       - name: Subir al borrador
-        if: needs.borrador.outputs.v != ''
+        if: needs.borrador.outputs.v != '' && steps.arte.outputs.si
         shell: bash
         run: gh release upload "${{ needs.borrador.outputs.v }}" dist/Draftor-* --clobber
