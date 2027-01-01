@@ -34,7 +34,9 @@ o = O.Overlay(d, Falsa(), .95, ic)
 
 
 def fotos():
-    for n, s, arte in (("draft", DRAFT, True), ("partida", VIVO, True), ("sin-imagenes", VIVO, False)):
+    for n, s, arte in (("draft", DRAFT, True), ("partida", VIVO, True), ("sin-imagenes", VIVO, False), ("draft-valve", DRAFT, True), ("partida-valve", VIVO, True)):
+        if n == "draft-valve":  # como se ve sin los retratos propios: estas son las que pueden ir en el README
+            ic.ids, ic.propios = {}, {}
         s["vista"]["arte"], d.s = arte, s
         time.sleep(6)
         if o.error:
@@ -42,7 +44,7 @@ def fotos():
             os._exit(1)
         x, y, w, h = *o.caja[:2], o.caja[2], o.caja[3]
         with mss.mss() as m:
-            f = m.grab({"left": max(0, x - 20), "top": max(0, y - 20), "width": w + 40, "height": h + (200 if n != "draft" else 40)})
+            f = m.grab({"left": max(0, x - 20), "top": max(0, y - 20), "width": w + 40, "height": h + (200 if s is VIVO else 40)})
             mss.tools.to_png(f.rgb, f.size, output=os.path.join(sys.argv[1], f"overlay-{n}.png"))
         print("bien: overlay", n, o.caja, flush=True)
     os._exit(0)

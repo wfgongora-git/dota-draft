@@ -2,11 +2,11 @@
 
 **Un asistente que te ayuda a elegir héroe mientras estás en la selección de Dota 2.** Ve los héroes que van saliendo, te dice qué pickear en tu posición, qué banear y qué comprar contra ese equipo, y calcula tu probabilidad de ganar con un modelo entrenado con partidas de tu propio rango.
 
-Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegador, en otro monitor o en el celular.
+Es un programa para Windows y Linux que no necesita nada más. También se puede poner en un servidor tuyo y abrirlo en el navegador, en otro monitor o en el celular.
 
 ![Pantalla de draft con las sugerencias de héroe](docs/img/draft.jpg)
 
-<sub>Todas las capturas usan partidas y estadísticas de ejemplo.</sub>
+<sub>Las capturas usan un historial inventado. Las cifras de los héroes sí son de OpenDota.</sub>
 
 ## Qué hace
 
@@ -17,13 +17,25 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 | **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir, contando las que ya subiste. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, catapulta, Tormentor, Roshan y Aegis, items neutrales, noche y día, cuando ya te alcanza para tu próximo item, cuando vuelven tu ulti, Blink, BKB y otros items de recarga larga, si no llevas TP, cuando vuelve a haber wards (si juegas de support) si dejaste items en el alijo, cuándo usar la varita, y si tienes o no la recompra. Y [consejos cortos](#los-consejos) según cómo vas. |
 | **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. También tu progreso por semana, las fallas que se repiten y qué héroes te conviene jugar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
 
-En **Héroes** hay además una tier list de tu medalla por posición, y la ruta de compra de cada uno.
+Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca. **La pantalla cambia sola** con la partida.
 
-Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
+### Las pantallas
 
-**Inicio** sigue las tres fases de una partida con el héroe que elijas. *Antes*: a quién banear y a quién elegir. *En partida*: cuándo se compra cada item y cuándo salen las runas y los objetivos. *Después*: tu última nota y cómo vienes. El botón de arriba a la derecha, **Dota**, abre Conexión: dice qué falta por conectar, de a un paso, y qué está funcionando. En **Ajustes** está todo lo que se puede cambiar: la voz y cuánto te habla, el overlay, tu cuenta, tus héroes y las imágenes. Las teclas **1** a **5** cambian de pantalla, **6** abre Conexión, **0** abre Ajustes y **/** busca un héroe.
+- **Plan:** a quién banear, cómo vienes y los héroes fuertes de tu medalla, antes de buscar partida.
+- **Draft:** los dos equipos, los bans y tu probabilidad de ganar. Escribe un héroe y pulsa Enter, o toca una casilla. Cada héroe dice si lo detectó el lector, lo mandó Dota o lo pusiste tú, y lo que corrijas a mano manda. Toca una sugerencia para ver por qué conviene; mirarla no la agrega al draft.
+- **Partida:** tu próxima compra, lo que viene en el mapa, Roshan y un consejo a la vez.
+- **Progreso:** tus notas, lo que se repite y cada partida guardada.
+- **Héroes:** los 128, por tier, posición, tipo o tu pool. Cada ficha trae enfrentamientos, aliados, ruta de compra y victorias por medalla.
+- **Conexión:** qué funciona, qué falta y cómo arreglarlo, de a un paso.
+- **Ajustes:** tu cuenta, tu pool, la voz y cuánto te habla, el overlay con vista previa y opacidad, las imágenes y el movimiento.
 
-**La página cambia sola** con la partida: bans, draft, partida y después. La barra entre los dos equipos es tu probabilidad de ganar. Toca una sugerencia para ver por qué conviene; mirarla no la agrega al draft.
+| Tecla | Qué hace |
+|---|---|
+| **1** a **6**, **0** | Cambian de pantalla; 6 es Conexión y 0 es Ajustes |
+| **/** | Escribe un héroe en el draft |
+| **Ctrl+K** | Busca un héroe desde cualquier pantalla |
+| **Enter**, **Mayús+Enter**, **Ctrl+Enter** | Agregan el héroe escrito a la selección, a tu equipo o a los bans |
+| **Ctrl+Z** | Deshace |
 
 El puntaje de cada héroe (+14,1) ordena la lista y no es un porcentaje de victoria. Lo que cambiaría tu probabilidad sale aparte, en el detalle.
 
@@ -31,12 +43,13 @@ No usa inteligencia artificial generativa ni chatbots: es un modelo estadístico
 
 | | |
 |---|---|
-| ![Sugerencias de bans](docs/img/bans.jpg)<br>**Bans:** a quién banear, según los héroes que juegas | ![Pantalla de partida](docs/img/partida.jpg)<br>**Partida:** lo próximo en grande, un consejo, tu recompra y qué comprar |
-| ![Nota de la partida](docs/img/nota.jpg)<br>**Después:** tu nota, ganes o pierdas, y qué mejorar | ![Progreso por semana](docs/img/progreso.jpg)<br>**Progreso:** semana a semana, y lo que se repite |
+| ![Plan](docs/img/plan.jpg)<br>**Plan:** lo que conviene saber antes de buscar partida | ![Sugerencias de bans](docs/img/bans.jpg)<br>**Bans:** a quién banear, según los héroes que juegas |
+| ![Pantalla de partida](docs/img/partida.jpg)<br>**Partida:** lo próximo en grande, un consejo, tu recompra y qué comprar | ![Nota de la partida](docs/img/nota.jpg)<br>**Después:** tu nota, ganes o pierdas, y qué mejorar |
+| ![Progreso](docs/img/progreso.jpg)<br>**Progreso:** cómo vienes y lo que se repite | ![Ficha de un héroe](docs/img/ficha.jpg)<br>**Ficha:** qué comprar contra tu draft y con quién combina |
 
-![Tier list por posición](docs/img/tiers.jpg)
+![Héroes por tier](docs/img/tiers.jpg)
 
-![Los cuatro momentos en el celular](docs/img/celular.jpg)
+![Plan, draft, partida y progreso en el celular](docs/img/celular.jpg)
 
 ## Cómo funciona
 
@@ -73,7 +86,7 @@ flowchart LR
 
 - **El orden de habilidades** es el más común en tu rango, separado en core y support. El servidor lo arma cada madrugada: pide el detalle de unas 900 partidas y busca primero los héroes con menos ejemplos. Es lo que hace la gente, no siempre lo mejor.
 - **La ruta de compra** sale de OpenDota: los items de 1.400 de oro o más que más se compran con cada héroe, y los minutos en que lo hace la mitad de los jugadores, en todas las medallas. Si empiezas a armar otro item, el siguiente cambia solo.
-- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. En partida muestra siempre todas las runas y tu ulti, y cuánto falta para la noche o el día. También sale algún [consejo](#los-consejos). Debajo va *Qué comprar*: lo que sigue en tu ruta y un item contra cada amenaza de los rivales (**Ctrl+Alt+I** lo oculta). Los clics pasan derecho a Dota. Durante la partida no mira la pantalla: todo sale de los datos oficiales de Dota. En Ajustes se puede ver un ejemplo sin esperar una partida, y encender una flecha que marca en la barra el poder que toca subir; viene apagada, porque para ubicarlo sí mira esa barra mientras tengas un punto sin gastar.
+- **El overlay** es opcional: un panel encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. En partida muestra siempre todas las runas y tu ulti, y cuánto falta para la noche o el día. También sale algún [consejo](#los-consejos). Debajo va *Qué comprar*: lo que sigue en tu ruta y un item contra cada amenaza de los rivales (**Ctrl+Alt+I** lo oculta). Los clics pasan derecho a Dota. Durante la partida no mira la pantalla: todo sale de los datos oficiales de Dota. En Ajustes se cambia la opacidad, se devuelve a su sitio y se ve un ejemplo sin esperar una partida, y encender una flecha que marca en la barra el poder que toca subir; viene apagada, porque para ubicarlo sí mira esa barra mientras tengas un punto sin gastar.
 
 ![Overlay en el draft y en la partida](docs/img/overlay.jpg)
 
@@ -89,7 +102,7 @@ Durante la partida sale uno a la vez, unos 25 segundos, en la página y en el ov
 | **Listo para pelear** | Ulti, vida y maná listos, más Blink o BKB si los llevas | Los tuyos, en vivo | No |
 | **Compra** | Desde el 10:00, si otro item sirve más contra ellos o mueres mucho | Los tuyos y los héroes del draft | No |
 
-Dota no dice qué items llevan los rivales, dónde están ni quién va ganando. Por eso su item va como pregunta (*Axe: ¿ya tiene Blink?*), y "listo para pelear" habla de ti, no de si conviene entrar. Se apagan en *Elegir qué avisar*.
+Dota no dice qué items llevan los rivales, dónde están ni quién va ganando. Por eso su item va como pregunta (*Axe: ¿ya tiene Blink?*), y "listo para pelear" habla de ti, no de si conviene entrar. Se apagan en Ajustes.
 
 ### ¿Qué tanto acierta?
 
@@ -107,6 +120,8 @@ La forma más fácil: todo en tu PC, sin servidor ni Python.
 La primera vez muestra una guía corta: tu cuenta (la detecta de Steam en ese PC, o pegas tu ID), un botón para conectar Dota y la opción de lanzamiento. El lector y el overlay se abren solos, y el modelo de tu rango se entrena en segundo plano, nunca durante una partida. Todo se cierra con la ventana.
 
 Tus datos quedan en `%LOCALAPPDATA%\DotaDraft` (Windows) o `~/.local/share/DotaDraft` (Linux). Para actualizar, instala la versión nueva encima: la cuenta y el historial se conservan, también si tenías Draft Dota 2, el nombre anterior. Esta versión solo se abre en ese PC: para verla también en el celular, usa la de servidor.
+
+El programa puede traer retratos propios de los héroes, que no están en este repositorio. Sin ellos usa los de Steam, como en estas capturas. Detalles en [docs/draftor-2.md](docs/draftor-2.md).
 
 ## Instalación en un servidor
 
@@ -151,7 +166,7 @@ Descarga también `overlay.py` en esa carpeta y el mismo `.bat` lo abre. Si no l
 
 ### 5. Los avisos por voz
 
-En la pestaña **Partida**, toca *Activar avisos por voz*. Ahí mismo eliges cuáles quieres. El aviso sale un poco antes, según lo que tarde tu voz en arrancar, para que el número sea cierto cuando lo oyes. También la voz: la página busca la más natural que tenga el navegador. Las mejores están en Microsoft Edge y necesitan internet; si fallan, habla una del equipo. Se activan por separado en cada dispositivo y suenan donde tengas la página abierta: el PC donde juegas, aunque Dota la tape, o el celular con la pantalla encendida. Si recargas la página, tócala una vez: el navegador no deja sonar nada antes.
+En **Partida**, toca *Activar avisos*. En Ajustes eliges cuáles quieres. El aviso sale un poco antes, según lo que tarde tu voz en arrancar, para que el número sea cierto cuando lo oyes. También la voz: la página busca la más natural que tenga el navegador. Las mejores están en Microsoft Edge y necesitan internet; si fallan, habla una del equipo. Se activan por separado en cada dispositivo y suenan donde tengas la página abierta: el PC donde juegas, aunque Dota la tape, o el celular con la pantalla encendida. Si recargas la página, tócala una vez: el navegador no deja sonar nada antes.
 
 ### Actualizar
 
@@ -165,7 +180,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 **¿Me pueden banear?** No lee la memoria del juego, no lo modifica ni consulta perfiles de otros jugadores durante el draft, que es lo que Valve bloqueó. Usa la función oficial de Dota y lo que se ve en tu pantalla. Aun así, ni el lector de pantalla ni el overlay tienen aprobación de Valve: úsalos bajo tu criterio.
 
-**No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Toca *Corregir héroes* y escríbelo (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
+**No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Toca su casilla en *Draft* y escríbelo (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
 
 **No sale tu ulti o no sabe qué subiste.** Descarga otra vez el archivo `gamestate_integration_draft.cfg`, reemplaza el de Dota y reinicia el juego. De tus aliados Dota no manda nada.
 
@@ -173,7 +188,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 **En Turbo los tiempos no cuadran.** Son los de una partida normal: Dota no dice si es Turbo, y ahí Roshan, el Aegis, el Tormentor y los neutrales van más rápido.
 
-**No salen consejos sobre los rivales.** Solo cuentan los enemigos que quedaron en el draft: si faltó alguno, agrégalo en la pestaña *Draft*, con *Corregir héroes*.
+**No salen consejos sobre los rivales.** Solo cuentan los enemigos que quedaron en el draft: si faltó alguno, agrégalo en *Draft*.
 
 **No suenan los avisos.** Si acabas de recargar la página, tócala una vez: el navegador no deja sonar nada antes. La página muestra una barra amarilla y el overlay dice *Sin voz* mientras falte. Si la voz natural se traba, sigue una del equipo. Usa *Probar voz* en Ajustes. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
 
@@ -191,7 +206,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 | `entrenar.py` | Descarga partidas de OpenDota y entrena el modelo. |
 | `habilidades.py` | Recoge y resume el orden de habilidades de tu rango. |
 | `lector.py`, `iniciar-lector.bat` | Lector de pantalla para Windows (OpenCV). |
-| `overlay.py` | Franja encima del juego para Windows. OpenCV solo para los iconos: sin él muestra texto. |
+| `overlay.py` | Overlay encima del juego para Windows. OpenCV solo para los iconos: sin él muestra texto. |
 | `instalar.sh`, `actualizar.sh` | Instalación y actualización en el servidor. |
 | `escritorio.py`, `web/escritorio.js` | El programa de escritorio: junta todo lo anterior en un PC. |
 | `escritorio/` | Cómo se empaqueta. GitHub Actions arma y prueba los dos paquetes (`escritorio.yml`). |
