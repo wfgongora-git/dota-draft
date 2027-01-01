@@ -74,6 +74,55 @@ espera(lambda: json.load(open(m))["matches"] >= 3000, 1, "entrena el modelo")
 subprocess.run([exe, "habilidades", "--partidas", db, "--db", os.path.join(D, "h.db"), "--out", h, "--new", "3"], env=env, timeout=300)
 espera(lambda: json.load(open(h, encoding="utf-8"))["partidas"] >= 1, 1, "aprende el orden de habilidades")
 
+def tamanos():
+    """La ventana real en varios tamaños: que nada se salga y que se vea la barra de título. Las fotos van en el registro."""
+    import base64, ctypes, cv2, mss, numpy as np
+    from ctypes import wintypes as W
+    U, E = ctypes.windll.user32, W.RECT()
+    lista = []
+
+    @ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
+    def mira(h, _):
+        t = ctypes.create_unicode_buffer(200)
+        U.GetWindowTextW(h, t, 200)
+        if U.IsWindowVisible(h) and "Draftor" in t.value:
+            lista.append((h, t.value))
+        return True
+    U.EnumWindows(mira, 0)
+    assert lista, "no encontré la ventana de Draftor"
+    h = lista[0][0]
+    print("VENTANAS:", [t for _, t in lista], "pantalla", U.GetSystemMetrics(0), U.GetSystemMetrics(1))
+
+    def foto(n):
+        U.SetForegroundWindow(h)
+        time.sleep(3)
+        U.GetWindowRect(h, ctypes.byref(E))
+        with mss.mss() as s:
+            m = s.monitors[1]
+            x, y, x2, y2 = max(0, E.left), max(0, E.top), min(m["width"], E.right), min(m["height"], E.bottom)
+            f = np.array(s.grab({"left": x, "top": y, "width": x2 - x, "height": y2 - y}))[:, :, :3]
+        d = base64.b64encode(cv2.imencode(".jpg", f, [cv2.IMWRITE_JPEG_QUALITY, 55])[1]).decode()
+        print("TAMANO", n, (E.left, E.top, E.right, E.bottom))
+        for i in range(0, len(d), 20000):
+            print(f"@{n}@{d[i:i + 20000]}", flush=True)
+
+    def tecla(c):
+        U.SetForegroundWindow(h)
+        time.sleep(.5)
+        U.keybd_event(ord(c), 0, 0, 0)
+        U.keybd_event(ord(c), 0, 2, 0)
+    foto("de-fabrica")
+    subprocess.run(["powershell", "-Command", "Set-DisplayResolution -Width 1920 -Height 1080 -Force"], timeout=60)
+    time.sleep(3)
+    for n, c, w, a in (("1440x900", "1", 1440, 900), ("1366x728", "2", 1366, 728), ("1024x700", "5", 1024, 700)):
+        U.MoveWindow(h, 20, 20, w, a, True)
+        tecla(c)
+        foto(n)
+    U.ShowWindow(h, 3)
+    tecla("4")
+    foto("maximizada")
+
+
 if "--ventana" in sys.argv:
     app = subprocess.Popen([exe], env=env)
     espera(lambda: pide("/app/estado"), 60, "abre con ventana")
@@ -86,6 +135,8 @@ if "--ventana" in sys.argv:
     i = cv2.resize(np.array(f)[:, :, :3], (1000, round(1000 * f.height / f.width)), interpolation=cv2.INTER_AREA)
     print("FOTO:" + base64.b64encode(cv2.imencode(".jpg", i, [cv2.IMWRITE_JPEG_QUALITY, 60])[1]).decode(), flush=True)
     assert i.std() > 5, "la ventana salió en negro"
+    if WIN:
+        tamanos()
     subprocess.run(["taskkill", "/IM", "msedge.exe"] if WIN else ["pkill", "-f", "user-data-dir=" + D])
     app.wait(60)
     print("bien: al cerrar la ventana termina el programa")
