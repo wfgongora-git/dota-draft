@@ -403,7 +403,7 @@ def test_consejos():
 
 
 def test_roshan_alijo_y_varita():
-    for x in (G.STATE, G.VISTA, G.ROSHAN, G.ALIJO, G.RELOJ):
+    for x in (G.STATE, G.VISTA, G.ROSHAN, G.VISTOS, G.ALIJO, G.RELOJ):
         x.clear()
     def juego(c, now, ev=None, mid="77", **it):
         G.on_game({"map": {"game_state": G.LIVE, "matchid": mid, "clock_time": c, "game_time": c + 90}, "player": {"team_name": "dire", "gold": 1},
@@ -439,3 +439,49 @@ def test_roshan_alijo_y_varita():
     f = lambda c: sorted((r[0], r[1]) for r in O.lineas({"connected": True, "game_state": O.LIVE, "clock": c, "age": 0, "vista": {"avisos": ["cata", "cata2", "neu", "neu4"]}}) if r[3][:4] in ("cata", "neu", "neu4"))
     assert f(290) == [("Catapulta", "0:10")] and f(1940) == [("Catapulta", "0:10")] and f(2990) == [("Catapulta", "0:10"), ("Neutrales nuevos", "0:10")] and f(700) == []
     assert all(O.dibujo(k) is not None for k in ("neu", "neu4", "cata", "cata2", "rosh"))
+
+
+def test_roshan_deshacer_y_eventos():
+    for x in (G.STATE, G.VISTA, G.ROSHAN, G.VISTOS, G.ALIJO, G.RELOJ):
+        x.clear()
+    def juego(c, now, ev=(), **it):
+        G.on_game({"map": {"game_state": G.LIVE, "matchid": "88", "clock_time": c, "game_time": c + 90}, "player": {"gold": 1},
+                   "hero": {"id": 2}, "items": it, "events": list(ev)}, now)
+        return G.snapshot(now).get("roshan")
+    avisa = lambda que, now: G.on_web("/gsi/roshan", {"que": que, "match_id": "88"}, now)
+    murio = lambda c: {"game_time": c + 90, "event_type": "roshan_killed"}
+    toma = lambda c: {"game_time": c + 90, "event_type": "aegis_picked_up"}
+    assert avisa("murio", 0) == 400                                             # no hay partida
+    # Dota repite el evento: deshacer no lo revive, y una muerte nueva sí cuenta
+    juego(1000, 0)
+    assert juego(1001, 1, [murio(1000)])["n"] == 1
+    avisa("deshacer", 1)
+    assert juego(1003, 3, [murio(1000)]) is None
+    # Marcada a mano 10 segundos tarde: la hora buena es la de Dota, y el Aegis tomado antes de marcar también vale
+    juego(2000, 1000); avisa("murio", 1000)
+    assert juego(2001, 1001, [toma(1995)])["vence"] == 2295
+    assert juego(2002, 1002, [murio(1990), toma(1995)])["desde"] == 1990 + 480
+    assert juego(2003, 1003, [murio(1990), {"game_time": 2092, "event_type": "aegis_denied"}])["vence"] is None
+    # Dos muertes más a mano, y se deshacen de a una
+    juego(2500, 1500); avisa("murio", 1500)
+    juego(3000, 2000); avisa("murio", 2000)
+    assert G.snapshot(2000)["roshan"] == {"n": 3, "desde": 3360, "hasta": 3540, "vence": 3300}
+    assert [(avisa("deshacer", 2000), G.snapshot(2000).get("roshan", {}).get("n"))[1] for _ in range(4)] == [2, 1, None, None]
+    assert avisa("murio", 2060) == 400                                          # Dota dejó de mandar datos
+    # Datos raros: no tumban el receptor
+    for ev in (None, 5, "x", [None, [], {"event_type": ["roshan_killed"], "game_time": 1}, {"event_type": {}, "game_time": True}], {"a": None}):
+        G.on_game({"map": {"game_state": G.LIVE, "matchid": "88", "clock_time": 3100, "game_time": 3190}, "events": ev, "items": {"stash0": ev, "slot0": {"name": "item_magic_wand", "charges": "x"}}}, 2100)
+    assert G.snapshot(2100)["varita"] == 0
+    for it, n in (({"name": "item_magic_stick", "item_charges": 9}, 9), ({"name": "item_magic_wand", "charges": None, "item_charges": 15}, 15),
+                  ({"name": "item_magic_wand", "charges": 15, "cooldown": 3}, 0)):
+        assert G.varita({"items": {"slot5": it}}) == n
+    assert G.varita({"items": {"slot6": {"name": "item_magic_wand", "charges": 20}}}) == 0  # en la mochila no cuenta
+
+
+def test_horas_de_neutrales_y_catapulta():
+    horas = {k: list(range(a, min(z, 2400 if k != "neu4" else z) + 1, e)) for k, _, a, e, z in O.AVISOS}
+    assert horas["neu"] == [900, 1800] and horas["neu4"] == [3000]
+    assert horas["cata"] == [300, 600, 900, 1200, 1500] and horas["cata2"] == [1800, 1950, 2100, 2250, 2400]
+    f = lambda c, k: [r[1] for r in O.lineas({"connected": True, "game_state": O.LIVE, "clock": c, "age": 0, "vista": {"avisos": [k]}}) if r[3] == k]
+    assert f(779, "neu") == [] and f(780, "neu") == ["2:00"] and f(2879, "neu4") == [] and f(2880, "neu4") == ["2:00"]
+    assert f(254, "cata") == [] and f(255, "cata") == ["0:45"] and f(1755, "cata2") == ["0:45"] and f(1501, "cata") == []

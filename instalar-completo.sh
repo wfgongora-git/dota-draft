@@ -304,7 +304,8 @@ ol#sug:not(.todo) li:nth-child(n+6){display:none}
 .nx .y{border-color:var(--acc)}.nx .y b{color:var(--acc)}
 #avB,#avU{border-left:4px solid var(--b,var(--line));font-size:18px;min-height:56px}
 #avU{display:flex;align-items:center}
-#avRo:not([hidden]){display:flex;gap:10px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;min-height:62px}#avRo>div{flex:1;color:var(--mut)}#avRo b{display:block;font-size:18px;line-height:1.2;color:var(--ink)}
+#avRo:not([hidden]){display:flex;gap:10px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;min-height:62px}
+#avRo>div{flex:1;min-width:0;color:var(--mut)}#avRo b{display:block;font-size:18px;line-height:1.2;color:var(--ink)}
 #avB{padding:12px 16px;display:flex;gap:14px;align-items:center}
 #avU img{width:56px;height:56px;object-fit:cover;margin-right:16px}
 #avU:not(:has(img)){padding:10px 16px;font-size:15px}
@@ -508,7 +509,7 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
         <h3>Cuánto quieres que te hable</h3>
         <div class="tres" id="avPre" role="group" aria-label="Cuánto quieres que te hable"></div>
         <details id="avD"><summary>Elegir uno por uno</summary><div id="avO"></div>
-          <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor, Roshan y los neutrales van más rápido.</div></details>
+          <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor, Roshan, el Aegis (4 minutos) y los neutrales van más rápido.</div></details>
         <div class="note">Deja Draftor abierto mientras juegas. Puede quedar detrás de Dota, pero no minimizado.</div>
       </section>
       <section id="ajOv"><h2>Overlay</h2>
@@ -1668,7 +1669,7 @@ function decir(t,v=voz){
   if(v&&performance.now()<(rotas[v.name]||0)&&local())v=local();
   if((s.speaking||s.pending)&&performance.now()-hablo>12e3)s.cancel(); // quedó trabada con algo de antes
   if(s.paused)s.resume();
-  const libre=!s.speaking&&!s.pending,t0=performance.now(),d=dicho=new SpeechSynthesisUtterance(t);d.lang=v?v.lang:'es';if(v)d.voice=v;d.volume=av.vol/100;d.rate=v&&vNat(v)?1:1.05;
+  const libre=!s.speaking&&!s.pending,t0=performance.now(),d=dicho=new SpeechSynthesisUtterance(t);d.lang=v?v.lang:'es';if(v)d.voice=v;d.volume=av.vol/100;d.t0=t0;d.rate=v&&vNat(v)?1:1.05;
   if(libre)hablo=t0;
   let fin=false;const yo={t,t0};cola=cola.filter(x=>t0-x.t0<15e3);cola.push(yo);const sale=()=>{cola=cola.filter(x=>x!==yo)};
   const otra=()=>{if(fin)return;fin=true;const l=v&&!v.localService&&local();l?decir(t,l):pito()};
@@ -1757,7 +1758,17 @@ function nuevas(c,f){
   if(olvidado()&&c-(al.alijo??-999)>=180){al.alijo=c;t.push('Tienes items en el alijo')}
   return t.join('. ');
 }
-async function roshan(que){try{if((await post('gsi/roshan',{que,match_id:gsiUlt&&gsiUlt.match_id||''})).ok)await pollGsi()}catch(e){}}
+let rosMal=0; // hasta cuándo se muestra que el botón no funcionó
+// Calla lo que se está diciendo y lo devuelve, con los segundos al día, para repetirlo después de la varita
+function corta(){
+  const s=window.speechSynthesis;if(!s||!(s.speaking||s.pending)||!dicho)return '';
+  const x=dicho,p=Math.round((performance.now()-x.t0)/1000);s.cancel();
+  return p>5?'':x.text.replace(/En (\d+) segundos/g,(_,n)=>`En ${Math.max(1,n-p)} segundos`);
+}
+async function roshan(que){
+  let ok=false;try{ok=(await post('gsi/roshan',{que,match_id:gsiUlt&&gsiUlt.match_id||''})).ok}catch(e){}
+  rosMal=ok?0:Date.now()+4000;if(ok)await pollGsi();renderAv();
+}
 const conWards=()=>!av.no.wards&&(!!av.si.wards||+pos>=4);
 const recargando=()=>Object.entries(cds).filter(([k,x])=>x.max>=recargaLarga(k)&&quedan(x)>0).map(([k])=>k);
 function cosas(c){
@@ -1835,7 +1846,7 @@ function avisar(todo=true){
   const z=c+(reloj.p?0:demora());
   if(avUlt===null||z<avUlt-5||z>avUlt+30){avUlt=z;rec={falta:0,listo:true,t:-999};compra={k:null,falta:false,ok:0,dichos:{},nueva:true};al={};tipNuevo();return} // partida nueva o página recién abierta
   const f=recFalta(),de=Math.max(avUlt,z-6);let t=[avisosEntre(de,z),roshVoz(de,z)].filter(Boolean).join('. ');avUlt=Math.max(avUlt,z);
-  const nu=av.on&&todo?nuevas(c,f):'';if(nu)t=nu+(t?'. '+t:''); // la varita no espera
+  const nu=av.on&&todo?nuevas(c,f):'';if(nu)t=[nu,nu.startsWith('Usa')?corta():'',t].filter(Boolean).join('. '); // la varita no espera
   if(todo&&c>=BB&&f!==null&&!av.no.rec){
     if(f<=0){rec.falta=0;rec.listo=true}
     else if(!rec.falta)rec.falta=c;
@@ -1877,7 +1888,7 @@ function renderAv(){
   const X=c===null?[]:[...(conVarita()?[['Usa la varita',vari+' cargas',1,'items/magic_wand']]:[]),...(olvidado()?[['En el alijo',alij.l.length===1?'1 item':alij.l.length+' items',1,'alijo']]:[]),...(ros&&!av.no.rosh&&ros.vence&&c<ros.vence?[['Aegis',mmss(ros.vence-Math.floor(c)),ros.vence-c<=60,'items/aegis']]:[]),...recargando().map(k=>[(IT[k]||{}).dname||k.replace(/_/g,' '),mmss(Math.ceil(quedan(cds[k]))),0,'items/'+k]),...(tpF!==null&&!av.no.tp?[['TP','No llevas',1,'items/tpscroll']]:[]),...(wd&&conWards()?[['Wards',quedan(wd)>0?mmss(Math.ceil(quedan(wd))):'Hay',0,'items/ward_observer']]:[])];
   $('avX').hidden=!X.length;$('avX').innerHTML=X.map(([n,v,y,k])=>`<div class="${y?'y':''}">${simb(k)}<span>${esc(n)}</span><b>${v}</b></div>`).join('');
   $('avRo').hidden=c===null||!!av.no.rosh;
-  if(c!==null){$('roT').textContent=!ros?'Avísame cuando muera':c<ros.desde?`Puede volver en ${mmss(ros.desde-Math.floor(c))}`:c<ros.hasta?`Quizá ya volvió. Seguro en ${mmss(ros.hasta-Math.floor(c))}`:'Vivo';$('roD').hidden=!ros}
+  if(c!==null){$('roT').textContent=Date.now()<rosMal?'No se guardó. Toca otra vez.':!ros?'Avísame cuando muera':c<ros.desde?`Puede volver en ${mmss(ros.desde-Math.floor(c))}`:c<ros.hasta?`Quizá ya volvió. Seguro en ${mmss(ros.hasta-Math.floor(c))}`:'Vivo';$('roD').hidden=!ros}
   const K=tip&&c!==null?`${tip.i?`<img src="${esc(picD(tip.i))}" alt="" onerror="this.style.visibility='hidden'">`:''}<div><b>${esc(tip.t)}</b>${esc(tip.d)}</div>`:'';
   if($('avK').dataset.k!==K){$('avK').innerHTML=K;$('avK').dataset.k=K}
   const x=proximo(),rr=x&&x.lo?x:null;
@@ -1893,7 +1904,7 @@ function renderAv(){
   titular();
 }
 const UNI=Object.fromEntries([['ulti','<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>'],['item','<path d="M4 8h16l-1 12H5zM8 8a4 4 0 0 1 8 0"/>'],['tips','<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z"/>']].map(([k,d])=>[k,`<svg class="sb li" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
-const FILAS=[...AV.filter(x=>!DE[x[0]]).map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['recl','Recompra lista','Cuando termina su enfriamiento y tienes el oro',!av.no.recl],['rosh','Roshan y Aegis','Cuando vence el Aegis y cuándo puede volver Roshan',!av.no.rosh],['alijo','Alijo','Si dejas items en la base más de 45 segundos',!av.no.alijo],['vari','Varita','Con poca vida y 8 cargas o más',!av.no.vari],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]];
+const FILAS=[...AV.filter(x=>!DE[x[0]]).map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['recl','Recompra lista','Cuando termina su enfriamiento y tienes el oro',!av.no.recl],['rosh','Roshan y Aegis','Cuando vence el Aegis y cuándo puede volver Roshan',!av.no.rosh],['alijo','Alijo','Si dejas items en la base 45 segundos o más',!av.no.alijo],['vari','Varita','Con poca vida y 8 cargas o más',!av.no.vari],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]];
 const GRUPOS=[['En el mapa',['agua','poder','oro','sab','stack','loto','torm','rosh','neu','cata','noche']],['Tu héroe',['ulti','cds','vari','tp','alijo','wards']],['Tu oro y consejos',['item','rec','recl','tips']]];
 const avOn=k=>AV.some(x=>x[0]===k)?!!avVe(AV.find(x=>x[0]===k)):!av.no[k],ESEN=['poder','sab','torm','rosh','vari','tp','rec'];
 const PRE=[['esen','Solo lo esencial','Runas de poder, sabiduría, Tormentor, Roshan, varita, TP y oro para recompra'],['reco','Recomendado','Casi todo, menos los lotos'],['todo','Todo','También lotos y wards en cualquier posición']];
@@ -2736,6 +2747,7 @@ STATE, PICKS, VISTA = {}, {}, {}
 OVERLAY_NUEVO = 16  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 ROSHAN = {}  # n: veces que murió; t: cuándo; vence: cuándo se acaba el Aegis. Todo en segundos del reloj de la partida
+VISTOS = set()  # eventos de Dota ya contados: llegan repetidos, y deshacer no debe revivirlos
 ALIJO = {}   # desde: cuándo empezó a haber algo en el alijo
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 PRUEBA = [0.0]  # hasta cuándo el overlay muestra un ejemplo aunque no haya partida
@@ -2923,7 +2935,8 @@ def varita(d):
     for i in range(6):
         a = obj(obj(d, "items"), f"slot{i}")
         if a.get("name") in ("item_magic_stick", "item_magic_wand") and not segundos(a.get("cooldown")):
-            return entero(a.get("charges", a.get("item_charges"))) or 0
+            n = entero(a.get("charges"))
+            return (entero(a.get("item_charges")) if n is None else n) or 0
     return 0
 
 
@@ -2939,7 +2952,7 @@ def roshan_muere(t, de_dota=False):
         if de_dota and not ROSHAN["dota"]:
             ROSHAN.update(t=t, vence=t + 300, dota=True)
         return
-    antes = {k: v for k, v in ROSHAN.items() if k != "antes"}
+    antes = dict(ROSHAN)  # con su propio «antes»: se puede deshacer más de una
     ROSHAN.update(n=ROSHAN.get("n", 0) + 1, t=t, vence=t + 300, dota=de_dota, antes=antes)
 
 
@@ -2952,20 +2965,22 @@ def eventos(d, clock):
     ev = [e for e in ev if isinstance(e, dict) and type(e.get("game_time")) is int and e["game_time"] <= juego]
     for e in sorted(ev, key=lambda e: e["game_time"]):
         t, que = e["game_time"] - juego + clock, e.get("event_type")
+        if que not in ("roshan_killed", "aegis_picked_up", "aegis_denied") or (que, e["game_time"]) in VISTOS:
+            continue
         if que == "roshan_killed":
             if not ROSHAN or t > ROSHAN["t"] - 240:  # los de antes ya se contaron
                 roshan_muere(t, True)
-        elif ROSHAN and t >= ROSHAN["t"]:
-            if que == "aegis_picked_up":
-                ROSHAN["vence"] = t + 300  # los cinco minutos corren desde que se toma
-            elif que == "aegis_denied":
-                ROSHAN["vence"] = None
+        elif ROSHAN and t > ROSHAN["t"] - 240:  # marcada a mano, la muerte puede quedar unos segundos tarde
+            ROSHAN["vence"] = t + 300 if que == "aegis_picked_up" else None  # los cinco minutos corren desde que se toma
+        else:
+            continue  # el Aegis de una muerte que aún no se conoce: se mira otra vez cuando se repita
+        VISTOS.add((que, e["game_time"]))
 
 
 def on_roshan(d, now):
     with LOCK:
         c = STATE.get("clock")
-        if STATE.get("game_state") != LIVE or c is None or d.get("match_id") != STATE.get("match_id"):
+        if STATE.get("game_state") != LIVE or c is None or now - STATE["t"] > 45 or d.get("match_id") != STATE.get("match_id"):
             return 400
         if d.get("que") == "deshacer":
             antes = ROSHAN.get("antes") or {}
@@ -3059,6 +3074,7 @@ def on_game(d, now):
             PICKS.clear()
             VISTA.clear()
             ROSHAN.clear()
+            VISTOS.clear()
             ALIJO.clear()
         STATE.clear()
         STATE.update(s, t=now)

@@ -19,6 +19,7 @@ STATE, PICKS, VISTA = {}, {}, {}
 OVERLAY_NUEVO = 16  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 ROSHAN = {}  # n: veces que murió; t: cuándo; vence: cuándo se acaba el Aegis. Todo en segundos del reloj de la partida
+VISTOS = set()  # eventos de Dota ya contados: llegan repetidos, y deshacer no debe revivirlos
 ALIJO = {}   # desde: cuándo empezó a haber algo en el alijo
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 PRUEBA = [0.0]  # hasta cuándo el overlay muestra un ejemplo aunque no haya partida
@@ -206,7 +207,8 @@ def varita(d):
     for i in range(6):
         a = obj(obj(d, "items"), f"slot{i}")
         if a.get("name") in ("item_magic_stick", "item_magic_wand") and not segundos(a.get("cooldown")):
-            return entero(a.get("charges", a.get("item_charges"))) or 0
+            n = entero(a.get("charges"))
+            return (entero(a.get("item_charges")) if n is None else n) or 0
     return 0
 
 
@@ -222,7 +224,7 @@ def roshan_muere(t, de_dota=False):
         if de_dota and not ROSHAN["dota"]:
             ROSHAN.update(t=t, vence=t + 300, dota=True)
         return
-    antes = {k: v for k, v in ROSHAN.items() if k != "antes"}
+    antes = dict(ROSHAN)  # con su propio «antes»: se puede deshacer más de una
     ROSHAN.update(n=ROSHAN.get("n", 0) + 1, t=t, vence=t + 300, dota=de_dota, antes=antes)
 
 
@@ -235,20 +237,22 @@ def eventos(d, clock):
     ev = [e for e in ev if isinstance(e, dict) and type(e.get("game_time")) is int and e["game_time"] <= juego]
     for e in sorted(ev, key=lambda e: e["game_time"]):
         t, que = e["game_time"] - juego + clock, e.get("event_type")
+        if que not in ("roshan_killed", "aegis_picked_up", "aegis_denied") or (que, e["game_time"]) in VISTOS:
+            continue
         if que == "roshan_killed":
             if not ROSHAN or t > ROSHAN["t"] - 240:  # los de antes ya se contaron
                 roshan_muere(t, True)
-        elif ROSHAN and t >= ROSHAN["t"]:
-            if que == "aegis_picked_up":
-                ROSHAN["vence"] = t + 300  # los cinco minutos corren desde que se toma
-            elif que == "aegis_denied":
-                ROSHAN["vence"] = None
+        elif ROSHAN and t > ROSHAN["t"] - 240:  # marcada a mano, la muerte puede quedar unos segundos tarde
+            ROSHAN["vence"] = t + 300 if que == "aegis_picked_up" else None  # los cinco minutos corren desde que se toma
+        else:
+            continue  # el Aegis de una muerte que aún no se conoce: se mira otra vez cuando se repita
+        VISTOS.add((que, e["game_time"]))
 
 
 def on_roshan(d, now):
     with LOCK:
         c = STATE.get("clock")
-        if STATE.get("game_state") != LIVE or c is None or d.get("match_id") != STATE.get("match_id"):
+        if STATE.get("game_state") != LIVE or c is None or now - STATE["t"] > 45 or d.get("match_id") != STATE.get("match_id"):
             return 400
         if d.get("que") == "deshacer":
             antes = ROSHAN.get("antes") or {}
@@ -342,6 +346,7 @@ def on_game(d, now):
             PICKS.clear()
             VISTA.clear()
             ROSHAN.clear()
+            VISTOS.clear()
             ALIJO.clear()
         STATE.clear()
         STATE.update(s, t=now)
