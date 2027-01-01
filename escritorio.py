@@ -13,7 +13,7 @@ import json, os, re, secrets, shutil, subprocess, sys, threading, time, webbrows
 
 import gsi_server as G
 
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 NOMBRE = "DotaDraft"  # carpeta de los datos: se queda con el nombre viejo para no perder la cuenta ni el historial
 PUERTO = 38570  # fijo: Dota y lo que guarda la página dependen de esta dirección
 URL = f"http://127.0.0.1:{PUERTO}"
@@ -139,14 +139,20 @@ def cuentas_steam(carpetas):
 
 
 def carpeta_dota(carpetas):
-    """La carpeta game/dota, en cualquiera de los discos donde Steam tenga juegos. None si no está."""
+    """La carpeta game/dota donde Dota está instalado de verdad, en cualquiera de los discos con juegos de Steam.
+
+    Al mover Dota de disco puede quedar en el anterior una carpeta con el mismo nombre y casi vacía: esa no sirve,
+    porque Dota no lee nada de ahí. None si no está."""
+    mejor, puntos = None, 0
     for c in carpetas:
         libs = dentro(lee_vdf(c, "steamapps", "libraryfolders.vdf"), "libraryfolders").values()
         for b in [c, *(l["path"] for l in libs if isinstance(l, dict) and isinstance(l.get("path"), str))]:
             d = os.path.join(b, "steamapps", "common", "dota 2 beta", "game", "dota")
-            if os.path.isdir(d):
-                return d
-    return None
+            # gameinfo.gi viene con el juego; el .acf es la lista de Steam de lo instalado en ese disco
+            n = 2 * os.path.isfile(os.path.join(d, "gameinfo.gi")) + os.path.isfile(os.path.join(b, "steamapps", "appmanifest_570.acf"))
+            if n > puntos and os.path.isdir(d):
+                mejor, puntos = d, n
+    return mejor
 
 
 def opcion_lanzamiento(carpetas, cuenta):

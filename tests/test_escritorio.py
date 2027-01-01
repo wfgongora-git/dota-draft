@@ -18,7 +18,7 @@ def steam(tmp_path):
             '"76561197960266728"\n{\n"PersonaName" "Ñato \\"pro\\" {x}"\n"MostRecent" "1"\n"Timestamp" "5"\n}\n}')
     escribe(c / "steamapps/libraryfolders.vdf", '"libraryfolders" { "0" { "path" "%s" } "1" { "path" "%s" } }' %
             tuple(str(p).replace("\\", "\\\\") for p in (c, otro)))
-    (otro / "steamapps/common/dota 2 beta/game/dota").mkdir(parents=True)
+    escribe(otro / "steamapps/common/dota 2 beta/game/dota/gameinfo.gi", "")
     return str(c), otro
 
 
@@ -33,6 +33,20 @@ def test_cuentas_y_dota(steam):
     assert E.cfg_al_dia(d, "t") and not E.cfg_al_dia(d, "otro")
     v = E.vdf(E.texto_cfg("t"))["dota-draft-escritorio"]
     assert v["auth"]["token"] == "t" and v["uri"].endswith("/gsi") and v["data"]["abilities"] == "1"
+
+
+def test_dota_movido_de_disco(steam, tmp_path):
+    """En el disco viejo quedó la carpeta con un .cfg, pero Dota está en el otro."""
+    c, otro = steam
+    resto = tmp_path / "Steam/steamapps/common/dota 2 beta/game/dota"
+    E.conecta_dota(str(resto), "t")
+    bueno = otro / "steamapps/common/dota 2 beta/game/dota"
+    assert os.path.samefile(E.carpeta_dota([c]), bueno)
+    assert not E.cfg_al_dia(E.carpeta_dota([c]), "t")  # lo del disco viejo no cuenta como conectado
+    (bueno / "gameinfo.gi").unlink()
+    assert E.carpeta_dota([c]) is None
+    escribe(otro / "steamapps/appmanifest_570.acf", "")
+    assert os.path.samefile(E.carpeta_dota([c]), bueno)
 
 
 def test_opcion_de_lanzamiento(steam, tmp_path):

@@ -1875,7 +1875,7 @@ const HACE=t=>t<60?`Hace ${Math.round(t)} s`:t<3600?`Hace ${Math.round(t/60)} mi
 function renderEstado(){
   const s=gsiUlt||{},P=window.PROGRAMA,on=!!s.connected,pk=s.picks,l=[];
   const falta=P&&!P.cfg?'Toca Conectar en los pasos.':P&&!P.opcion?'Falta la opción de lanzamiento: mira los pasos.':'';
-  l.push(['Dota',on?'ok':falta?'ojo':'',on?'Conectado':falta?'Sin conectar':'Esperando',on?'':falta||'Abre Dota 2 y deja esta ventana abierta.']);
+  l.push(['Dota',on?'ok':falta?'ojo':'',on?'Conectado':falta?'Sin conectar':'Esperando',on?'':falta||'Abre Dota 2 (o reinícialo) y deja esta ventana abierta.']);
   l.push(['Último dato de Dota',on?'ok':'',typeof s.age==='number'?HACE(s.age):'Ninguno todavía','']);
   l.push(['Partida',on&&GS[s.game_state]?'ok':'',on&&GS[s.game_state]?GS[s.game_state][0].toUpperCase()+GS[s.game_state].slice(1):'Ninguna','']);
   l.push(['Lector de héroes',...(P&&!P.lector?['ojo','No funciona con Wayland','Entra a tu sesión con X11 o escribe los héroes a mano.']:pk&&(pk.version||1)<LECTOR?['ojo','Lector viejo','Descarga lector.py otra vez.']:pk&&pk.age<15?['ok','Leyendo la pantalla','']:['','En espera','Solo lee durante la selección de héroes.'])]);
@@ -1884,7 +1884,7 @@ function renderEstado(){
   l.push(['Tus partidas públicas',...({ok:['ok',apodo?`Cuenta de ${apodo}`:'Se ven bien',''],sin:['ojo','Sin cuenta',P?'Pon tu cuenta en los pasos.':'Pon tu ID en Ajustes.'],privada:['ojo','No se ven tus partidas','En Dota: Ajustes, Social, activa “Expose Public Match Data”.'],error:['ojo','OpenDota no respondió','Se intenta otra vez al abrir la página.']}[cuentaOk]||['','Revisando…',''])]);
   l.push(['Modelo de tu rango',M?'ok':'',M?`Entrenado con ${num(M.matches)} partidas`:'Todavía no está',M?'':'Mientras tanto se usan los winrates de OpenDota.']);
   pinta($('esL'),l.map(([n,c,v,h])=>`<li class="${c}"><i class="pt ${c}"></i><div><small>${n}</small><b>${esc(v)}</b>${h?`<em>${esc(h)}</em>`:''}</div></li>`).join(''));
-  const [c,t,d]=gsiUlt===false?['mal','Sin conexión','El programa que recibe los datos de Dota no responde.']:on?['ok','Funcionando','Dota está enviando tus datos.']:falta?['ojo','Falta un paso',falta]:['','Esperando a Dota',P?'Todo listo. Abre Dota 2 cuando quieras.':'Abre Dota 2. Si no se conecta, revisa los pasos.'];
+  const [c,t,d]=gsiUlt===false?['mal','Sin conexión','El programa que recibe los datos de Dota no responde.']:on?['ok','Funcionando','Dota está enviando tus datos.']:falta?['ojo','Falta un paso',falta]:['','Esperando a Dota',P?'Dota todavía no ha enviado nada. Ábrelo; si ya estaba abierto, ciérralo y ábrelo otra vez.':'Abre Dota 2. Si no se conecta, revisa los pasos.'];
   $('esR').style.color=c?`var(--${{ok:'al',ojo:'acc',mal:'en'}[c]})`:'';pinta($('esR'),t);$('esD').textContent=d;
 }
 addEventListener('programa',()=>{if(view==='estado')renderEstado()});

@@ -18,8 +18,8 @@ function pasos(){
   const cuenta=[E.cuenta!==null,'Tu cuenta',
     (E.cuenta?`${n?`<b>${esc(n)}</b>, `:''}ID ${esc(E.cuenta)}.`:E.cuenta===''?'Sin cuenta: se usan partidas de todas las medallas y no hay historial.':'Sirve para usar partidas de tu rango y ver tu historial. No pide tu contraseña de Steam.')+
     `<div class="ctl">${otras.map(c=>`<button data-cuenta="${esc(c.id)}">Usar ${esc(c.nombre)}</button>`).join('')}<input id="gId" class="campo" placeholder="ID o enlace de tu perfil" aria-label="ID de cuenta de Dota" style="width:230px"><button data-id>Guardar ID</button>${E.cuenta===null?'<button data-cuenta="">Seguir sin cuenta</button>':''}</div>`];
-  const dota=[E.cfg,'Conectar Dota 2',E.cfg?'Dota ya sabe enviarle tus datos a este programa.':
-    E.dota?'Agrega un archivo de configuración a la carpeta de Dota. Es la función oficial Game State Integration.<div class="ctl"><button class="pri" data-dota>Conectar</button></div>':
+  const dota=[E.cfg,'Conectar Dota 2',E.cfg?`El archivo de conexión está en <code>${esc(E.dota)}</code>. Dota lo lee al abrirse: si ya estaba abierto, ciérralo y ábrelo otra vez. Está conectado de verdad cuando arriba dice <b>Dota: conectado</b>.`:
+    E.dota?`Agrega un archivo de configuración a la carpeta de Dota, <code>${esc(E.dota)}</code>. Es la función oficial Game State Integration.<div class="ctl"><button class="pri" data-dota>Conectar</button></div>`:
     'No encontré Dota 2 en este PC. Si lo tienes, <a href="gamestate_integration_draft.cfg" download>descarga este archivo</a> y ponlo en <code>dota 2 beta/game/dota/cfg/gamestate_integration/</code>.'];
   const op=[E.opcion,'Opción de lanzamiento',E.opcion?'Lista.':'En Steam: clic derecho en Dota 2, Propiedades, Opciones de lanzamiento. Pega esto y reinicia Dota. Steam puede tardar en guardarlo, así que este paso puede seguir pendiente un rato.<div class="ctl"><code>-gamestateintegration</code><button data-copia>Copiar</button></div>'];
   const mod=[E.modelo!==null,'Modelo de tu rango',E.modelo!==null?'Listo. Se renueva una vez al día.':E.cuenta===null?'Empieza cuando elijas tu cuenta.':
