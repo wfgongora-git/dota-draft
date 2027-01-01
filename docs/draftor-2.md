@@ -12,6 +12,8 @@ Para compilar, GitHub Actions los toma de `recursos-draftor.zip`, adjunto al bor
 Sin esa carpeta la app funciona igual, con los retratos de Valve. El lector de pantalla compara siempre con los de Valve,
 estén o no los propios: los propios solo se dibujan.
 
+Las capturas del README los muestran; los archivos sueltos siguen fuera del repositorio.
+
 ## Archivos
 
 - `web/index.html`, `web/estilo.css`, `web/js/*.js`: la pantalla, antes en un solo archivo. El orden de los scripts importa.

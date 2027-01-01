@@ -6,7 +6,7 @@ Es un programa para Windows y Linux que no necesita nada más. También se puede
 
 ![Pantalla de draft con las sugerencias de héroe](docs/img/draft.jpg)
 
-<sub>Las capturas usan un historial inventado. Las cifras de los héroes sí son de OpenDota.</sub>
+<sub>Las capturas usan un historial inventado. Las cifras de los héroes sí son de OpenDota. Los items y habilidades salen con iniciales; en la app se ven con su ícono.</sub>
 
 ## Qué hace
 
@@ -121,7 +121,7 @@ La primera vez muestra una guía corta: tu cuenta (la detecta de Steam en ese PC
 
 Tus datos quedan en `%LOCALAPPDATA%\DotaDraft` (Windows) o `~/.local/share/DotaDraft` (Linux). Para actualizar, instala la versión nueva encima: la cuenta y el historial se conservan, también si tenías Draft Dota 2, el nombre anterior. Esta versión solo se abre en ese PC: para verla también en el celular, usa la de servidor.
 
-El programa puede traer retratos propios de los héroes, que no están en este repositorio. Sin ellos usa los de Steam, como en estas capturas. Detalles en [docs/draftor-2.md](docs/draftor-2.md).
+El programa puede traer retratos propios de los héroes, que no están en este repositorio. Son los que se ven en estas capturas; sin ellos usa los de Steam. Detalles en [docs/draftor-2.md](docs/draftor-2.md).
 
 ## Instalación en un servidor
 
@@ -237,6 +237,6 @@ python tools/amenazas.py && python tools/posiciones.py && python tools/build_ins
 
 ## Licencia y créditos
 
-El código usa la [licencia MIT](LICENSE): puedes usarlo y modificarlo si conservas el aviso de autoría. No cubre los nombres ni las imágenes de Dota 2 que aparecen en las capturas.
+El código usa la [licencia MIT](LICENSE): puedes usarlo y modificarlo si conservas el aviso de autoría. No cubre los nombres y personajes de Dota 2 ni los retratos que aparecen en las capturas: esos retratos no se pueden reutilizar.
 
 Datos de [OpenDota](https://www.opendota.com) y [dotaconstants](https://github.com/odota/dotaconstants). Proyecto personal, sin relación con Valve. Dota 2 y sus imágenes son propiedad de Valve Corporation.
