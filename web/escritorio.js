@@ -7,9 +7,9 @@ const manda=async(que,d)=>{const r=await fetch('app/'+que,{method:'POST',headers
 let E=null,modelo,error='',dibujado='';
 addEventListener('pagehide',()=>navigator.sendBeacon('app/cierra'));
 
-const CSS=`#guia ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:14px}
+const CSS=`#guia ol{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px 40px}
 #guia li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px}
-#guia li>i{font-style:normal;font-weight:700;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:14px}
+#guia li>i{font-style:normal;font-weight:700;width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:var(--line);font-size:14px}
 #guia li.ok>i{background:var(--al);color:var(--osc)}
 #guia .ctl{margin-top:8px}#guia .mal{color:var(--en)}#faltan{border-color:var(--acc)}body:not([data-v=inicio]) #faltan{display:none}#guia code{overflow-wrap:anywhere}`;
 
