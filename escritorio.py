@@ -13,7 +13,7 @@ import json, os, re, secrets, shutil, subprocess, sys, threading, time, webbrows
 
 import gsi_server as G
 
-VERSION = "1.7.0"
+VERSION = "2.0.0"
 NOMBRE = "DotaDraft"  # carpeta de los datos: se queda con el nombre viejo para no perder la cuenta ni el historial
 PUERTO = 38570  # fijo: Dota y lo que guarda la página dependen de esta dirección
 URL = f"http://127.0.0.1:{PUERTO}"
@@ -32,7 +32,7 @@ class Config:
 
     def __init__(self, ruta):
         self.ruta, self.lock = ruta, threading.Lock()
-        self.d = {"cuenta": None, "token": secrets.token_hex(18), "guia": True, "modelo_de": None, "intento": {}}
+        self.d = {"cuenta": None, "token": secrets.token_hex(18), "guia": True, "modelo_de": None, "intento": {}, "opacidad": 85}
         try:
             with open(ruta, encoding="utf-8") as f:
                 self.d.update(json.load(f))
@@ -253,7 +253,7 @@ def pieza(que, args):
         m.APPDIR, m.LOG = DATOS, os.devnull  # ya queda en registros
     elif que == "overlay":
         import overlay as m
-        m.APPDIR, m.CFG = DATOS, en_datos("overlay.json")
+        m.APPDIR, m.CFG, m.WEB = DATOS, en_datos("overlay.json"), os.path.join(RES, "web")
     elif que == "entrenar":
         import entrenar as m
     else:
@@ -303,7 +303,22 @@ class App:
             ya = time.time()
             if p is None or ya - self.caidas.get(k, 0) > 30:  # si se cae, se vuelve a abrir sin insistir demasiado
                 self.caidas[k] = ya
-                self.hijos[k] = lanza(k, "--server", URL, *(("--token", self.cfg["token"]) if k == "lector" else ()))
+                self.hijos[k] = lanza(k, "--server", URL, *(("--token", self.cfg["token"]) if k == "lector" else
+                                                            ("--opacidad", str(self.cfg["opacidad"] / 100))))
+
+    def vivas(self):
+        """Qué piezas siguen corriendo de verdad; la que se cayó sale en falso hasta que se vuelve a abrir."""
+        return {k: self.hijos[k].poll() is None for k in self.piezas_vivas() if k in self.hijos}
+
+    def reabre(self, k, antes=None):
+        """Cierra la pieza, hace lo que haga falta mientras no está y la abre otra vez ya."""
+        p = self.hijos.pop(k, None)
+        if p and p.poll() is None:
+            p.terminate()
+            p.wait(10)
+        if antes:
+            antes()
+        self.revisa_piezas()
 
     # -- entrenamiento --
     def toca(self):
@@ -353,7 +368,7 @@ class App:
                 "dota": dota, "cfg": bool(dota) and cfg_al_dia(dota, self.cfg["token"]),
                 "opcion": opcion_lanzamiento(cs, self.cfg["cuenta"]), "partida": en_partida(),
                 "modelo": int(os.path.getmtime(m)) if os.path.exists(m) else None, "tarea": self.tarea[0] if self.tarea else None,
-                "lector": "lector" in self.piezas_vivas(), "overlay": "overlay" in self.piezas_vivas(), "datos": DATOS}
+                "lector": "lector" in self.piezas_vivas(), "overlay": "overlay" in self.piezas_vivas(), "vivas": self.vivas(), "datos": DATOS}
 
     def accion(self, que, d):
         if que == "cuenta":
@@ -362,6 +377,23 @@ class App:
                 return 400, {"error": "Ese ID no parece de Dota. Es un número de hasta 10 cifras."}
             if v != self.cfg["cuenta"]:
                 self.cfg.pon(cuenta=v, intento={**self.cfg["intento"], "entrenar": 0})
+        elif que == "abrir":
+            if d.get("pieza") not in self.piezas_vivas():
+                return 400, {"error": "pieza"}
+            self.reabre(d["pieza"])
+        elif que == "overlay":
+            o = 85 if d.get("restaurar") is True else d.get("opacidad")
+            if type(o) is not int or not 30 <= o <= 100:
+                return 400, {"error": "opacidad"}
+            self.cfg.pon(opacidad=o)
+
+            def olvida():  # sitio, tamaño y panel de compras vuelven a los de fábrica
+                try:
+                    os.remove(en_datos("overlay.json"))
+                except OSError:
+                    pass
+            if "overlay" in self.piezas_vivas():
+                self.reabre("overlay", olvida if d.get("restaurar") is True else None)
         elif que == "guia":
             self.cfg.pon(guia=d.get("ver") is True)
         elif que == "dota":
@@ -400,7 +432,30 @@ class App:
 
 
 # --- Servidor local ---
-TIPOS = {".html": "text/html; charset=utf-8", ".json": "application/json", ".js": "text/javascript; charset=utf-8", ".cfg": "application/octet-stream"}
+TIPOS = {".html": "text/html; charset=utf-8", ".json": "application/json", ".js": "text/javascript; charset=utf-8", ".cfg": "application/octet-stream",
+         ".css": "text/css; charset=utf-8", ".webp": "image/webp", ".png": "image/png"}
+# Lo único que se sirve de web/ además de la página: nada de rutas con puntos ni carpetas de más
+SITIO = re.compile(r"/(estilo\.css|js/[a-z]+\.js|assets/draftor/(heroes|avatars|covers|escenas)/\d{1,4}\.webp)")
+
+
+def retratos():
+    """Qué héroes tienen retrato propio completo y qué escenas hay. Vacío si este paquete no los trae."""
+    d = os.path.join(RES, "web", "assets", "draftor")
+
+    def ids(c):
+        try:
+            return {int(f[:-5]) for f in os.listdir(os.path.join(d, c)) if re.fullmatch(r"\d+\.webp", f)}
+        except OSError:
+            return set()
+    return sorted(ids("heroes") & ids("avatars") & ids("covers")), sorted(ids("escenas"))
+
+
+def ejemplo_overlay(opacidad):
+    """Los renglones que dibujaría el overlay ahora mismo o, si no hay partida, su ejemplo. Los arma el mismo código."""
+    import overlay as O
+    s = G.snapshot(time.time())
+    filas = O.lineas(s) or O.lineas({"prueba": 9})
+    return {"filas": filas, "opacidad": opacidad}
 
 
 class Manejador(G.Handler):
@@ -415,7 +470,7 @@ class Manejador(G.Handler):
     def archivo(self, cuerpo, ext):
         self.send_response(200)
         self.send_header("Content-Type", TIPOS[ext])
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", f"max-age={DIA}" if ext == ".webp" else "no-cache")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Length", str(len(cuerpo)))
         self.end_headers()
@@ -443,7 +498,16 @@ class Manejador(G.Handler):
         if ruta == "/app/escritorio.js":
             with open(os.path.join(RES, "web", "escritorio.js"), encoding="utf-8") as f:
                 js = f.read()
-            return self.archivo(f"window.CUENTA={json.dumps(a.cfg['cuenta'])};\n{js}".encode(), ".js")
+            r, e = retratos()
+            return self.archivo(f"window.CUENTA={json.dumps(a.cfg['cuenta'])};window.RETRATOS={json.dumps(r)};window.ESCENAS_ID={json.dumps(e)};\n{js}".encode(), ".js")
+        if SITIO.fullmatch(ruta):
+            try:
+                with open(os.path.join(RES, "web", *ruta[1:].split("/")), "rb") as f:
+                    return self.archivo(f.read(), os.path.splitext(ruta)[1])
+            except OSError:
+                return self.reply(404, {"error": "ruta"})
+        if ruta == "/app/overlay":
+            return self.reply(200, ejemplo_overlay(a.cfg["opacidad"]))
         if ruta == "/config.json":
             return self.reply(200, {"account": a.cfg["cuenta"] or ""})
         if ruta == "/" + CFG_DOTA:
@@ -506,8 +570,8 @@ def medida():
     return [f"--window-size={w},{h}", f"--window-position={r.left + (W - w) // 2},{r.top + (H - h) // 2}"]
 
 
-# El color ciruela de la aplicación (#1B1622) como lo guarda el navegador: un entero ARGB con signo
-TEMA = {"browser": {"theme": {"color_scheme": 2, "color_scheme2": 2, "user_color": -14936542, "user_color2": -14936542, "color_variant2": 1}},
+# El color de fondo de la aplicación (#0A0D13) como lo guarda el navegador: un entero ARGB con signo
+TEMA = {"browser": {"theme": {"color_scheme": 2, "color_scheme2": 2, "user_color": -16118509, "user_color2": -16118509, "color_variant2": 1}},
         "extensions": {"theme": {"system_theme": 0}}}
 
 

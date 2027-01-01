@@ -186,7 +186,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 | Archivo | Qué hace |
 |---|---|
-| `web/index.html` | La página, sin dependencias ni compilación. |
+| `web/index.html`, `web/estilo.css`, `web/js/` | La página, sin dependencias ni compilación. |
 | `gsi_server.py` | Recibe a Dota y al lector, y guarda el historial en SQLite. Solo biblioteca estándar. |
 | `entrenar.py` | Descarga partidas de OpenDota y entrena el modelo. |
 | `habilidades.py` | Recoge y resume el orden de habilidades de tu rango. |
@@ -206,7 +206,7 @@ pip install -r requirements.txt pytest opencv-python-headless
 python -m pytest tests
 ```
 
-**Después de un parche**, revisa los tiempos de los avisos (`AV` en `web/index.html` y `AVISOS` en `overlay.py`) y los items clave de los consejos (`PICO` y `PELEA` en `web/index.html`). Revisa también las amenazas contra los datos nuevos y regenera los archivos:
+**Después de un parche**, revisa los tiempos de los avisos (`AV` en `web/js/partida.js` y `AVISOS` en `overlay.py`) y los items clave de los consejos (`PICO` y `PELEA` en `web/js/partida.js`). Revisa también las amenazas contra los datos nuevos y regenera los archivos:
 
 ```bash
 npm pack dotaconstants && tar xzf dotaconstants-*.tgz

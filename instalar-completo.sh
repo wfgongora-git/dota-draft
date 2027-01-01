@@ -5,633 +5,161 @@
 set -euo pipefail
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/web"
+mkdir -p "$TMP/web/js"
 cat > "$TMP/web/index.html" <<'__DOTA_ARCHIVO_0__'
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1B1622">
+<meta name="theme-color" content="#0A0D13">
 <title>Draftor</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230A2027'/%3E%3Cg transform='translate(9.4 11) scale(.78)'%3E%3Cpath fill='%235FE3B5' d='M12 8H46C57 8 66.5 10.8 74 15.8L59.5 32.8C55.8 30.4 51.2 29 46 29H33V63.8L12 88.4Z'/%3E%3Cpath fill='%23FFD05B' d='M81.5 22C88.2 29.2 92 38.9 92 50C92 74 74 92 46 92H16.5L34.4 71H46C60.5 71 70 62.5 70 50C70 45.6 68.8 41.7 66.7 38.5Z'/%3E%3C/g%3E%3C/svg%3E">
-<style>
-/* Letra de títulos y números: Saira Condensed, licencia SIL OFL 1.1 (escritorio/Saira-OFL.txt) */
-@font-face{font-family:'Saira Condensed';font-weight:700;font-display:swap;src:url(data:font/woff2;base64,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) format('woff2')}
-/* --al y --en: bien y mal, y también tu equipo y los rivales, juegues en el lado que juegues */
-:root{color-scheme:dark;--bg:#1B1622;--pan:#251F2E;--hondo:#30283B;--line:#463B54;--ink:#F5F0E6;--mut:#B8ADC4;--al:#5FE3B5;--en:#FF8A80;--acc:#FFD05B;--neu:#B7A6F2;
---mio:var(--al);--suyo:var(--en);--osc:#1B1622;--r:8px;--d:'Saira Condensed','Arial Narrow',system-ui,sans-serif;--f:system-ui,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--f);font-variant-numeric:tabular-nums}
-h1,h2,h3,h4{font-weight:650;margin:0;line-height:1.2;letter-spacing:-.01em}
-h1,h2,h3{font-family:var(--d);font-weight:700;letter-spacing:0}
-h2{font-size:23px}h3{font-size:22px}h4{font-size:15px}
-button,select,input{font:inherit;color:inherit}
-button,select,.campo{background:var(--hondo);border:1px solid var(--line);border-radius:var(--r);min-height:40px;padding:0 14px;font-weight:550}
-button{cursor:pointer}
-button:hover{border-color:var(--mut)}
-.campo::placeholder{color:var(--mut)}
-[hidden]{display:none!important}
-a{color:var(--neu)}
-code{font-size:.92em}
-b,strong{font-weight:650}
-button:focus-visible,input:focus-visible,select:focus-visible,li:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--neu);outline-offset:2px}
-main{max-width:1440px;margin:0 auto;padding:0 24px 48px}
-header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0}
-.marca{font:700 26px/1 var(--d);margin-right:20px;white-space:nowrap;display:flex;align-items:center;gap:9px}.marca svg{width:26px;height:26px;flex:none}
-/* Menú: arriba, en el orden de una partida; en el celular, abajo. El corte en diagonal es el del logo */
-.tabs{display:flex;gap:2px;margin-right:auto}
-.tabs button{min-height:40px;padding:0 20px;border:0;border-radius:0;background:none;color:var(--mut)}
-.tabs button:hover{color:var(--ink)}
-.tabs svg{display:none}
-.tabs button[aria-selected=true]{background:var(--al);color:var(--osc);font-weight:650;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-.tabs button:focus-visible{outline-offset:-3px}
-.cab{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between;margin:14px 0 12px}
-#titulo{font-size:38px;line-height:1.05}
-.estado{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:var(--mut)}
-.pill{color:var(--ink);background:none;border:0;min-height:32px;padding:0 14px;min-height:40px;border:1px solid var(--line);font-weight:550;text-align:left;max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pill.on{border-color:var(--al)}
-
-.pill:hover,.pill[aria-pressed=true]{border-color:var(--ink)}
-#st.listo{display:none}
-.pill::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:7px}
-.pill.on::before{background:var(--al)}
-.pill.tarde::before{background:var(--acc)}
-#mano[aria-expanded=true],#cfg[aria-pressed=true]{background:var(--ink);color:var(--osc)}
-.ctl,.chips,.mode,.qe,.quick{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.note{color:var(--mut);font-size:14px;margin-top:8px}
-.ph,.sug{background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;margin-top:16px}
-.ph>h3,.sug h3{margin-bottom:10px}
-.sec{margin:24px 0 10px}
-.w{color:var(--al)}.x{color:var(--en)}
-.bar{height:6px;background:var(--line);border-radius:3px;position:relative}
-.bar i{display:block;height:100%;border-radius:3px;background:var(--b,var(--neu))}
-.chips button,.mode button,.quick button{padding:0 12px;min-height:40px;font-size:14px}
-.chips button[aria-pressed=true],.mode button[aria-pressed=true],.quick button[aria-pressed=true]{background:var(--ink);color:var(--osc);border-color:var(--ink)}
-.chips>span{color:var(--mut);font-size:14px}
-#muda{display:block;width:100%;margin-top:12px;min-height:52px;background:var(--acc);border-color:var(--acc);color:var(--osc);font-size:17px;font-weight:650}
-.pri{background:var(--acc);border-color:var(--acc);color:var(--osc);font-weight:650}
-/* Plan: los primeros 30 minutos de tu próxima partida, y debajo cuatro columnas de texto */
-.cara3{display:grid;grid-template-columns:148px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;height:84px;min-height:0;padding:0 16px 0 0;margin-bottom:8px;text-align:left;overflow:hidden;font-weight:400}
-.cara3 img{width:148px;height:84px;object-fit:cover;object-position:50% 25%;clip-path:polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%)}
-.cara3 b{display:block;font:700 23px/1.1 var(--d)}.cara3 small{color:var(--mut);font-size:14px}.cara3 strong{font:700 30px/1 var(--d)}
-#yoN{display:flex;gap:26px;align-items:center}#yoN b{font:700 150px/.85 var(--d);color:var(--t)}#yoN p,#inR p{margin:0;font-size:19px}#yoN small{display:block;color:var(--mut);font-size:15px}
-.tira{position:relative;--n:170px}
-.noches,.noches i{position:absolute;top:0;bottom:0}.noches{left:var(--n);right:0}
-.noches i{width:16.667%;background:var(--hondo)}
-.noches i::after{content:'Noche';position:absolute;left:8px;bottom:4px;font-size:14px;font-style:normal;color:var(--mut)}
-.fl{position:relative;display:grid;grid-template-columns:var(--n) minmax(0,1fr);align-items:center;min-height:29px}
-.fl>span{padding-right:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fl>div{position:relative;height:100%}
-.fl.min{min-height:28px;color:var(--mut);font-size:14px}.fl.min b{position:absolute;transform:translateX(-50%);top:4px;font-weight:550}
-.fl.min b:first-child{transform:none}.fl.min b:last-child{transform:translateX(-100%)}
-.fl.tit{min-height:40px;align-items:end;padding-bottom:4px}.fl.tit button{justify-self:end}
-.co{position:absolute;top:50%;height:14px;margin-top:-7px;background:color-mix(in srgb,var(--al) 42%,transparent)}
-.co i{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:var(--al);transform:skewX(-20deg)}
-.fl em{position:absolute;top:50%;transform:translateY(-50%);font-style:normal;font-size:14px;color:var(--mut);white-space:nowrap}
-.fl em.izq{transform:translate(-100%,-50%)}
-.fl .sb{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px}
-.lnk{min-height:32px;padding:0;border:0;background:none;color:var(--al);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.lnk:hover{color:var(--ink)}
-.tira .lnk{position:absolute;right:0;bottom:0;z-index:1}
-.rch{display:flex;gap:6px;width:100%;height:84px;margin-bottom:12px}
-.rch i{flex:1;max-width:34px;height:50%;background:var(--al);transform:skewX(-12deg)}.rch i.p{background:var(--en);align-self:flex-end}
-.sw{display:flex;gap:10px;align-items:center;background:none;border-color:transparent;padding:0}
-.sw::before{content:'';width:42px;height:24px;border-radius:var(--r);background:linear-gradient(var(--ink),var(--ink)) 4px 50%/16px 16px no-repeat,var(--line)}
-.sw[aria-checked=true]::before{background:linear-gradient(var(--osc),var(--osc)) 22px 50%/16px 16px no-repeat,var(--al)}
-/* Estado */
-/* la señal va de izquierda a derecha: de Dota a tus oídos */
-#vEstado .ph{margin:0}
-.senal{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-top:1px solid var(--line);padding:16px 0 20px}
-#esR{font-size:26px}#esD{margin:0;color:var(--mut);margin-right:auto}
-.pt{display:block;background:var(--c,var(--mut))}.pt.ok{--c:var(--al)}.pt.ojo{--c:var(--acc)}.pt.mal{--c:var(--en)}
-#esL{list-style:none;margin:0 0 28px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 0}
-#esL li{position:relative;padding:22px 20px 0 0}
-#esL li::before{content:'';position:absolute;left:0;right:0;top:5px;height:3px;background:var(--line)}
-#esL li.ok::before{background:var(--al)}
-#esL .pt{position:absolute;left:0;top:0;width:16px;height:13px;border-radius:0;transform:skewX(-20deg);box-shadow:0 0 0 4px var(--bg)}
-#esL small{color:var(--mut);font-size:14px;display:block}#esL b{display:block;font-size:17px}#esL em{font-style:normal;color:var(--mut);font-size:14px}#esL .ojo+div em{color:var(--acc)}
-#gsiHelp code{overflow-wrap:anywhere}
-#gsiHelp ol{margin:8px 0;padding-left:24px}#gsiHelp h3:not(:first-child){margin:22px 0 4px}
-/* Draft: equipos y estimación */
-.teams{display:grid;grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:20px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px 14px}
-.team h2{font-size:18px;color:var(--c);margin-bottom:8px}
-.team:last-child h2{text-align:right}
-.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.slot{height:100px;min-height:0;padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:center;font-size:14px;border-radius:var(--r);border-bottom:3px solid var(--c)}
-.slot img{width:100%;flex:1;min-height:0;object-fit:cover;object-position:50% 25%;display:block}
-.slot span{padding:4px 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slot.vacio{border:1px dashed var(--line);background:none}
-.slot.tu{border:2px solid var(--acc);background:none;color:var(--acc);justify-content:center;align-items:center;font-size:14px;font-weight:700;line-height:1.15;white-space:normal}
-.slot.own{border-color:var(--acc)}.slot.own span{color:var(--acc);font-weight:650}
-.sel{outline:2px solid var(--neu);outline-offset:4px;border-radius:var(--r)}
-.medio{text-align:center}
-.est{display:flex;justify-content:space-between;align-items:baseline;font-weight:650;font-size:18px;color:var(--en)}
-#pct{font:700 58px/.95 var(--d);color:var(--ink)}
-.prob{display:flex;gap:2px;height:8px;margin:8px 0}
-.prob i{background:var(--al);width:50%;border-radius:var(--r) 0 0 4px;transition:width .4s}
-.prob::after{content:'';flex:1;background:var(--en);border-radius:0 4px 4px 0}
-#pnote{font-weight:600}
-#pfase{color:var(--mut);font-size:14px}
-#warn:not(:empty){margin-top:10px;color:var(--acc)}
-.fila{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
-.filtros{margin:12px 0}
-.filtros select{min-height:40px;font-size:14px}
-.bans{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mut)}
-.bans>span{margin-right:4px}
-.bans button{padding:0;min-height:0;width:50px;height:30px;overflow:hidden;border-radius:var(--r)}
-.bans img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) brightness(.75)}
-/* Draft: lista y detalle */
-#sugC{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
-.panel{background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
-#sugT{margin-bottom:10px}
-ol#sug{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-ol#sug li{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--hondo);border:1px solid var(--line);border-radius:var(--r);min-height:58px;padding-right:16px;overflow:hidden;cursor:pointer}
-ol#sug li:hover{border-color:var(--mut)}
-ol#sug li>img{width:104px;height:58px;object-fit:cover;object-position:50% 25%;display:block}
-ol#sug li b{font-size:17px;display:block;line-height:1.2}
-ol#sug li small{color:var(--mut);font-size:14px}
-ol#sug li .sc{font:700 25px/1 var(--d)}
-ol#sug li .sc.n{color:var(--en)}
-ol#sug li[aria-current=true]{border-color:var(--al);box-shadow:inset 0 0 0 1px var(--al)}
-ol#sug li.nada{display:block;padding:16px;cursor:default}
-ol#sug:not(.todo) li:nth-child(n+6){display:none}
-.estrella{color:var(--acc)}
-.det{padding:0;overflow:hidden}
-.cara{position:relative}
-.dtop{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-.cara img{width:100%;height:100%;min-height:190px;aspect-ratio:16/9;object-fit:cover;object-position:50% 22%;display:block;background:var(--hondo)}
-.dcab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:12px 18px 0}
-.dcab h3{font-size:34px;line-height:1.1}
-.dcab div>span{color:var(--mut)}
-.dcab .pts{flex:none;text-align:right;white-space:nowrap}
-.dcab .pts b{display:block;font:700 38px/1 var(--d)}
-.dcab .pts small{color:var(--mut);font-size:14px}
-.dcu{padding:14px 18px 16px}
-#porque{font-size:16px;margin:10px 18px 12px}
-.fx{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;gap:6px 14px;align-items:center;font-size:14px}
-.fx span{color:var(--mut)}
-.fx b{text-align:right}
-.div{height:6px;background:var(--line);border-radius:3px;position:relative}
-.div::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
-.div i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--b)}
-.cx{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin-top:14px}
-.cx h4{font-size:14px;color:var(--mut);font-weight:550;margin-bottom:4px}
-.mini{display:flex;align-items:center;gap:8px;padding:2px 0}
-.mini img{width:44px;height:25px;object-fit:cover;border-radius:var(--r);flex:none}
-.mini span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-/* Bans */
-#bans .its{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:12px}
-#bans .it{display:flex;flex-direction:column;align-items:stretch;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;padding:0;text-align:left;min-height:0;background:var(--pan);height:100%;font-weight:400}
-#bans .it:hover{border-color:var(--en)}
-#bans .it img{width:100%;height:118px;object-fit:cover;object-position:50% 25%;display:block;border-radius:0}
-#bans .it>span{display:block;padding:10px 14px 12px}
-#bans .it b{display:block;font:700 23px/1.1 var(--d)}
-#bans .it small{display:block;font-size:14px;color:var(--mut)}
-#bans .it small:first-of-type{font-size:15px;font-weight:600;color:var(--en);margin:2px 0}
-#bans .it:first-child{grid-row:span 2}
-#bans .it:first-child img{flex:1 1 260px;height:260px;min-height:220px}
-#bans .it:first-child>span{padding:16px 20px 18px}
-#bans .it:first-child b{font-size:46px}
-#bans .it:first-child small{font-size:15px}
-#bans .it:first-child small:first-of-type{font-size:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:12px}
-.h{padding:0;overflow:hidden;position:relative;aspect-ratio:16/10;min-height:0;border-radius:var(--r)}
-.h img{width:100%;height:100%;object-fit:cover;display:block}
-.h span{position:absolute;inset:auto 0 0 0;font-size:14px;background:#1B1622D9;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-.h.used{opacity:.25}
-.h.star::after{content:'★';position:absolute;top:0;right:5px;color:var(--acc);text-shadow:0 0 3px #000}
-.noimg{display:grid;place-items:center;width:100%;height:100%}
-/* Héroes e items */
-.ih{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;align-items:center;margin-top:14px}
-.ih>img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
-.ih>div{padding:16px 24px}
-.ih h2{font-size:42px}
-.ih .chips{margin-top:12px}
-.its{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
-.it{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;background:var(--hondo);border-radius:var(--r);padding:8px 10px}
-.it img{width:48px;height:35px;object-fit:cover;border-radius:var(--r)}
-.it b{display:block;font-size:15px;line-height:1.25}
-.it small{color:var(--mut);font-size:14px;display:block}
-.it .bar{height:3px;margin-top:4px}
-.vsl .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
-.vsl .it{align-items:start;background:var(--pan);border:1px solid var(--line);padding:12px 14px}
-.vs .vsl .it,.vs .it{background:var(--hondo)}
-.vsl .it b{font-size:17px}
-.vsl .it small b{display:inline;font-size:inherit;color:var(--ink)}
-.vsl .it em{font-style:normal;color:var(--ink)}
-.it.have{opacity:.5}
-/* Habilidades */
-.hb{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:5px}
-.hb>span{background:var(--hondo);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:center;font-size:14px;font-weight:600;display:block}
-.hb img,.hb i{display:grid;place-items:center;width:100%;aspect-ratio:1;object-fit:cover;background:var(--line);font-style:normal;font-weight:650}
-.hb .hecho{opacity:.38}
-.hb .toca{border-color:var(--al);background:var(--al);color:var(--osc)}
-.tls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-.tls div{background:var(--hondo);border-radius:var(--r);padding:8px 14px;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:0 10px;align-items:baseline}
-.tls strong{font-size:18px;grid-row:span 2;color:var(--neu)}
-.tls .no{color:var(--mut)}
-/* Ruta y tier list */
-.rt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.rt>div{background:var(--hondo);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:14px;color:var(--mut)}
-.rt img{width:100%;height:72px;object-fit:cover;display:block}
-.rt p{margin:0;padding:8px 12px 10px}
-.rt b{display:block;font-size:15px;line-height:1.25;color:var(--ink)}
-.rt .sig{border-color:var(--al);box-shadow:inset 0 0 0 1px var(--al)}
-.rt .ya img{opacity:.4}
-.tl{display:grid;gap:8px;margin-top:12px}
-.tl>div{display:grid;grid-template-columns:56px minmax(0,1fr);background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.tl strong{display:grid;place-items:center;font:700 36px/1 var(--d);border-right:1px solid var(--line);color:var(--t)}
-.tl>div:nth-child(1){--t:var(--al)}.tl>div:nth-child(2){--t:var(--neu)}.tl>div{--t:var(--mut)}
-.tl span.hs{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:10px}
-.tl button{padding:0;min-height:0;overflow:hidden;text-align:left;font-size:14px}
-.tl img{width:100%;height:62px;object-fit:cover;object-position:50% 25%;display:block}
-.tl button span{display:flex;justify-content:space-between;gap:6px;padding:4px 8px 6px;color:var(--mut)}
-.tl button span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.tl button.star{border-color:var(--acc)}
-#tiers{margin-top:10px}
-.gr{max-width:980px}
-/* Partida */
-.rel{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:20px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;padding-right:24px}
-.rel>img{width:176px;height:99px;object-fit:cover;object-position:50% 22%;display:block}
-.rel:not(:has(>img)){padding:12px 24px;grid-template-columns:minmax(0,1fr) auto auto}
-.rel h2{font-size:32px}
-.rel small{display:block;color:var(--mut);font-size:14px}
-.rel .dato{text-align:right}
-.rel .dato b{display:block;font:700 42px/1 var(--d)}
-.jg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
-.jb{display:grid;gap:8px}
-.sb{display:block;width:32px;height:32px;object-fit:cover;border-radius:var(--r);flex:none}svg.sb{overflow:visible;border-radius:0}
-.sb.li{fill:none;stroke:var(--neu);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-#avG .sb{display:inline-block;vertical-align:middle;width:68px;height:68px;margin:0 16px 0 0;}
-#avG{background:var(--pan);border:1px solid var(--line);border-radius:var(--r);text-align:center;padding:18px 20px 22px}
-#avG b{display:inline-block;vertical-align:middle;font:700 34px/1.1 var(--d)}
-#avG strong{margin-top:6px}
-#avG strong{display:block;font:700 156px/.95 var(--d)}
-#avG.urge{border-color:var(--acc)}#avG.urge strong{color:var(--acc)}
-#avG p{margin:0;font-size:18px}
-.nx{display:grid;gap:8px}
-.nx div,#avB,#avU,#avS:not(:empty),#avK:not(:empty),#avI:not(:empty){background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.nx div{display:flex;gap:14px;align-items:center;min-height:50px;padding:0 18px;font-size:18px}
-.nx b{font:700 32px/1 var(--d);margin-left:auto}
-.nx .y{border-color:var(--acc)}.nx .y b{color:var(--acc)}
-#avB,#avU{border-left:4px solid var(--b,var(--line));font-size:18px;min-height:56px}
-#avU{display:flex;align-items:center}
-#avRo:not([hidden]){display:flex;gap:10px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;min-height:62px}
-#avRo>div{flex:1;min-width:0;color:var(--mut)}#avRo b{display:block;font-size:18px;line-height:1.2;color:var(--ink)}
-#avB{padding:12px 16px;display:flex;gap:14px;align-items:center}
-#avU img{width:56px;height:56px;object-fit:cover;margin-right:16px}
-#avU:not(:has(img)){padding:10px 16px;font-size:15px}
-#avS:not(:empty),#avK:not(:empty),#avI:not(:empty){display:flex;align-items:center;min-height:76px}
-#avS img{width:76px;height:76px;object-fit:cover;flex:none}
-#avI img,#avK img{width:100px;height:76px;object-fit:cover;flex:none;align-self:stretch}
-#avS div,#avK div,#avI>div{padding:8px 16px;color:var(--mut);flex:1}
-#avK:not(:empty){border-left:4px solid var(--acc)}
-#avS b,#avK b,#avI>div>b{display:block;font-size:22px;line-height:1.2;color:var(--ink)}
-#avS.nuevo{border-color:var(--al);box-shadow:inset 0 0 0 1px var(--al)}#avS.nuevo div{color:var(--al)}
-.oro3{display:flex;gap:2px;height:6px;margin:6px 0 4px;background:var(--line);border-radius:3px;overflow:hidden}
-.oro3 i{background:var(--neu)}.oro3 i+i{background:var(--acc)}
-.ley{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px}
-.ley span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:5px}
-#avOn[aria-pressed=false]{background:var(--acc);color:var(--osc);border-color:var(--acc);font-weight:650}
-body.viejo .jg,body.viejo .rel{opacity:.55}
-.op{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:4px 14px;margin-top:12px}
-.op label{display:grid;grid-template-columns:20px 32px minmax(0,1fr);gap:12px;align-items:center;min-height:48px;cursor:pointer}
-.aj .op label:not(:has(.sb)){grid-template-columns:20px minmax(0,1fr)}
-.op input{width:20px;height:20px;accent-color:var(--al)}
-.op small{display:block;color:var(--mut);font-size:14px}
-.vol{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.vol select{flex:1 1 200px;max-width:340px}
-.vol input{flex:1 1 140px;max-width:260px;accent-color:var(--al)}
-summary{cursor:pointer;font-weight:600;min-height:28px}
-/* Ajustes: todo en un solo lugar, con un índice al lado */
-.aj{display:grid;grid-template-columns:190px minmax(0,820px);gap:48px;border-top:1px solid var(--line);padding-top:16px;align-items:start}
-.ajn{position:sticky;top:12px;display:grid;gap:2px}
-.ajn button{min-height:40px;border:0;border-left:3px solid var(--line);border-radius:0;background:none;text-align:left;color:var(--mut)}.ajn button:hover{border-color:var(--al);color:var(--ink)}
-.aj section{padding:0 0 28px;margin:0 0 22px;border-bottom:1px solid var(--line);scroll-margin-top:12px}.aj section:last-child{border:0}
-.aj h2{font-size:26px;margin-bottom:8px}.aj h3{margin:20px 0 8px}.aj h4{margin:18px 0 0;color:var(--mut);font-weight:550}.aj p{margin:0 0 12px;max-width:62ch}
-.aj details{margin-top:14px}
-.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.tres button{text-align:left;padding:12px 14px;display:block}.tres small{display:block;font-weight:400;font-size:14px;color:var(--mut);margin-top:2px}
-.tres button[aria-pressed=true]{border-color:var(--al);box-shadow:inset 0 0 0 1px var(--al)}
-.tec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:16px 0}.tec dt{font-weight:650;white-space:nowrap}.tec dd{margin:0;color:var(--mut)}
-.dosc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dosc label{font-size:14px;color:var(--mut)}.dosc .campo,.dosc select{display:block;width:100%;margin-top:4px;font-size:15px;color:var(--ink)}
-.pila{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
-.busca{display:flex;flex-wrap:wrap;gap:8px}#hq{flex:0 1 300px;background:var(--hondo)}#hr:not([hidden])~*{display:none}
-#dPool{width:min(980px,calc(100vw - 28px));height:min(760px,calc(100vh - 28px));padding:18px 20px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--r)}
-#dPool[open]{display:flex;flex-direction:column;gap:12px}#dPool::backdrop{background:#0B0810B3}
-.dpc{display:flex;justify-content:space-between;align-items:center;gap:16px}#dpQ{flex:1 1 240px}
-#dpG{overflow:auto;align-content:start;flex:1;margin:0;padding:3px}#dpG .h{aspect-ratio:auto;height:62px}#dpG .h:not(.star){opacity:.6}#dpG .h:hover,#dpG .h:focus-visible{opacity:1}#dpG .star{box-shadow:0 0 0 2px var(--acc);border-color:var(--acc)}
-#tostada{position:fixed;z-index:9;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;max-width:calc(100vw - 28px);background:var(--ink);color:var(--osc);border-radius:var(--r);padding:8px 8px 8px 18px;min-height:52px;font-weight:550}
-#tostada button{background:none;border-color:var(--osc)}#tostada:has(button[hidden]){padding-right:18px}
-.espera{display:grid;gap:10px;margin-top:16px;text-align:left}.espera>div{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:44px;border-top:1px solid var(--line);padding-top:10px}
-.espera .pt{width:16px;height:13px;transform:skewX(-20deg)}.espera span{color:var(--mut)}#avG .espera b{display:block;font:650 16px/1.3 var(--f);color:var(--ink)}
-#vAvisos.sin .jg{grid-template-columns:minmax(0,760px)}#vAvisos.sin .jb+.jb{display:none}#vAvisos.sin .rel:not(:has(>img)){display:none}#vAvisos.sin .rel .dato{display:none}#vAvisos.sin #avG{text-align:left}#vAvisos.sin #avG h2{font-size:28px}#vAvisos.sin #avG p{color:var(--mut);font-size:15px}
-/* Progreso */
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 16px}
-.nota{display:grid;grid-template-columns:320px minmax(0,1fr);background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.nota .oro{border-right:1px solid var(--line)}
-.nota .oro img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 25%;display:block}
-.nota .oro div{padding:14px 20px 18px;color:var(--mut)}
-.nota .n{position:relative;display:grid;place-content:center;text-align:center;width:148px;height:148px;margin:-88px auto 12px;border-radius:50%;font:700 66px/.8 var(--d);color:var(--ink);background:radial-gradient(closest-side,var(--osc) 83%,transparent 84%),conic-gradient(var(--b) calc(var(--v)*1%),var(--line) 0);box-shadow:0 0 0 6px var(--pan)}
-.nota .n small{display:block;font:500 13px/1 var(--f);color:var(--mut);margin-top:12px}
-.nota .oro b{display:block;font-size:18px;color:var(--ink);margin:4px 0 2px}
-.nota .der{padding:16px 20px}
-.nota p{margin:12px 0 0}
-.mt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 16px;align-items:center}
-.mt .bar::after{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
-.mt span:nth-child(3n){text-align:right}
-.mt em{font-style:normal;color:var(--mut)}
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px}
-.nums div{background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:12px 18px 14px}
-.nums b{display:block;font:700 38px/1.1 var(--d)}
-.nums small{color:var(--mut);font-size:14px}
-.meta{border-left:4px solid var(--acc)}
-.meta p{margin:4px 0 0;font-size:16px}
-.hl{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:5px 0}
-.hl img{width:72px;height:41px;object-fit:cover;display:block;border-radius:var(--r)}
-.hl small{display:block;color:var(--mut);font-size:14px}
-.pl .hl{grid-template-columns:96px minmax(0,1fr) auto}
-.pl .hl img{width:96px;height:54px}
-.pl .hl>span{font-size:17px;font-weight:600}
-.pl .hl small{font-weight:400}
-.pl .hl>b{font-size:18px}
-.pl h4{margin:14px 0 4px;color:var(--mut)}
-.g{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:112px minmax(0,1fr);gap:6px 16px}
-.g>img{width:112px;height:63px;object-fit:cover;border-radius:var(--r);grid-row:span 4}
-.g>div{grid-column:2}
-.g .l{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;color:var(--mut)}
-.g .l b{font-size:17px}
-.g .r{display:flex;flex-wrap:wrap;gap:6px 14px}
-.g .r span{display:flex;gap:3px;border-bottom:2px solid var(--c);padding-bottom:3px}
-.g .r img{width:42px;height:24px;object-fit:cover;border-radius:3px}
-.g .r img.yo{outline:2px solid var(--acc)}
-.g button{min-height:32px;font-size:14px;padding:0 10px}
-.gr{position:relative;margin:10px 0 8px}
-.gr svg{display:block;width:100%;height:auto;overflow:visible}
-.gr text{fill:var(--mut);font:500 14px var(--f)}
-.gr .hit:focus{outline:none}.gr .hit:focus+circle,.gr .hit:hover+circle{stroke:var(--ink);stroke-width:3}
-.gr .tip{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:var(--osc);border-radius:var(--r);padding:3px 9px;font-size:14px;white-space:nowrap;pointer-events:none}
-.hz{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.hz li{background:var(--hondo);border-left:4px solid var(--b);border-radius:var(--r);padding:10px 14px}
-.hz small{color:var(--mut);font-size:14px}
-body:not([data-v=draft]) .solo-draft{display:none!important}
-@media (min-width:1500px) and (min-height:900px){.slot{height:124px}#avG strong{font-size:200px}}
-@media (max-width:1080px){
-.dcab{display:block}.dcab .pts{text-align:left;margin-top:6px}.dcab .pts small,.dcab .pts b{display:inline}
-.filtros>.chips>#posc{flex-wrap:wrap}
-#sugC{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.teams{grid-template-columns:minmax(0,1fr) 200px minmax(0,1fr);gap:14px;padding:12px}
-.slot{height:84px}.slots{gap:5px}
-.rt{grid-template-columns:repeat(3,minmax(0,1fr))}
-.hb{grid-template-columns:repeat(9,minmax(0,1fr))}
-.nota{grid-template-columns:240px minmax(0,1fr)}
-}
-@media (max-width:1180px){.tabs button{padding:0 14px}.tira{--n:130px}.fase{flex-basis:130px}.fcab b{font-size:25px}.dosf{gap:18px}.cara3{grid-template-columns:100px minmax(0,1fr) auto;gap:10px}.cara3 img{width:100px}}
-@media (max-width:760px){
-#esL{grid-template-columns:repeat(2,minmax(0,1fr))}#esD{flex-basis:100%}
-.tira{--n:96px}.fl>span{font-size:14px}.fl em{display:none}.fl .sb{width:15px;height:15px;margin:-8px 0 0 -8px}.noches i::after{content:''}.frase{font-size:34px;margin:10px 0 14px}.fases{flex-direction:column;min-height:0;gap:8px}.fase,.fase.ab{flex:none}.fcab,.ab .fcab{flex:none;flex-direction:row;align-items:center;gap:14px;min-height:64px;padding:0 16px}.ab .fcab{padding-right:44px}.fcab i,.ab .fcab i{font-size:42px}.fcab b,.ab .fcab b{font-size:27px;margin:0}.fcab span,.ab .fcab span{margin:0 0 0 auto;font-size:14px;text-align:right}.ab .fcu{padding:16px 14px}.dosf{grid-template-columns:minmax(0,1fr)}#yoN b{font-size:96px}.rch{gap:3px;height:60px}.pill{max-width:128px;padding:0 10px;font-size:14px}#cfg{padding:0 10px}.marca{font-size:23px}
-main{padding:0 14px 96px}
-header{gap:8px}
-.marca{margin-right:auto}
-.tabs{position:fixed;z-index:5;left:0;right:0;bottom:0;margin:0;background:var(--pan);padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.tabs button{display:grid;justify-items:center;align-content:center;gap:4px;flex:1 1 0;min-height:50px;font-size:11px;padding:4px 0}.tabs svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.cab{margin:12px 0 10px}#titulo{font-size:32px}
-.aj{grid-template-columns:minmax(0,1fr);gap:16px}.ajn{display:none}.tres,.dosc{grid-template-columns:minmax(0,1fr)}#tostada{top:auto;bottom:84px;width:max-content}
-.filtros{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px}.filtros>*,.filtros .chips>*,.bans>*{flex:none}.filtros .chips,.bans{flex-wrap:nowrap}
-.teams{grid-template-columns:minmax(0,1fr);gap:10px}
-.medio{order:-1;text-align:left}
-.team h2{margin-bottom:4px}.team:last-child h2{text-align:left}
-.slot{height:66px}.slot span{font-size:11px;padding:2px 2px 1px}
-#sugC{grid-template-columns:minmax(0,1fr)}
-.det{order:-1}.dtop{grid-template-columns:minmax(0,1fr)}.cara img{min-height:0;aspect-ratio:2}
-.dcab h3{font-size:24px}.dcab{display:flex}.dcab .pts{margin:0;text-align:right}.dcab .pts b{display:block}
-ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:12px}ol#sug li>img{width:92px}
-#bans .its{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#bans .it:first-child{grid-column:span 2;grid-row:auto}
-#bans .it:first-child img{height:180px;min-height:0;flex:none}
-#bans .it:first-child b{font-size:28px}
-#bans .it img{height:84px}#bans .it b{font-size:16px}
-.hb{gap:4px}.tls{grid-template-columns:minmax(0,1fr)}
-.rt{grid-template-columns:minmax(0,1fr);gap:6px}
-.rt>div{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center}.rt img{height:56px}.rt p{padding:6px 12px}
-.tl>div{grid-template-columns:40px minmax(0,1fr)}.tl strong{font-size:22px}.tl span.hs{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:6px}.tl button span{display:block}.tl button span b{display:block}
-#iQuick,#tiers .chips{flex-wrap:nowrap;overflow-x:auto}#iQuick>*,#tiers .chips>*{flex:none}
-.jg,.nota,.ih{grid-template-columns:minmax(0,1fr)}
-.rel{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding-right:14px}.rel>img{width:104px;height:78px}.rel h2{font-size:23px}.rel .dato b{font-size:26px}.rel .dato.o{display:none}
-#avG strong{font-size:132px}
-.nota .oro{border:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:42% minmax(0,1fr)}.nota .oro img{height:100%;aspect-ratio:auto}
-.ph{padding:14px}
-.nums{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.nums div{padding:10px 14px}
-.ih>div{padding:12px 16px 16px}
-.g{grid-template-columns:76px minmax(0,1fr)}.g>img{width:76px;height:43px}.g .r{grid-column:1/-1}.g .r img{width:36px;height:21px}
-}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media (min-width:761px) and (max-width:1530px){.filtros .chips{gap:5px}.filtros .chips button,.filtros select{padding:0 9px;font-size:14px}.filtros .chips>span:not([id]){font-size:14px}.bans button{width:40px;height:24px}}
-/* ===== Sistema: tres tamaños de texto, una sola caja, espacios de 8 en 8 ===== */
-body{font-size:16px}
-button,select,.campo{min-height:44px;border-color:transparent}button:hover,select:hover{border-color:var(--mut)}.campo{border-color:var(--line)}
-.lnk{min-height:44px}
-main{max-width:1280px;padding:0 32px 64px}
-header{padding:14px 0}
-h2{font-size:26px}h3{font-size:20px}#titulo{font-size:36px}.cab{margin:18px 0 20px}
-body:is([data-v=inicio],[data-v=avisos]) #titulo{display:none}body:is([data-v=inicio],[data-v=avisos]) .cab{margin:6px 0}
-.ph,.sug,.panel,.teams,.nums div,.nota,.ih,.tl>div,.rel{border:0;border-radius:12px}
-.ph{padding:24px;margin-top:24px}
-.sec{margin:32px 0 16px}.pri{min-height:48px;padding:0 24px}
-.seg{display:flex;background:var(--hondo);border-radius:var(--r);padding:4px;gap:4px}.seg button{min-height:40px;padding:0 20px;background:none}.seg button[aria-pressed=true]{background:var(--ink);color:var(--osc);font-weight:650}
-/* Inicio */
-.ahora1{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:center;background:var(--pan);border-radius:12px;padding:36px;border-left:8px solid var(--t,var(--al))}
-.ahora1 h1{font-size:52px;line-height:1.05}.ahora1 p{margin:10px 0 24px;color:var(--mut);font-size:18px;max-width:46ch}.ahora1 .pri{font-size:18px;min-height:56px;padding:0 32px}
-.lis{display:grid;gap:4px;list-style:none;margin:0;padding:0}.lis li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}.lis li:last-child{border:0}.lis b{font-weight:550}.lis span{color:var(--mut)}.lis .w{color:var(--al)}
-.dosi{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}.dosi h3{margin:24px 0 12px}.dosi .ph>.fila{min-height:48px}
-.cara3{grid-template-columns:120px minmax(0,1fr) auto;height:68px;background:var(--hondo)}.cara3 img{width:120px;height:68px}.cara3 b{font-size:22px}.cara3 strong{font-size:26px}.cara3.it1{grid-template-columns:68px minmax(0,1fr) auto;height:52px;cursor:default}.cara3.it1 img{width:68px;height:52px;clip-path:none}.cara3.it1 b{font:650 16px var(--f)}.cara3.it1 strong{font:550 15px var(--f);color:var(--mut)}
-#yoN{margin:20px 0 24px}#yoN b{font-size:112px;color:var(--al)}
-/* Draft */
-.dbar{margin-bottom:16px}.teams{padding:20px 24px}.slot{height:112px;border:0;border-bottom:4px solid var(--c);background:var(--hondo)}
-.slot.vacio{border:2px dashed var(--line);font-size:28px;color:var(--mut);justify-content:center;align-items:center;font-weight:400}.slot.vacio:hover{border-color:var(--ink);color:var(--ink)}
-.slot:not(.vacio,.tu):hover{outline:2px solid var(--ink)}
-.filtros{margin:20px 0}.filtros .chips button{min-height:44px;padding:0 16px;font-size:16px}.filtros select{min-height:44px;font-size:16px}
-.bans button{width:56px;height:36px;min-height:0;font-size:20px;line-height:1}.bans{font-size:16px}
-#sugC{gap:24px}.panel{padding:20px 24px}.panel.det{padding:0}ol#sug{gap:8px}ol#sug li{border:2px solid transparent;min-height:68px}ol#sug li>img{height:68px}ol#sug li[aria-current=true]{box-shadow:none}ol#sug li .sc{font-size:28px}
-.dtop{grid-template-columns:minmax(0,1fr)}.cara img{height:230px;min-height:0;aspect-ratio:auto}.dcab{padding:20px 24px 0}.dcab h3{font-size:40px}.dcab .pts b{font-size:44px}#porque{font-size:18px;margin:12px 24px 0}.dcu{padding:20px 24px 24px}.dcu .acc{margin:0 0 16px}.fx{font-size:16px;margin-top:12px}.cx h4{font-size:14px}
-body.baneo #sugTabla,body.baneo .filtros>.chips{display:none}body.baneo .teams{margin-bottom:24px}#bans .it{border:0}
-#bans .it:first-child b{font-size:40px}
-/* Partida */
-.jg{gap:32px;margin-top:24px}.jb{gap:12px}.jb>h2{margin:0}.jb>*+h2{margin-top:20px}
-.hoy{display:grid;gap:12px}.hoy>:empty{display:none}.hoy:not(:has(>*>*))::after{content:'Nada urgente por ahora.';color:var(--mut);padding:8px 0}
-.nx div,#avB,#avU,#avS:not(:empty),#avK:not(:empty),#avI:not(:empty),#avRo:not([hidden]){border:0;border-radius:var(--r);min-height:64px;font-size:18px}
-#avS:not(:empty),#avK:not(:empty),#avI:not(:empty){border-left:6px solid var(--acc)}#avS b,#avK b,#avI>div>b{font-size:22px}
-#avU,#avB{border-left:6px solid var(--b)}#avU img{width:64px;height:64px}
-.nx .y{box-shadow:inset 6px 0 var(--acc)}
-#avG{border:0;border-radius:12px;padding:28px;text-align:left}#avG.urge{box-shadow:inset 0 0 0 3px var(--acc)}#avG strong{margin:0 0 12px;font-size:148px}#avG .junta{display:flex;flex-wrap:wrap;gap:12px 28px}#avG .junta span{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}#avG .junta .sb{width:40px;height:40px;margin:0}
-#vAvisos.sin .solo-vivo,#vAvisos:not(.sin) #avPl,#vAvisos.sin #avL{display:none}#vAvisos.sin .jg{grid-template-columns:minmax(0,1fr);margin:0}#vAvisos.sin #avG h2{font-size:36px}#vAvisos.sin #avG p{font-size:18px}
-.rel{padding-right:28px}.rel .dato b{font-size:52px}
-.vsl .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.vsl .it{border:0;padding:16px}.vsl .it small{font-size:15px;margin-top:2px}
-/* Progreso */
-#vHist>.seg button{flex:none}#vHist>.seg{width:max-content;max-width:100%;overflow-x:auto;margin-bottom:24px}.sub[hidden]{display:none}.sub>.ph:first-child,.sub>div:first-child>.ph:first-child{margin-top:0}
-.nota .der{padding:28px}.mt{font-size:16px;gap:14px 20px}.nota p{font-size:17px}
-.g{grid-template-columns:96px minmax(0,1.1fr) minmax(0,1.6fr) auto;align-items:center;gap:4px 20px;padding:10px 0}.g>img{width:96px;height:54px;grid-row:span 2}.g>div{grid-column:auto}.g .r+.r{grid-column:3}.g>.l:last-child{grid-column:4;grid-row:1/span 2;flex-wrap:nowrap}.g .r{flex-wrap:nowrap}.g .r span{border-bottom-width:3px}.g button{min-height:40px;font-size:14px;padding:0 14px}.g [data-del]:not([data-ok]){background:none;color:var(--mut)}
-/* Héroes */
-.tl span.hs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:16px}.tl img{height:78px}.tl button{border:2px solid transparent}.tl button span{font-size:15px;padding:8px 10px}.tl>div{grid-template-columns:72px minmax(0,1fr)}
-.grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}.h span{font-size:14px;padding:2px 6px}
-dialog.dh,#dPool,#dSlot{border:0;border-radius:12px;padding:24px}
-#dSlot{width:min(980px,calc(100vw - 28px));height:min(760px,calc(100vh - 28px));background:var(--bg);color:var(--ink)}#dSlot[open]{display:flex;flex-direction:column;gap:16px}#dSlot::backdrop{background:#0B0810B3}
-#dsQ{flex:1 1 240px}#dsG{overflow:auto;align-content:start;flex:1;margin:0;padding:3px}#dsG .h,#dpG .h{aspect-ratio:auto;height:70px}#dsG .h.used{opacity:.25}#dsG .h.aqui{opacity:1;box-shadow:0 0 0 3px var(--al)}
-#yoN{flex-wrap:wrap}#yoN>p{flex:1}.mej{flex:1 0 100%;background:var(--hondo);border-left:6px solid var(--acc);border-radius:var(--r);padding:16px 20px}.mej h3{margin:0 0 4px}#yoN .mej p{font-size:17px;margin-bottom:6px}
-.cara3 .x{font-weight:600}.cara3.it1{overflow:hidden;border-radius:var(--r)}
-.dbar .bans{margin-right:auto}body:has(dialog[open]) #tostada{visibility:hidden}
-.g>img,.g>.l:last-child{grid-row:auto}.g .r+.r{grid-row:2}#lista{margin-top:16px}.two{gap:0 24px}.sub .two .ph{margin-top:0}
-.tres button{align-content:start}
-@media (max-width:1080px){.ahora1{grid-template-columns:minmax(0,1fr)}.g{grid-template-columns:96px minmax(0,1fr) auto}.g .r,.g .r+.r{grid-column:2}.g>.l:last-child{grid-column:3}.slot{height:92px}}
-@media (max-width:760px){main{padding:0 16px 96px}#inB .cara3{grid-template-columns:100px minmax(0,1fr);grid-template-rows:1fr 1fr;gap:0 12px;height:76px}#inB .cara3 img{width:100px;height:76px;grid-row:span 2}#inB .cara3 b{align-self:end;font-size:20px}#inB .cara3 .x{align-self:start;font-size:15px}#vHist>.seg button{padding:0 12px}.dosi{grid-template-columns:minmax(0,1fr);gap:0}.ahora1{padding:22px;gap:20px}.ahora1 h1{font-size:36px}.ph{padding:18px}.jg{gap:20px}#avG strong{font-size:110px}.slot{height:76px}.cara img{height:170px}.g{grid-template-columns:76px minmax(0,1fr)}.g>img{width:76px;height:43px}.g .r,.g .r+.r,.g>.l:last-child{grid-column:1/-1;grid-row:auto}.g .r{flex-wrap:wrap}.seg button{padding:0 14px}.tl span.hs{grid-template-columns:repeat(2,minmax(0,1fr))}.tl>div{grid-template-columns:44px minmax(0,1fr)}.nota,.ih{grid-template-columns:minmax(0,1fr)}.fila .ctl select{max-width:100%}}
-/* ===== Ventana de escritorio: todo cabe en la ventana y solo se desplazan los paneles ===== */
-.solo-app{display:none!important}
-@media (min-width:900px) and (min-height:520px){
-.solo-app{display:flex!important}svg.solo-app{display:inline-block!important}
-:root{--r:5px;--raya:#3A3047;--encima:#372E43}
-html,body{height:100%;overflow:hidden}
-body{display:flex;flex-direction:column;font-size:14px;line-height:1.4;user-select:none;cursor:default}
-input,code{user-select:text}
-*{scrollbar-width:thin;scrollbar-color:#5A4C6A transparent}
-main{flex:1;min-height:0;max-width:none;width:100%;margin:0;padding:0;display:flex;flex-direction:column}
-button,select,.campo{min-height:32px;padding:0 12px;border-radius:var(--r);transition:background .1s,border-color .1s,color .1s}
-button:hover,select:hover{background:var(--encima);border-color:transparent}button:active:not(:disabled){transform:translateY(1px);filter:brightness(.9)}
-.pri{min-height:36px;padding:0 18px}.pri:hover{background:#FFDD86}
-h2{font-size:20px}h3{font-size:17px}.note{font-size:13px}
-.lnk:hover{background:none;color:var(--ink)}
-/* Barra de arriba: las pantallas y lo de siempre */
-header{flex:none;flex-wrap:nowrap;height:52px;padding:0 10px 0 16px;gap:8px;border-bottom:1px solid var(--raya)}
-.marca{font-size:0;gap:0;margin:0 12px 0 0}.marca svg{width:28px;height:28px}
-.tabs{align-self:stretch;gap:0}
-.tabs button{display:flex;align-items:center;gap:9px;height:100%;padding:0 18px;border-radius:0;font-weight:600;position:relative}
-.tabs button:hover{background:var(--pan)}.tabs button:active{transform:none}
-.tabs svg,#buscar svg,#cfg svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.tabs button[aria-selected=true]{clip-path:none;background:var(--pan);color:var(--ink)}
-.tabs button[aria-selected=true]::after{content:'';position:absolute;left:12px;right:12px;bottom:0;height:3px;background:var(--al);transform:skewX(-24deg)}
-.tabs button[aria-selected=true] svg{color:var(--al)}
-#buscar,#cfg{align-items:center;gap:8px;color:var(--mut)}#buscar{min-width:230px;background:var(--pan)}#cfg{display:flex;background:none}#cfg:hover{background:var(--pan);color:var(--ink)}
-kbd{margin-left:auto;font:600 11px var(--f);color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
-.pill{min-height:32px;border-color:transparent;max-width:340px}.pill:hover{background:var(--pan)}
-.cab{display:none}#muda{margin:0;border-radius:0;min-height:36px;font-size:14px}
-#pie{flex:none;height:26px;align-items:center;justify-content:space-between;gap:20px;padding:0 14px;border-top:1px solid var(--raya);font-size:12px;color:var(--mut);white-space:nowrap}#pie span{overflow:hidden;text-overflow:ellipsis}#pie #st.listo{display:inline}
-/* Cada pantalla: paneles pegados, separados por una línea */
-main>div[id^=v]{flex:1;min-height:0;display:grid;gap:1px;background:var(--raya);animation:entra .14s ease-out}
-@keyframes entra{from{opacity:0}}
-main>div[id^=v]>*{background:var(--bg);overflow:auto;margin:0}
-.ph,.panel,.teams,.sug{border-radius:0;margin:0}.ph{padding:16px;background:none}
-/* Inicio */
-#vInicio{grid-template-columns:300px minmax(0,1fr)}
-#vInicio .ahora1{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:28px;padding:28px 20px;border:0;border-radius:0;background:var(--pan)}
-.ahora1 h1{font-size:34px}.ahora1 h1::before{content:'';display:block;width:44px;height:10px;background:var(--t);transform:skewX(-24deg);margin:0 0 18px 2px}
-.ahora1 p{font-size:15px;margin:8px 0 20px}.ahora1 .pri{width:100%;min-height:48px;font-size:16px}
-.ahora1 .lis{margin-top:auto}.lis li{min-height:42px}.lis{font-size:14px}
-#vInicio .dosi{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1px;background:var(--raya);overflow:hidden}
-.dosi .ph{background:var(--bg);overflow:auto;padding:16px 20px}.dosi h3{margin:18px 0 8px}.dosi .ph>.fila{min-height:36px}
-#inB{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#inB .cara3{grid-template-columns:84px minmax(0,1fr);grid-template-rows:1fr 1fr;gap:0 10px;height:60px;margin:0;padding-right:8px}#inB .cara3 img{width:84px;height:60px;grid-row:span 2}#inB .cara3 b{align-self:end;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#inB .cara3 .x{align-self:start;font-size:13px}#inB .note{grid-column:1/-1;margin:0}
-.cara3:hover{background:var(--encima)}
-#inC .tira{margin-top:4px}.dosi h3:has(+#inC){display:none}#inC{margin-top:16px}.fl h3{margin:0}.fl{min-height:27px}.fl.tit{min-height:36px}
-#yoN{margin:12px 0 18px;gap:16px}#yoN b{font-size:84px}#yoN p,#inR p{font-size:15px}#yoN small{font-size:13px}.mej{padding:12px 14px;border-left-width:4px}#yoN .mej p{font-size:14px}.rch{height:56px;gap:3px}
-/* Draft */
-#vDraft{grid-template:auto auto minmax(0,1fr)/190px minmax(0,1fr) minmax(380px,34%)}
-#vDraft>.dbar,#vDraft>.teams{grid-column:1/-1}
-.dbar{padding:8px 14px;flex-wrap:nowrap}.seg{padding:3px}.seg button{min-height:28px;padding:0 14px}
-.bans button{width:46px;height:28px}
-.teams{padding:10px 14px 12px;background:var(--pan)!important;grid-template-columns:minmax(0,1fr) 230px minmax(0,1fr)}.team h2{font-size:15px;margin-bottom:5px}
-.slot{height:88px;transition:outline-color .1s}.slot.tu{animation:late 1.6s ease-in-out infinite alternate}@keyframes late{to{background:#FFD05B1F}}
-#pct{font-size:44px}
-.filtros{display:block;padding:12px 8px}.filtros .chips,.filtros .chips#posc,.filtros #roles{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%}.filtros #posc::before,.filtros #roles::before{content:'Tu posición';font-size:12px;color:var(--mut);padding:2px 10px 4px}.filtros #roles::before{content:'Mostrar';margin-top:14px}
-.filtros .chips button,.filtros select{min-height:32px;padding:0 10px;font-size:14px;text-align:left;background:none;font-weight:500}.filtros .chips button:hover,.filtros select:hover{background:var(--pan)}.filtros .chips button[aria-pressed=true]{background:var(--hondo);color:var(--ink);font-weight:650;border-color:transparent;box-shadow:inset 3px 0 var(--al)}.filtros select{background:var(--pan);padding:0 6px}.filtros #posc[hidden],.filtros #roles[hidden]{display:none!important}
-#sugTabla,#sugC{display:contents!important}
-#sugVs:empty{display:none}#sugC .panel{background:var(--bg);overflow:auto;padding:0;position:relative}
-#sugT{position:sticky;top:0;z-index:1;margin:0;padding:10px 14px;background:var(--bg);font-size:18px;border-bottom:1px solid var(--raya)}
-ol#sug{gap:0}ol#sug li,ol#sug:not(.todo) li:nth-child(n+6){display:grid}
-ol#sug li{grid-template-columns:64px minmax(0,1fr) 64px;min-height:42px;height:42px;gap:12px;padding-right:16px;background:none;border:0;border-bottom:1px solid #2A2333;border-radius:0}
-ol#sug li>img{width:64px;height:41px}ol#sug li div{display:grid;grid-template-columns:minmax(0,1fr) 130px;align-items:center}ol#sug li b{font-size:15px;font-weight:600}ol#sug li .sc{font-size:20px;text-align:right}
-ol#sug li:hover{background:var(--pan)}ol#sug li[aria-current=true]{background:var(--hondo);box-shadow:inset 3px 0 var(--al);border-color:transparent}ol#sug li:focus-visible,.g:focus-visible,#tiers button:focus-visible{outline:2px solid var(--neu);outline-offset:-2px}
-#sugC .panel>.fila{margin:0!important;padding:10px 14px}ol#sug li.nada{display:block;height:auto}
-#sugC .det{background:var(--pan)}.cara img{height:170px}.dcab{padding:14px 18px 0}.dcab h3{font-size:30px}.dcab .pts b{font-size:32px}#porque{font-size:15px;margin:8px 18px 0}.dcu{padding:14px 18px}.fx{font-size:14px}.cx{grid-template-columns:repeat(2,minmax(0,1fr))}
-#vDraft:has(#sugC[hidden]){grid-template-columns:minmax(0,1fr)}#vDraft:has(#sugC[hidden]) #sugC>*,#vDraft:has(#sugC[hidden])>.filtros{display:none}#sugVs{padding:16px}#sugVs,#bans{background:var(--bg);overflow:auto}
-#bans:empty{display:none}body.baneo #sugTabla,body.baneo #sugTabla>*,body.baneo .filtros{display:none!important}body.baneo .teams{margin:0}#vDraft>#bans{grid-column:1/-1;padding:14px;display:flex;flex-direction:column}#vDraft>#bans:empty{display:none}
-#bans .its{flex:1;min-height:0;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}#bans .it img,#bans .it:first-child img{flex:1 1 0;height:0;min-height:60px}#bans .it>span{flex:none}#bans .it:hover{outline:2px solid var(--en);outline-offset:-2px}
-/* Partida */
-#vAvisos{grid-template:auto minmax(0,1fr)/340px 380px minmax(0,1fr)}
-#vAvisos>.rel{grid-column:1/-1;padding-right:18px;border-radius:0;background:var(--pan)}.rel>img{width:120px;height:62px}.rel h2{font-size:24px}.rel .dato b{font-size:36px}.rel .dato{min-width:110px}
-#vAvisos .jg{display:contents}.jb{background:var(--bg);overflow:auto;padding:14px;align-content:start;gap:8px}.jb>h2,#avDer .sec{font-size:17px;margin:0 0 2px}.jb>*+h2{margin-top:14px}#avDer .sec{margin:18px 0 8px}#avDer>div:first-child .sec{margin-top:0}
-#avG{padding:16px 18px;border-radius:var(--r)}#avG strong{font-size:112px}#avG .junta{display:grid;gap:8px}#avG .junta span{font-size:16px;gap:10px}#avG .junta .sb{width:28px;height:28px}
-.nx div,#avB,#avU,#avRo:not([hidden]){min-height:46px;font-size:15px}.nx b{font-size:24px}#avU img{width:46px;height:46px}#avRo b{font-size:15px}#avB{padding:8px 14px}
-#avS:not(:empty),#avK:not(:empty),#avI:not(:empty){min-height:62px;border-left-width:4px}#avS img{width:62px;height:62px}#avI img,#avK img{width:84px;height:62px}#avS b,#avK b,#avI>div>b{font-size:17px}.hoy{gap:8px}
-#avDer{padding:14px 16px}#avDer .rt{grid-template-columns:repeat(3,minmax(0,1fr))}.rt img{height:52px}.vsl .its{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.vsl .it{padding:10px 12px}.vsl .it b{font-size:15px}.vsl .it small{font-size:13px}
-#vAvisos:not(.sin)>#avPl,#vAvisos.sin>#avDer,#vAvisos.sin .jb+.jb,#vAvisos.sin>.rel{display:none}#vAvisos.sin{grid-template:minmax(0,1fr)/380px minmax(0,1fr)}#vAvisos.sin .jb{background:var(--pan)}#vAvisos.sin #avG{padding:10px 6px;background:none;box-shadow:none}#vAvisos.sin #avG h2{font-size:26px}#vAvisos.sin #avG p{font-size:14px}#avPl{padding:16px 20px!important}
-/* Progreso: la lista a la izquierda, lo elegido a la derecha */
-#vHist{grid-template:auto minmax(0,1fr)/390px minmax(0,1fr)}#vHist>.ph:only-child{grid-column:1/-1;grid-row:1/-1}
-#vHist>.seg{grid-column:2;width:auto;border-radius:0;margin:0;padding:6px 14px}#vHist>.seg [data-sub=part]{display:none}
-.sub{grid-column:2;grid-row:2;padding:16px 20px}.sub[data-s=part]{grid-column:1;grid-row:1/-1;padding:0}#partidas{padding:0}#partidas>.fila{position:sticky;top:0;z-index:1;background:var(--bg);padding:10px 12px;border-bottom:1px solid var(--raya)}#partidas>.fila h3{display:none}#partidas .ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#partidas select{padding:0 4px;font-size:13px}#partidas>.note{padding:8px 12px}
-#lista{margin:0}.g{grid-template-columns:72px minmax(0,1fr) auto;height:50px;padding:0 10px 0 0;gap:0 12px;border:0;border-bottom:1px solid #2A2333;overflow:hidden;box-shadow:inset 3px 0 transparent}.g>img{width:72px;height:49px;border-radius:0}.g .r,.g [data-nota]{display:none}.g .l{flex-wrap:nowrap;white-space:nowrap;gap:10px;font-size:13px}.g .l b{font-size:14px;width:56px}.g .pd{display:none}.g .l>*{flex:none}.g .l:not(:last-child) span:nth-of-type(1){width:96px}.g .l:not(:last-child) .pd+span,.g .l:not(:last-child) span:nth-of-type(2){min-width:52px}.g>.l:last-child{grid-column:3}.g [data-del]{opacity:0;padding:0 8px;min-height:28px;font-size:13px}.g:hover [data-del],.g.borra [data-del],.g [data-del]:focus-visible,.g [data-del][data-ok]{opacity:1}.g:hover{background:var(--pan)}.g[aria-current]{background:var(--hondo);box-shadow:inset 3px 0 var(--al)}
-.g>img{box-shadow:none}.nota{grid-template-columns:260px minmax(0,1fr);border-radius:var(--r)}.nota .der{padding:18px 20px}.mt{font-size:14px;gap:10px 16px}.nota p{font-size:15px}
-.eq{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:18px}.eq span{display:flex;gap:3px;border-bottom:3px solid var(--c);padding-bottom:4px}.eq img{width:52px;height:30px;object-fit:cover;border-radius:3px}.eq .yo{outline:2px solid var(--acc)}
-.sub .ph{background:var(--pan);border-radius:var(--r);margin-top:10px}.nums{gap:10px}.nums div{border-radius:var(--r)}
-/* Héroes: lista a la izquierda, ficha a la derecha */
-#vItems{grid-template-columns:390px minmax(0,1fr)}
-#iIzq{display:flex;flex-direction:column;overflow:hidden!important}#iIzq .busca{flex:none;padding:10px 12px;border-bottom:1px solid var(--raya)}#hq{flex:1 1 100%;background:var(--pan)}#iQuick{flex-wrap:nowrap;overflow-x:auto}#iQuick button{flex:none;min-height:28px;padding:0 8px;font-size:13px}#iQuick [data-tl],#iQuick:not(:has([data-id])){display:none}
-#hr{margin:0;padding:10px 12px;overflow:auto;grid-template-columns:repeat(3,minmax(0,1fr))}#hr .h{aspect-ratio:auto;height:64px}
-#tiers{margin:0;overflow:auto;flex:1}#tiers[hidden]{display:none}#tiers>.chips{position:sticky;top:0;z-index:1;background:var(--bg);padding:8px 12px;gap:2px;border-bottom:1px solid var(--raya)}#tiers>.chips button{min-height:28px;padding:0 8px;font-size:13px;background:none}#tiers>.chips button[aria-pressed=true]{background:var(--ink)}
-.tl{margin:0;gap:0}.tl>div{grid-template-columns:38px minmax(0,1fr);border-radius:0;background:none;border-bottom:1px solid var(--line)}.tl strong{font-size:22px;place-items:start center;padding-top:8px}.tl span.hs{grid-template-columns:minmax(0,1fr);gap:0;padding:0}
-.tl button{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;align-items:center;height:36px;border:0;border-radius:0;background:none;padding-right:14px}.tl img{width:60px;height:35px}.tl button span{font-size:14px;padding:0}.tl button:hover{background:var(--pan)}.tl button[aria-current]{background:var(--hondo);box-shadow:inset 3px 0 var(--al)}.tl button.star span b::after{content:' ★';color:var(--acc)}#tiers>.note{padding:8px 12px}
-.ih{grid-template-columns:230px minmax(0,1fr);border-radius:0;margin:0}.ih>img{height:130px;aspect-ratio:auto}.ih>div{padding:10px 20px}.ih h2{font-size:30px}.ih .chips{margin-top:6px}.ih .note{margin:2px 0}
-#iVs>.ph,#iVs>*{padding:14px 18px}#iBody{columns:2;column-gap:10px;padding:10px 18px}#iBody>*{break-inside:avoid;margin:0 0 10px;background:var(--pan);border-radius:var(--r)}#iBody .rt{grid-template-columns:repeat(3,minmax(0,1fr))}#iBody .hb{grid-template-columns:repeat(9,minmax(0,1fr))}#iBody .tls{grid-template-columns:minmax(0,1fr)}#iBody .its{grid-template-columns:repeat(2,minmax(0,1fr))}#iBody .it{background:none;padding:4px 0}
-/* Ajustes y Conexión */
-#vAjustes>.aj{display:grid;grid-template-columns:230px minmax(0,1fr);gap:1px;background:var(--raya);padding:0;border:0;align-items:stretch;overflow:hidden}.aj>*{background:var(--bg);overflow:auto}.ajn{position:static;display:block;padding:10px 8px}.ajn button{display:block;width:100%;min-height:36px;border:0;border-radius:var(--r);margin-bottom:2px}.ajn button:hover{background:var(--pan)}.ajn button[aria-pressed=true]{background:var(--hondo);color:var(--ink);font-weight:650;box-shadow:inset 3px 0 var(--al)}
-.aj>div{padding:22px 28px}.aj section{display:none;max-width:780px;border:0;padding:0;margin:0}.aj section.on{display:block}.aj h2{font-size:24px;margin-bottom:14px}
-#vEstado{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 340px}#vEstado .senal{grid-column:1/-1;border:0;padding:14px 20px;background:var(--pan)}#esR{font-size:22px}#vEstado>.sec{display:none}#vEstado>#esL{margin:0}#vEstado .ph{padding:18px 20px}#esL{grid-template-columns:minmax(0,1fr);align-content:start;padding:20px;gap:20px}#esL li{padding:0 0 0 30px}#esL li::before{left:6px;right:auto;top:16px;bottom:-22px;width:3px;height:auto}#esL li:last-child::before{display:none}#esL .pt{top:3px}
-/* Encima de todo */
-#menu{position:fixed;z-index:20;min-width:210px;padding:5px;background:#3A3047;border:1px solid #57496A;border-radius:7px;box-shadow:0 10px 30px #0008;display:grid;animation:entra .09s}#menu b{padding:5px 10px 7px;font:700 16px var(--d)}#menu button{text-align:left;background:none;border:0;min-height:30px;padding:0 10px;font-weight:500;border-radius:4px}#menu button:hover,#menu button:focus{background:var(--al);color:var(--osc);outline:0}#menu hr{border:0;border-top:1px solid #57496A;margin:5px 4px}
-#tostada{top:auto;left:auto;right:16px;bottom:42px;transform:none;min-height:44px;box-shadow:0 8px 24px #0007;animation:sube .16s ease-out}@keyframes sube{from{transform:translateY(12px);opacity:0}}
-dialog.dh,#dPool,#dSlot{border:1px solid #57496A;border-radius:8px;padding:16px;box-shadow:0 20px 60px #000A}#dSlot,#dPool{height:min(640px,calc(100vh - 40px))}#dSlot[open],#dPool[open]{animation:entra .12s}.grid{gap:6px}.h:hover{outline:2px solid var(--ink);outline-offset:-2px}.h:hover img{filter:brightness(1.15)}
-}
-@media (min-width:900px) and (min-height:820px){.fl{min-height:31px}.fl.tit{min-height:44px}#avPl .fl{min-height:36px}}
-@media (min-width:900px) and (max-width:1180px){#inB{grid-template-columns:minmax(0,1fr);gap:4px}#inB .cara3{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:1fr;height:40px}#inB .cara3 img{width:64px;height:40px;grid-row:auto}#inB .cara3 b,#inB .cara3 .x{align-self:center}.dcab{display:flex}.dcab .pts{margin:0;text-align:right}.dcab .pts b,.dcab .pts small{display:block}.g .l:not(:last-child) span:nth-of-type(1){width:auto}.g .l span:last-child:nth-of-type(n+3){display:none}.ahora1 .lis{font-size:13px}#buscar{min-width:0;font-size:0;gap:0}#buscar kbd{display:none}.tabs button{padding:0 12px}#vInicio .dosi{grid-template-columns:minmax(0,1fr) 290px}#vInicio{grid-template-columns:250px minmax(0,1fr)}#vAvisos{grid-template-columns:290px 320px minmax(0,1fr)}#vHist,#vItems{grid-template-columns:320px minmax(0,1fr)}#iBody{columns:1}#vDraft{grid-template-columns:160px minmax(0,1fr) 340px}.nota{grid-template-columns:200px minmax(0,1fr)}}
-@media (max-width:760px){.nota .n{margin:0 auto 12px;width:120px;height:120px;font-size:54px;box-shadow:none}}
-@media (min-width:900px) and (min-height:520px){.vacia,#bans:not(:has(.its)):not(:empty){min-height:60vh;display:grid!important;place-content:center;justify-items:center;text-align:center;gap:10px}.vacia h2{font-size:26px}.vacia p{max-width:44ch;margin:0;color:var(--mut)}#bans:not(:has(.its)) .note{font-size:16px;display:grid;justify-items:center;gap:14px}
-.g .l b:not(.w,.x){width:auto}.g .l:has(b:not(.w,.x)) span{display:none}.g .l:has([data-w]) [data-del]:not([data-ok]){display:none}.g [data-w]{min-height:28px;padding:0 8px;font-size:13px}.ih>img{height:100%;min-height:130px}}
-</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23121720'/%3E%3Cpath transform='translate(5 5) scale(.75)' fill='%23FFCE70' d='M2 3h24l13 17-13 17H2l12-17L8 12h10l6 8-6 9h4l7-9-8-11H6Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body data-v="inicio">
-<main>
+<nav id="nav" class="tabs" aria-label="Pantallas">
+  <div class="marca"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M2 3h24l13 17-13 17H2l12-17L8 12h10l6 8-6 9h4l7-9-8-11H6Z"/></svg><span>Draftor</span></div>
+  <div class="rot">Juego</div>
+  <button data-v="inicio" data-ico="plan"><span>Plan</span></button>
+  <button data-v="draft" data-ico="draft"><span>Draft</span></button>
+  <button data-v="avisos" data-ico="partida"><span>Partida</span></button>
+  <hr>
+  <div class="rot">Análisis</div>
+  <button data-v="historial" data-ico="progreso"><span>Progreso</span></button>
+  <button data-v="items" data-ico="heroes"><span>Héroes</span></button>
+  <div class="aire"></div>
+  <hr>
+  <button data-v="estado" data-ico="conexion"><span>Conexión</span></button>
+  <button data-v="ajustes" data-ico="ajustes"><span>Ajustes</span></button>
+  <div class="rot pie" id="ver"></div>
+</nav>
+<div id="app">
 <header>
-  <span class="marca"><svg viewBox="8 6 88 88" aria-hidden="true"><path fill="#5FE3B5" d="M12 8H46C57 8 66.5 10.8 74 15.8L59.5 32.8C55.8 30.4 51.2 29 46 29H33V63.8L12 88.4Z"/><path fill="#FFD05B" d="M81.5 22C88.2 29.2 92 38.9 92 50C92 74 74 92 46 92H16.5L34.4 71H46C60.5 71 70 62.5 70 50C70 45.6 68.8 41.7 66.7 38.5Z"/></svg>Draftor</span>
-  <div class="tabs" role="tablist">
-    <button role="tab" data-v="inicio" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M7 12h12M5 18h8"/></svg>Inicio</button>
-    <button role="tab" data-v="draft" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l12 12M4 4v4M4 4h4M20 4L8 16M20 4v4M20 4h-4M5 14l5 5M19 14l-5 5M4 20l3-3M20 20l-3-3"/></svg>Draft</button>
-    <button role="tab" data-v="avisos" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Partida</button>
-    <button role="tab" data-v="historial" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></svg>Progreso</button>
-    <button role="tab" data-v="items" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v7M9 11h6"/></svg>Héroes</button>
-  </div>
-  <button id="buscar" class="solo-app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg>Buscar héroe<kbd>Ctrl K</kbd></button>
+  <h1 id="titulo">Draftor</h1>
+  <span id="st" aria-live="polite">Cargando héroes…</span>
+  <div class="aire"></div>
+  <button id="buscar" class="llano" data-ico="buscar"><span>Buscar héroe</span><kbd>Ctrl K</kbd></button>
   <button id="gsi" class="pill" title="Ver la conexión">Dota: sin conectar</button>
-  <button id="cfg" aria-pressed="false" title="Ajustes (tecla 0)"><svg class="solo-app" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Ajustes</button>
+  <button id="voz" class="llano solo-ico" data-voz role="switch" aria-checked="false" aria-label="Avisos por voz"></button>
+  <button id="ovb" class="llano solo-ico" data-ovp data-ico="overlay" title="Probar el overlay en la pantalla" aria-label="Probar el overlay en la pantalla"></button>
 </header>
 <button id="muda" hidden>La voz está en silencio. Toca aquí para que pueda sonar.</button>
-<div class="cab"><h1 id="titulo">Draftor</h1><div class="estado"><span id="st" aria-live="polite">Cargando héroes…</span></div></div>
+<main>
 
 <div id="vInicio">
-  <section class="ahora1" id="inS"></section>
-  <div class="dosi">
-    <section class="ph">
-      <div class="fila"><h2>Tu próxima partida</h2><div class="ctl"><select id="inH" aria-label="Héroe"></select><select id="inP" aria-label="Posición"></select></div></div>
-      <h3>Banea a uno de estos</h3><div id="inB"></div>
-      <h3>Primeras compras</h3><div id="inC"></div>
-    </section>
-    <section class="ph"><div class="fila"><h2>Cómo vienes</h2><button class="lnk" data-ir="historial">Ver mi progreso</button></div><div id="yoN"></div><div id="inR"></div></section>
+  <section class="tiraA" id="inS" hidden></section>
+  <section class="banner" id="inBan" aria-label="Héroe recomendado"></section>
+  <div class="trio">
+    <section class="panel"><div class="tit"><h2>Para banear</h2><button class="lnk" data-ir="bans">Draft</button></div><div id="inB"></div></section>
+    <section class="panel"><div class="tit"><h2>Tu rendimiento</h2><button class="lnk" data-ir="historial">Progreso</button></div><div id="inR"></div></section>
+    <section class="panel"><div class="tit"><h2>Fuertes ahora</h2><button class="lnk" data-ir="tiers">Tier list</button></div><div id="inF"></div></section>
   </div>
 </div>
+
+<div id="vDraft" hidden>
+  <section class="panel equipos">
+    <div class="teams">
+      <div class="team" style="--c:var(--al)"><h2 id="aT">Tu equipo</h2><div class="slots" id="aS"></div></div>
+      <div class="medio"><div class="est"><b id="pct" title="Tu equipo">50%</b><span id="pctR" title="Rivales">50%</span></div><div class="prob" aria-hidden="true"><i id="pb"></i></div><div id="pnote"></div><div id="pfase"></div></div>
+      <div class="team" style="--c:var(--en)"><h2 id="eT">Enemigos</h2><div class="slots" id="eS"></div></div>
+    </div>
+    <div class="fila dbar"><div class="bans" id="bS"></div><div class="ctl"><select id="side" aria-label="Tu lado"><option value="0">Lado automático</option><option value="1">Radiant</option><option value="-1">Dire</option></select><button id="undo" class="llano" data-ico="deshacer"><span>Deshacer</span></button><button id="reset" class="llano oro">Nuevo draft</button></div></div>
+  </section>
+  <div class="dbusca">
+    <div class="ctl" id="dT" role="group" aria-label="A dónde va el héroe que escribas"><button data-k="e">+ Enemigo</button><button data-k="a">+ Mi equipo</button><button data-k="b">+ Ban</button></div>
+    <div class="caja"><input id="dQ" class="campo" type="search" placeholder="Buscar héroe: axe, cm, invo…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="dR" aria-label="Buscar héroe para el draft"><kbd class="barra">/</kbd><div id="dR" role="listbox" aria-label="Resultados" hidden></div></div>
+    <button id="dTodos" title="Ver los 128 héroes y elegir con el ratón">Ver todos</button>
+    <span class="teclas"><kbd>Enter</kbd> selección <kbd>⇧ Enter</kbd> aliado <kbd>Ctrl Enter</kbd> ban</span>
+    <div id="dE" role="alert"></div>
+  </div>
+  <div class="fila filtros">
+    <h2 id="sugT">Mejores picks</h2>
+    <select id="posc" aria-label="Tu posición en esta partida"></select><span id="roles" class="ctl"></span>
+    <div class="aire"></div>
+    <div class="seg" id="dSeg" role="group" aria-label="Qué toca ahora"><button data-dv="ban">Banear</button><button data-dv="pick">Elegir</button></div>
+  </div>
+  <div id="bans"></div>
+  <div id="sugVs" class="vsl"></div>
+  <div id="sugC">
+    <div class="panel lista"><ol id="sug"><li class="nada">Las sugerencias aparecen cuando cargan los datos.</li></ol><div class="fila pieL"><div id="warn"></div><button id="mas" aria-expanded="false">Ver más</button></div></div>
+    <div class="panel det" id="pickDetail" hidden></div>
+  </div>
+</div>
+
+<div id="vAvisos" hidden>
+  <div class="pcab"><span id="avF0" class="chip"></span><b id="avC" class="reloj">--:--</b><span id="avT"></span><div class="aire"></div><button data-ovp data-ico="overlay"><span>Overlay</span></button><button id="avOn" aria-pressed="false">Activar avisos</button></div>
+  <div class="jg">
+    <div class="jb">
+      <section class="panel" id="avH"></section>
+      <section class="panel" id="avI"></section>
+      <section class="panel" id="avR"></section>
+      <section class="panel vsl" id="avVs"></section>
+      <section class="panel" id="avL"></section>
+    </div>
+    <div class="jb">
+      <section class="panel" id="avEsp"></section>
+      <section class="panel aviso" id="avK" aria-live="polite"></section>
+      <section class="panel" id="avMapa"><div class="tit"><h2>En el mapa</h2><button class="lnk" data-ajv>Elegir avisos</button></div><div id="avG"></div><div class="nx" id="avN"></div>
+        <div id="avRo" class="nxf"><span id="roI"></span><div><b>Roshan</b><span id="roT"></span></div><button id="roD" hidden>Deshacer</button><button id="roM">Murió</button></div></section>
+      <section class="panel" id="avS"></section>
+      <section class="panel" id="avU" hidden></section>
+      <section class="panel nx" id="avX"></section>
+    </div>
+  </div>
+  <section class="panel" id="avPl"><div class="tit"><h2 id="avPt"></h2><div class="ctl"><select id="inH" aria-label="Héroe"></select><button class="lnk" data-ir="ruta">Ver ficha</button></div></div><div class="tira" id="inL"></div></section>
+</div>
+
+<div id="vHist" hidden></div>
+
+<div id="vItems" hidden>
+  <div id="gal">
+    <div class="gtop"><input id="hq" class="campo" type="search" placeholder="Nombre, ID o apodo: axe, 18, cm, invo…" autocomplete="off" spellcheck="false" aria-label="Buscar héroe">
+      <select id="gPos" aria-label="Posición"></select><select id="gRol" aria-label="Tipo de héroe"></select><select id="gTier" aria-label="Tier"></select><select id="gOrd" aria-label="Orden"><option value="tier">Por tier</option><option value="az">De la A a la Z</option></select>
+      <button id="gPool" aria-pressed="false"></button></div>
+    <div id="iQuick" class="ctl"></div>
+    <div id="tiers"></div>
+  </div>
+  <div id="ficha" hidden>
+    <div class="fcab"><button id="fVolver" data-ico="volver"><span></span></button><div class="aire"></div><button id="fDraft" class="pri">Ver en el draft</button></div>
+    <div id="iHead"></div>
+    <div id="iVs"></div>
+    <div id="iBody"></div>
+  </div>
+</div>
+
+<div id="vEstado" hidden>
+  <section class="panel senal"><div><h2 id="esR"></h2><p id="esD"></p></div><div class="aire"></div><div class="ctl"><button id="esO" class="pri" data-ico="deshacer"><span>Comprobar otra vez</span></button><button id="esV">Probar voz</button><button data-ovp>Probar overlay</button></div></section>
+  <div class="dos">
+    <section class="panel"><div class="tit"><h2>Estado de los servicios</h2></div><ul id="esL"></ul></section>
+    <div class="col">
+    <section class="panel" id="gsiHelp"><h2>Para dejarlo listo</h2>
+      <ol>
+        <li>Descarga <a id="cfgLink" href="gamestate_integration_draft.cfg" download>gamestate_integration_draft.cfg</a>.</li>
+        <li>Cópialo en <code>Steam\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\</code> (crea la carpeta si no existe).</li>
+        <li>En Steam: clic derecho en Dota 2 → Propiedades → Opciones de lanzamiento → agrega <code>-gamestateintegration</code>.</li>
+        <li>Reinicia Dota. Cuando entres a una partida, arriba debe decir <b>Dota: conectado</b>.</li>
+      </ol>
+      <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
+      <h3>Overlay: lo importante encima del juego</h3>
+      <div class="note">Descarga <a href="overlay.py" download>overlay.py</a> en la misma carpeta del lector: se abre con el mismo .bat. Deja esta página abierta, porque es la que calcula las sugerencias.</div>
+      <h3>Lector de pantalla: aliados, enemigos y bans</h3>
+      <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download>lector.py</a> e <a href="iniciar-lector.bat" download>iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
+    </section>
+    <section class="panel"><h2>¿Falta un héroe o salió otro?</h2><p>Abre el draft, pulsa el retrato equivocado y busca el correcto. Lo que corriges a mano manda sobre el lector hasta que lo deshagas o empiece otro draft.</p><button data-ir="corregir" data-ico="draft"><span>Corregir héroes</span></button></section>
+    <section class="panel"><h2>Atajos del overlay</h2><dl class="atajos"></dl></section>
+    </div>
+  </div>
+</div>
+
 <div id="vAjustes" hidden>
   <div class="aj">
-    <nav class="ajn" aria-label="Secciones de Ajustes"><button data-sec="ajVoz">Avisos por voz</button><button data-sec="ajOv">Overlay</button><button data-sec="ajCu">Cuenta y medalla</button><button data-sec="ajHe">Mis héroes</button><button data-sec="ajIm">Imágenes y datos</button></nav>
-    <div>
-      <section id="ajVoz"><h2>Avisos por voz</h2>
-        <div class="vol"><button class="sw" id="ajV" role="switch" aria-checked="false" aria-label="Avisos por voz"></button><label for="avV">Volumen</label><input id="avV" type="range" min="10" max="100" step="5"><button id="avP">Probar voz</button></div>
+    <nav class="ajn" aria-label="Secciones de Ajustes"><button data-sec="ajVoz">Avisos por voz</button><button data-sec="ajOv">Overlay</button><button data-sec="ajCu">Cuenta y medalla</button><button data-sec="ajHe">Mi pool</button><button data-sec="ajIn">Interfaz</button><button data-sec="ajIm">Datos</button></nav>
+    <div class="ajc">
+      <section id="ajVoz" class="panel"><div class="tit"><h2>Avisos por voz</h2><button class="lnk" data-rest="voz">Restaurar</button></div>
+        <div class="vol"><button class="sw" id="ajV" data-voz role="switch" aria-checked="false" aria-label="Avisos por voz"></button><label for="avV">Volumen</label><input id="avV" type="range" min="10" max="100" step="5"><output id="avVn"></output><button id="avP">Probar voz</button></div>
         <div class="vol" id="avZl" hidden><label for="avZ">Voz</label><select id="avZ"></select></div>
+        <div class="note" id="avZ0" hidden>Este PC no tiene voces en español instaladas. Mientras tanto, cada aviso suena como un tono. En Windows se agregan en Configuración, Hora e idioma, Voz.</div>
         <div class="note" id="avZn" hidden>Este navegador solo tiene voces robóticas o básicas. Para una voz natural, abre esta página en Microsoft Edge.</div>
         <h3>Cuánto quieres que te hable</h3>
         <div class="tres" id="avPre" role="group" aria-label="Cuánto quieres que te hable"></div>
@@ -639,109 +167,928 @@ dialog.dh,#dPool,#dSlot{border:1px solid #57496A;border-radius:8px;padding:16px;
           <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor, Roshan, el Aegis (4 minutos) y los neutrales van más rápido.</div></details>
         <div class="note">Deja Draftor abierto mientras juegas. Puede quedar detrás de Dota, pero no minimizado.</div>
       </section>
-      <section id="ajOv"><h2>Overlay</h2>
+      <section id="ajOv" class="panel"><div class="tit"><h2>Overlay</h2><button class="lnk" data-rest="overlay">Restaurar</button></div>
         <p>Un recuadro pequeño encima de Dota con lo próximo del mapa, tu recompra y qué comprar. Solo en Windows, con Dota en ventana sin bordes.</p>
-        <div class="ctl"><button class="pri" data-ovp>Ver un ejemplo en la pantalla</button></div>
-        <dl class="tec"><dt>Ctrl+Alt+O</dt><dd>Ocultar o mostrar todo</dd><dt>Ctrl+Alt+I</dt><dd>Ocultar o mostrar qué comprar</dd><dt>Ctrl+Alt+P</dt><dd>Moverla con el ratón y cambiar el tamaño con la rueda; otra vez para fijarla</dd><dt>Ctrl+Alt+R</dt><dd>Avisar que murió Roshan</dd></dl>
+        <div class="ovfila"><div id="ovPrev" aria-label="Vista previa del overlay"></div>
+        <div><div class="vol" id="ovOpL" hidden><label for="ovOp">Opacidad</label><input id="ovOp" type="range" min="30" max="100" step="5"><output id="ovOpN"></output></div>
+        <div class="note" id="ovOpT" hidden>Al cambiarla, el overlay se cierra y se abre solo en unos segundos.</div>
+        <div class="ctl" style="margin-top:12px"><button class="pri" data-ovp>Probarlo en la pantalla</button></div>
+        <dl class="atajos"></dl></div></div>
         <div class="op"><label><input type="checkbox" id="avF"><span>Flecha sobre el poder que toca subir<small>Encendida, mira la barra de poderes mientras tengas un punto sin gastar. Apagada, no mira la pantalla.</small></span></label></div>
       </section>
-      <section id="ajCu"><h2>Cuenta y medalla</h2>
+      <section id="ajCu" class="panel"><div class="tit"><h2>Cuenta y medalla</h2><button class="lnk" data-rest="cuenta">Restaurar medalla</button></div>
         <div class="dosc"><label>ID de cuenta de Dota<input id="acc" class="campo" inputmode="numeric" placeholder="ID de cuenta"></label>
         <label>Medalla para comparar<select id="br">
           <option value="1">Herald</option><option value="2">Guardian</option><option value="3">Crusader</option><option value="4">Archon</option><option value="5">Legend</option><option value="6">Ancient</option><option value="7">Divine</option><option value="8">Immortal</option>
         </select></label></div>
         <div id="me" class="note"></div>
       </section>
-      <section id="ajHe"><h2>Mis héroes</h2>
+      <section id="ajHe" class="panel"><h2>Mi pool</h2>
         <p>Con tu pool, Draftor te dice a quién banear y puede sugerirte solo héroes que juegas.</p>
-        <div id="ajP" class="pila"></div><div class="ctl"><button data-dpool>Elegir mis héroes</button></div>
+        <div id="ajP" class="pila"></div><div class="ctl"><button data-dpool>Editar mi pool</button></div>
       </section>
-      <section id="ajIm"><h2>Imágenes y datos</h2>
-        <div class="op"><label><input type="checkbox" id="arte"><span>Mostrar las imágenes de Dota<small>Apagado, los héroes, items y habilidades salen con sus iniciales.</small></span></label></div>
-        <div class="ctl" style="margin-top:10px"><button id="refresh" title="Ignora lo guardado y vuelve a descargar">Actualizar datos</button><span class="note" id="ajD" style="margin:0"></span></div>
+      <section id="ajIn" class="panel"><div class="tit"><h2>Interfaz</h2><button class="lnk" data-rest="interfaz">Restaurar</button></div>
+        <div class="op una"><label><input type="checkbox" id="mov"><span>Efectos de movimiento<small>Si Windows tiene las animaciones apagadas, Draftor tampoco anima.</small></span></label>
+        <label><input type="checkbox" id="comp"><span>Modo compacto<small>Menú solo con iconos y paneles más apretados.</small></span></label>
+        <label><input type="checkbox" id="arte"><span>Mostrar imágenes<small>Apagado, los héroes, items y habilidades salen con sus iniciales, también en el overlay. Al cambiarlo, la pantalla se recarga.</small></span></label></div>
+      </section>
+      <section id="ajIm" class="panel"><h2>Datos</h2>
+        <div class="ctl"><button id="refresh" title="Ignora lo guardado y vuelve a descargar">Actualizar datos</button><span class="note" id="ajD" style="margin:0"></span></div>
         <div id="how" class="note"></div>
       </section>
     </div>
   </div>
 </div>
-<div id="vEstado" hidden>
-  <div class="senal"><h2 id="esR"></h2><p id="esD"></p><div class="ctl"><button id="esV">Probar voz</button><button data-ovp>Probar overlay</button><button id="esO">Revisar otra vez</button></div></div>
-  <section class="ph" id="gsiHelp"><h3>Para dejarlo listo</h3>
-  <ol>
-    <li>Descarga <a id="cfgLink" href="gamestate_integration_draft.cfg" download>gamestate_integration_draft.cfg</a>.</li>
-    <li>Cópialo en <code>Steam\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration\</code> (crea la carpeta si no existe).</li>
-    <li>En Steam: clic derecho en Dota 2 → Propiedades → Opciones de lanzamiento → agrega <code>-gamestateintegration</code>.</li>
-    <li>Reinicia Dota. Cuando entres a una partida, arriba debe decir <b>Dota: conectado</b>.</li>
-  </ol>
-  <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
-  <h3>Overlay: lo importante encima del juego</h3>
-  <div class="note">Descarga <a href="overlay.py" download>overlay.py</a> en la misma carpeta del lector: se abre con el mismo .bat. <b>Ctrl+Alt+I</b> oculta o muestra qué comprar, <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+P</b> sirve para moverlo. Deja esta página abierta, porque es la que calcula las sugerencias.</div>
-  <h3>Lector de pantalla: aliados, enemigos y bans</h3>
-  <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download>lector.py</a> e <a href="iniciar-lector.bat" download>iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
-</section>
-  <h2 class="sec">Qué está funcionando</h2>
-  <ul id="esL"></ul>
-</div>
-<div id="vDraft" hidden>
-  <div class="fila dbar"><div class="seg" id="dSeg" role="group" aria-label="Qué toca ahora"><button data-dv="ban">Banear</button><button data-dv="pick">Elegir</button></div><div class="bans" id="bS"></div>
-    <div class="ctl"><select id="side" aria-label="Tu lado"><option value="0">Lado: no sé</option><option value="1">Radiant</option><option value="-1">Dire</option></select><button id="reset">Nuevo draft</button></div></div>
-  <div class="teams">
-    <div class="team" style="--c:var(--mio)"><h2 id="aT">Tu equipo</h2><div class="slots" id="aS"></div></div>
-    <div class="medio"><div class="est"><span id="pct" title="Tu equipo">50%</span><span id="pctR" title="Rivales">50%</span></div><div class="prob" aria-hidden="true"><i id="pb"></i></div><div id="pnote"></div><div id="pfase"></div></div>
-    <div class="team" style="--c:var(--suyo)"><h2 id="eT">Enemigos</h2><div class="slots" id="eS"></div></div>
-  </div>
-  <div id="bans"></div>
-  <div class="fila filtros">
-    <div class="chips"><span id="posc" class="chips" role="group" aria-label="Tu posición en esta partida"></span><span id="roles" class="chips"></span></div>
-  </div>
-  <div id="sugTabla">
-    <div id="sugVs" class="vsl"></div>
-    <div id="sugC">
-      <div class="panel"><h2 id="sugT">Mejores picks</h2>
-        <ol id="sug"><li class="nada">Las sugerencias aparecen cuando cargan los datos.</li></ol>
-        <div class="fila" style="margin-top:10px"><div id="warn"></div><button id="mas" aria-expanded="false">Ver más</button></div></div>
-      <div class="panel det" id="pickDetail" hidden></div>
-    </div>
-  </div>
-</div>
-<div id="vAvisos" hidden>
-  <div class="rel" id="avH"></div>
-  <div class="jg">
-    <div class="jb"><h2 class="solo-vivo">Lo próximo en el mapa</h2><div id="avG"></div><div class="nx" id="avN"></div></div>
-    <div class="jb"><h2>Haz esto ahora</h2><div class="hoy"><div id="avK" aria-live="polite"></div><div id="avS"></div><div id="avI"></div></div><h2>Tu estado</h2><div id="avU" hidden></div><div id="avB"></div><div id="avRo" hidden><span id="roI"></span><div><b>Roshan</b><span id="roT"></span></div><button id="roD" hidden>Deshacer</button><button id="roM">Murió</button></div><div class="nx" id="avX"></div>
-      <div class="fila"><span id="avT" style="flex:1 1 200px"></span><button id="avOn" aria-pressed="false">Activar avisos</button></div></div>
-  </div>
-  <section class="ph" id="avPl"><div class="fila"><h2 id="avPt"></h2><button class="lnk" data-ve="inicio">Cambiar héroe</button></div><div class="tira" id="inL"></div></section>
-  <div id="avDer"><div id="avVs" class="vsl"></div><div id="avR"></div><div id="avL"></div>
-  <button class="lnk" data-ajv style="margin-top:14px">Elegir qué avisar</button></div>
-</div>
-<div id="vHist" hidden></div>
-<div id="vItems" hidden>
-  <div id="iIzq">
-  <div class="busca"><input id="hq" class="campo" type="search" placeholder="Buscar héroe: axe, cm, invo…" autocomplete="off" spellcheck="false" aria-label="Buscar héroe"><div class="quick" id="iQuick"></div></div>
-  <div class="grid" id="hr" hidden></div>
-  <div id="tiers" hidden></div></div>
-  <div id="iDer"><div class="ih" id="iHead" hidden></div>
-  <div id="iVs"></div>
-  <div id="iBody"></div></div>
-</div>
 </main>
+<footer id="pie"><span id="pieT"></span></footer>
+</div>
 <dialog id="dSlot" aria-labelledby="dsT">
   <div class="dpc"><h2 id="dsT"></h2><div class="ctl"><button id="dsD" hidden>Quitar</button><button class="pri" id="dsX">Listo</button></div></div>
-  <div class="ctl"><div class="seg" id="dsS" role="group" aria-label="Dónde va"><button data-k="a">Mi equipo</button><button data-k="e">Rivales</button><button data-k="b">Bans</button></div><input id="dsQ" class="campo" type="search" placeholder="Escribe: am, pa, cm, invo… y pulsa Enter" autocomplete="off" spellcheck="false" aria-label="Buscar héroe"></div>
+  <div class="ctl"><div class="seg" id="dsS" role="group" aria-label="Dónde va"><button data-k="a">Mi equipo</button><button data-k="e">Enemigos</button><button data-k="b">Bans</button></div><input id="dsQ" class="campo" type="search" placeholder="Escribe: am, pa, cm, invo… y pulsa Enter" autocomplete="off" spellcheck="false" aria-label="Buscar héroe"></div>
   <div class="grid" id="dsG"></div>
 </dialog>
 <dialog id="dPool" aria-labelledby="dpT">
-  <div class="dpc"><div><h2 id="dpT">Mis héroes</h2><div class="note" id="dpN" style="margin:0" aria-live="polite"></div></div><button class="pri" id="dpX">Listo</button></div>
-  <div class="ctl"><input id="dpQ" class="campo" type="search" placeholder="Busca y pulsa Enter para marcarlo" autocomplete="off" spellcheck="false" aria-label="Buscar héroe"><button id="dpF">Marcar los que más juego</button><button id="dpB">Quitar todos</button></div>
+  <div class="dpc"><div><h2 id="dpT">Mi pool</h2><div class="note" id="dpN" style="margin:0" aria-live="polite"></div></div><button class="pri" id="dpX">Listo</button></div>
+  <div class="ctl"><input id="dpQ" class="campo" type="search" placeholder="Busca y pulsa Enter para marcarlo" autocomplete="off" spellcheck="false" aria-label="Buscar héroe"><button id="dpF">Marcar los más jugados</button><button id="dpB">Quitar todos</button><button id="dpD" hidden>Deshacer</button></div>
   <div class="grid" id="dpG"></div>
 </dialog>
-<footer id="pie" class="solo-app"><span id="pieE"></span><span id="pieT"></span></footer>
 <div id="menu" role="menu" hidden></div>
 <div id="tostada" role="status" hidden><span></span><button hidden>Deshacer</button></div>
+<script src="js/nucleo.js"></script>
+<script src="js/componentes.js"></script>
+<script src="js/draft.js"></script>
+<script src="js/ajustes.js"></script>
+<script src="js/objetos.js"></script>
+<script src="js/progreso.js"></script>
+<script src="js/heroes.js"></script>
+<script src="js/navegacion.js"></script>
+<script src="js/partida.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/conexion.js"></script>
+<script src="js/gsi.js"></script>
+</body>
+</html>
+__DOTA_ARCHIVO_0__
+cat > "$TMP/web/estilo.css" <<'__DOTA_ARCHIVO_1__'
+/* Draftor 2.0. Un solo juego de medidas, colores y componentes para todas las pantallas */
+:root{color-scheme:dark;--bg:#0A0D13;--pan:#121720;--pan2:#171D28;--line:#252D39;--mut:#9CAABC;--ink:#F5F6FA;--acc:#FFCE70;--al:#62E4C0;--en:#FF8179;
+  --hondo:#0C1018;--osc:#19150E;--neu:#7E8DA3;--mio:var(--al);--suyo:var(--en);
+  --e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;--e6:32px;--e7:48px;--r1:7px;--r2:14px;--rail:204px;--alto:40px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 70% 0,#15202E,transparent 55%) var(--bg);color:var(--ink);font:14px/1.45 'Segoe UI',system-ui,Arial,sans-serif;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);overflow:hidden}
+h1,h2,h3,h4,p{margin:0}h1{font-size:20px;letter-spacing:-.3px}h2{font-size:17px;letter-spacing:-.3px;line-height:1.25}h3{font-size:14px;margin:var(--e4) 0 var(--e2)}h4{font-size:12px;color:var(--mut);font-weight:600;margin:0 0 var(--e1)}
+p{color:#C9D3E0}small{font-size:12px;color:var(--mut)}a{color:var(--acc)}code{background:var(--hondo);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font:12px Consolas,monospace;overflow-wrap:anywhere}
+img{display:block;background:var(--hondo)}b{font-weight:650}
+.nom{font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:-.04em;line-height:1;overflow-wrap:anywhere}
+.w{color:var(--al)}.x{color:var(--en)}.o{color:var(--acc)}.note{font-size:12px;color:var(--mut)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sb{width:22px;height:22px;flex:none;object-fit:contain;background:none}.sb.li{fill:none;stroke:var(--mut);stroke-width:1.8}
+img.sb{object-fit:cover;border-radius:4px}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,var(--neu));flex:none}.pt.ok{background:var(--al)}.pt.ojo{background:var(--acc)}.pt.mal{background:var(--en)}
 
-<script>
-{
+/* Controles */
+button,select,input,.campo{font:inherit;color:inherit;min-height:var(--alto);border:1px solid var(--line);border-radius:var(--r1);background:#191F2A;padding:0 14px}
+button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:var(--e2);font-weight:600;transition:background .16s,border-color .16s,transform .16s}
+button:hover{background:#263244;border-color:#46556B}button:active{transform:scale(.98)}button:disabled{opacity:.5;cursor:default;transform:none}
+button[aria-pressed=true]{color:var(--acc);border-color:#FFCE7059;background:#FFCE7017}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:linear-gradient(110deg,#FFE099,#FFBB4B);color:var(--osc);border-color:transparent}.pri:hover{background:var(--acc);border-color:transparent}
+.fant{background:#0D131FD9;border-color:#FFFFFF35}
+.llano,.lnk{background:none;border-color:transparent}.lnk{color:var(--acc);min-height:28px;padding:0 6px;font-size:13px}.oro{color:var(--acc)}
+.sw::before{content:'';width:30px;height:16px;border-radius:9px;background:radial-gradient(circle at 8px 50%,var(--ink) 5.5px,transparent 6.5px) #3A4659}.sw[aria-checked=true]::before{background:radial-gradient(circle at 22px 50%,var(--osc) 5.5px,transparent 6.5px) var(--al)}
+select{padding-right:30px;appearance:none;background:#191F2A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%239CAABC' stroke-width='1.8'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center/10px;max-width:100%;text-overflow:ellipsis}
+input::placeholder{color:#8793A5}input[type=search]::-webkit-search-cancel-button{display:none}
+input[type=range],input[type=checkbox]{accent-color:var(--acc)}input[type=range]{padding:0;min-height:28px;border:0;background:none;flex:1;min-width:120px}input[type=checkbox]{width:18px;height:18px;min-height:0;margin:2px 0 0;flex:none}
+kbd{font:11px Consolas,monospace;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.ctl,.fila{display:flex;align-items:center;gap:var(--e2)}.ctl{flex-wrap:wrap}.fila{gap:var(--e3)}.aire{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r1);background:var(--hondo);padding:3px;gap:3px}.seg button{min-height:32px;border-color:transparent;background:none;color:var(--mut)}.seg button[aria-pressed=true]{background:#FFCE7017;color:var(--acc)}
+.chip{font-size:12px;padding:3px 9px;border:1px solid #FFFFFF26;border-radius:5px;color:var(--mut);white-space:nowrap}.chip.on{color:var(--al);border-color:#62E4C055}
+.panel{border:1px solid var(--line);border-radius:var(--r2);background:linear-gradient(140deg,#151B26,#10151D);padding:var(--e4) 20px;min-width:0}.panel:empty{display:none}
+.tit{display:flex;align-items:center;gap:var(--e3);justify-content:space-between;margin-bottom:var(--e1)}.tit>span{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600}.tit .ic{width:14px;height:14px}
+.dos,.trio{display:grid;gap:var(--e4);grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.trio{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.dos:empty{display:none}.dos>:only-child{grid-column:1/-1}.col{display:grid;gap:var(--e4);min-width:0}
+.vacia{display:grid;justify-items:start;gap:var(--e3);padding:var(--e3) 0}.vacia p{color:var(--mut)}
+.bar{height:5px;border-radius:3px;background:#2B3442;overflow:hidden}.bar i{display:block;height:100%;background:var(--b,var(--al));border-radius:3px}
+.tb{width:100%;border-collapse:collapse;font-size:13px;margin:var(--e2) 0}.tb th,.tb td{text-align:left;padding:7px 8px 7px 0;border-bottom:1px solid #FFFFFF0E;font-weight:500}.tb thead th{color:var(--mut);font-size:12px}.tb td:last-child,.tb thead th:last-child{text-align:right;padding-right:0}.tb .yo{outline:0;background:#FFCE700D}.tb .yo th{color:var(--acc)}
+.fil{width:100%;justify-content:flex-start;border:0;border-bottom:1px solid #FFFFFF0E;border-radius:0;background:none;padding:7px 0;gap:var(--e3);text-align:left;min-height:52px}.fil:last-of-type{border-bottom:0}.fil:hover{background:#FFFFFF08;border-color:#FFFFFF0E}.fil img{width:64px;height:34px;object-fit:cover;border-radius:5px;flex:none}.fil span{flex:1;min-width:0}.fil small{display:block;font-weight:400}.fil>b{white-space:nowrap}
+.cifras{display:flex;align-items:baseline;gap:var(--e2);margin:var(--e1) 0;color:var(--mut)}.cifras strong{font-size:34px;line-height:1;letter-spacing:-1.5px;color:var(--ink)}.cifras b{color:var(--ink)}
+
+/* Marco: menú, cabecera y pie */
+#nav{display:flex;flex-direction:column;padding:0 14px var(--e4);background:var(--hondo);border-right:1px solid var(--line);overflow-y:auto;height:100vh;gap:3px}
+.marca{display:flex;align-items:center;gap:10px;height:68px;margin:0 8px var(--e2);font:700 22px Arial,sans-serif;letter-spacing:-1px;flex:none}.marca svg{width:30px;color:var(--acc);flex:none}
+#nav .rot{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--mut);margin:6px 12px}#nav hr{border:0;border-top:1px solid var(--line);margin:var(--e3) 6px;width:auto;flex:none}
+#nav button{justify-content:flex-start;gap:14px;min-height:46px;color:var(--mut);background:none;border-color:transparent;font-weight:500;flex:none}#nav button:hover{background:#FFFFFF0A;color:var(--ink)}
+#nav button[aria-current]{color:var(--acc);background:linear-gradient(100deg,#FFBD4921,#FFBD4908);border-color:#FFCB6638;box-shadow:inset 3px 0 var(--acc)}
+#app{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100vh;min-width:0}
+#app>header{grid-row:1}#muda{grid-row:2}main{grid-row:3}#pie{grid-row:4}
+#app>header{display:flex;align-items:center;gap:var(--e2);height:62px;padding:0 var(--pad);min-width:0}:root{--pad:clamp(16px,2.4vw,48px)}
+#st{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:var(--e2);min-width:0}#st.listo{visibility:hidden}
+#buscar kbd{margin-left:2px}#buscar,.solo-ico{color:var(--mut)}.solo-ico{width:40px;padding:0;flex:none}.solo-ico span:empty{display:none}
+.pill{border-color:transparent;background:none;color:var(--mut);font-size:13px;max-width:min(46vw,520px);overflow:hidden;display:block;text-overflow:ellipsis;white-space:nowrap}.pill::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--neu);margin-right:8px}.pill.on{color:var(--al)}.pill.on::before{background:var(--al);box-shadow:0 0 10px var(--al)}
+#voz[aria-checked=true]{color:var(--al)}
+#muda{margin:0 var(--pad) var(--e2);border-color:var(--acc);color:var(--acc);background:#FFCE7014}
+main{overflow-y:auto;overflow-x:hidden;padding:2px var(--pad) var(--e5);scrollbar-color:#3A4659 transparent;scrollbar-width:thin}
+main>div:not([hidden]){display:grid;gap:var(--e4);grid-template-columns:minmax(0,1fr);max-width:1680px;margin:0 auto}
+#pie{border-top:1px solid var(--line);padding:5px var(--pad);font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:28px}
+
+/* Plan */
+.tiraA{display:flex;align-items:center;gap:var(--e3);padding:var(--e2) var(--e2) var(--e2) var(--e4);border:1px solid var(--line);border-radius:var(--r2);background:var(--pan)}.tiraA .pt{background:var(--t)}.tiraA span{color:var(--mut)}
+.banner{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--line);border-radius:var(--r2);background:#0C1119;min-height:clamp(320px,46vh,520px);display:flex;align-items:center;padding:var(--e5) clamp(24px,3vw,48px)}
+.escs{position:absolute;inset:0;z-index:-3}.escs .esc{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);object-fit:cover;object-position:center 40%;translate:var(--mx,0) var(--my,0);transition:translate .6s ease-out}.escs .cov{object-position:right 30%}
+.banner::before{content:'';position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#080C14 0%,#080E18E8 20%,#0A0D1580 48%,transparent 72%),linear-gradient(0deg,#050A13BB,transparent 30%)}
+.brs{position:absolute;inset:0;z-index:-1;pointer-events:none}.brs i{position:absolute;width:3px;height:3px;border-radius:50%;background:#FFD689;box-shadow:0 0 6px #FF9A2B;opacity:0;animation:sube 6s linear infinite}
+@keyframes sube{0%{opacity:0;transform:translateY(40px)}40%{opacity:.8}100%{opacity:0;transform:translate(40px,-140px)}}
+.btx{display:grid;gap:var(--e3);max-width:min(560px,56%);justify-items:start}.btx>small{color:var(--acc);font-weight:700;letter-spacing:1.2px;text-transform:uppercase;display:flex;align-items:center;gap:10px}.btx>small::before{content:'';width:28px;height:2px;background:currentColor}
+.btx .nom{font-size:clamp(40px,5.2vw,92px);font-family:'Arial Black','Segoe UI',Arial,sans-serif}.btx p{color:#D1DBE6}.btx .cifra{font-size:13px;color:var(--mut)}.btx select{background-color:#0D131FD9;border-color:#FFFFFF30}
+.cambia{position:absolute;right:20px;bottom:16px;display:flex;align-items:center;gap:var(--e2)}.cambia button{width:44px;padding:0}.cambia span{margin-right:6px;color:var(--mut)}.cambia b{color:var(--ink)}
+.trio .panel{display:flex;flex-direction:column}
+
+/* Gráfica */
+.gr{position:relative;margin:var(--e2) 0 0;border-radius:6px}.gr svg{width:100%;display:block;overflow:visible}.gr polyline{fill:none;stroke:var(--al);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.gr line{stroke:#56647A;stroke-dasharray:3 4;vector-effect:non-scaling-stroke}.gr .gar{fill:#62E4C01C}
+.g50{position:absolute;right:0;transform:translateY(-100%);font:11px 'Segoe UI',Arial,sans-serif;color:var(--mut)}.gp{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--al);box-shadow:0 0 0 2px var(--pan);pointer-events:none}
+.tip{position:absolute;transform:translate(-50%,calc(-100% - 12px));background:#05080D;border:1px solid #394252;border-radius:6px;padding:5px 9px;font-size:12px;white-space:nowrap;pointer-events:none;z-index:3}.tip.bajo{transform:translate(-50%,14px)}
+.gpie{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin:var(--e1) 0}
+.tabla{margin-top:var(--e2);font-size:13px}.tabla>div{max-height:260px;overflow:auto}summary{cursor:pointer;color:var(--mut);padding:6px 0}
+
+/* Draft */
+main>#vDraft:not([hidden]){display:flex;flex-direction:column;gap:10px;height:100%}body[data-v=draft] main{padding-bottom:var(--e3)}
+.equipos{padding:var(--e3) var(--e4)}.teams{display:grid;grid-template-columns:minmax(0,1fr) 168px minmax(0,1fr);gap:var(--e5);align-items:center}
+.team h2{font-size:13px;color:var(--c);display:flex;justify-content:space-between;margin-bottom:6px}.team h2 small{letter-spacing:.5px}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.slot{position:relative;overflow:hidden;padding:0;height:clamp(64px,10.5vh,104px);border-radius:8px;background:var(--hondo)}.slot.vacio,.slot.tu{border:1px dashed #415166;color:var(--mut);font-size:12px}.slot.tu{border-color:var(--acc);color:var(--acc)}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.slot span{position:absolute;inset:auto 0 0;padding:16px 6px 5px;background:linear-gradient(transparent,#070B12F2 55%);font-size:12px;line-height:1.1;text-align:left}
+.slot .de{position:absolute;top:4px;left:4px;font:600 10px/1 'Segoe UI',Arial,sans-serif;color:var(--al);background:#070B12E0;padding:3px 5px;border-radius:4px;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slot .de.m{color:var(--mut)}.slot.own{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.slot.own .de{color:var(--acc)}
+.slot.nuevo{animation:luz .9s ease-out}@keyframes luz{0%{box-shadow:0 0 0 2px var(--c),0 0 26px var(--c);filter:brightness(1.7)}100%{box-shadow:0 0 0 0 transparent;filter:none}}
+.medio{text-align:center}.est{display:flex;justify-content:space-between;align-items:baseline}.est b{font-size:28px;letter-spacing:-1px;color:var(--al)}.est span{font-size:18px;color:var(--en)}.prob{height:6px;border-radius:3px;background:var(--en);overflow:hidden;margin:6px 0}.prob i{display:block;height:100%;width:50%;background:var(--al);box-shadow:2px 0 0 var(--pan);transition:width .2s}
+#pnote,#pfase{font-size:12px;color:var(--mut);line-height:1.3}#pnote{color:var(--ink)}
+.dbar{margin-top:10px;justify-content:space-between;flex-wrap:wrap}.dbar button,.dbar select{min-height:34px}.bans{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}.bans>span{font-size:12px;color:var(--mut);margin-right:4px}.bans em{font-style:normal;color:var(--mut);font-size:13px}.bans button{padding:0 8px 0 4px;min-height:30px;font-size:12px;gap:6px}.bans img{width:22px;height:22px;border-radius:4px;object-fit:cover;filter:grayscale(.7)}.bans .ic{width:11px;height:11px;color:var(--mut)}
+.dbusca{display:flex;align-items:center;gap:var(--e2);flex-wrap:wrap}.dbusca .caja{position:relative;flex:1;min-width:200px}.caja .campo{width:100%;padding-left:34px}.barra{position:absolute;left:10px;top:11px}.teclas{font-size:12px;color:var(--mut)}#dE{flex-basis:100%;color:var(--en);font-size:13px}#dE:empty{display:none}
+#dR{position:absolute;inset:calc(100% + 4px) 0 auto;z-index:6;background:#111721;border:1px solid #394252;border-radius:10px;padding:5px;box-shadow:0 14px 40px #000A;max-height:min(400px,50vh);overflow:auto}#dR>div{display:flex;align-items:center;gap:var(--e3);padding:5px 8px;border-radius:6px;cursor:pointer;min-height:42px}#dR>div:hover{background:#FFFFFF0A}#dR>div[aria-selected=true]{background:#FFCE7017;box-shadow:inset 2px 0 var(--acc)}#dR [aria-disabled]{opacity:.6}#dR img{width:56px;height:30px;object-fit:cover;border-radius:4px}#dR small{margin-left:auto}#dR p{padding:8px}
+.filtros{flex-wrap:wrap;gap:var(--e2)}.filtros h2{margin-right:var(--e2)}.filtros select,.filtros button{min-height:36px}.filtros .seg button{min-height:30px}
+#sugC{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.35fr);grid-template-rows:minmax(0,1fr);gap:var(--e4);flex:1 1 0;min-height:260px}
+.lista{display:flex;flex-direction:column;padding:var(--e2);overflow:hidden;min-height:0}#sug{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1 1 0;min-height:180px;scrollbar-width:thin;scrollbar-color:#3A4659 transparent}
+#sug li{display:flex;align-items:center;gap:var(--e3);padding:6px 10px 6px 8px;border-radius:8px;cursor:pointer;transition:background .12s;min-height:56px}#sug li:hover{background:#FFFFFF0A}#sug li[aria-current]{background:#FFCE7014;box-shadow:inset 3px 0 var(--acc)}#sug li.nada{display:block;cursor:default;color:var(--mut)}#sug img{width:80px;height:42px;object-fit:cover;border-radius:6px;flex:none}#sug li>div{flex:1;min-width:0}#sug small{display:block}.sc{font-weight:700;font-size:16px;color:var(--al)}.sc.n{color:var(--en)}.estrella{color:var(--acc)}
+.pieL{padding:4px 8px 0;justify-content:space-between;font-size:12px;color:var(--mut)}.pieL button{min-height:30px;font-size:13px}
+.det{position:relative;isolation:isolate;padding:0;overflow:hidden;min-height:0}.det::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#0C1119 6%,#0C1119D9 46%,#0C111940 100%)}.det .cara{position:absolute;inset:0;z-index:-2}.det .cara img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.det{display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3A4659 transparent}.dtop{padding:clamp(24px,7vh,110px) 20px 0;margin-top:auto}.dcab{display:flex;align-items:end;gap:var(--e4);justify-content:space-between}.dcab h3{margin:0;font-size:clamp(24px,2.6vw,42px);font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:-.04em;line-height:1}.dcab span{font-size:13px;color:#D1DBE6}.pts{text-align:right}.pts b{font-size:28px;color:var(--al);display:block;line-height:1}.pts b.x{color:var(--en)}
+#porque{border-left:2px solid var(--acc);padding-left:var(--e3);margin:var(--e3) 0}.dcu{padding:0 20px var(--e4)}.acc{display:flex;flex-wrap:wrap;gap:var(--e2)}
+.fx{display:grid;grid-template-columns:auto minmax(80px,1fr) auto;gap:6px var(--e3);align-items:center;font-size:13px;margin:var(--e1) 0 var(--e3)}.div{position:relative;height:6px;border-radius:3px;background:#2B3442}.div::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#56647A}.div i{position:absolute;height:100%;border-radius:3px;background:var(--b)}
+.cx{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--e4)}.mini{width:100%;justify-content:flex-start;padding:3px 6px 3px 0;min-height:36px;background:none;border-color:transparent;gap:var(--e2);font-weight:500;font-size:13px}.mini img{width:44px;height:25px;object-fit:cover;border-radius:4px}.mini span{flex:1;text-align:left;min-width:0}
+.its{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:var(--e2) var(--e4);margin:var(--e2) 0}.its.una{grid-template-columns:minmax(0,1fr)}.it{display:flex;gap:var(--e3);align-items:flex-start;padding:var(--e2);border:1px solid #FFFFFF0E;border-radius:8px;background:#FFFFFF05;text-align:left;justify-content:flex-start;min-width:0;font-weight:400}.una .it{border:0;background:none;padding:4px 0}.it img{width:48px;height:35px;object-fit:cover;border-radius:5px;flex:none}button.it img{width:84px;height:46px}.it>div,.it>span{min-width:0;flex:1}.it small{display:block;line-height:1.35}.it em{font-style:normal}.it .bar{margin-top:5px}.it.have{opacity:.55}
+#bans:empty,#sugVs:empty{display:none}#bans .its{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}#bans .it{align-items:center}body.baneo #sugC,body.baneo #roles,body.baneo #posc,body.baneo #sugT{display:none}#sugVs{flex:1}
+
+/* Partida */
+.pcab{display:flex;align-items:center;gap:var(--e3);flex-wrap:wrap}.reloj{font-size:30px;letter-spacing:-1px;line-height:1}#avT{font-size:13px;color:var(--mut)}body.viejo .reloj{color:var(--acc)}
+.jg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--e4);align-items:start}.jb{display:grid;gap:var(--e4);min-width:0}
+.heroe{display:flex;align-items:center;gap:var(--e4)}.heroe>img{width:150px;height:78px;object-fit:cover;border-radius:8px;flex:none}.heroe>div:nth-of-type(1){flex:1;min-width:0;display:grid;gap:5px;justify-items:start}.heroe .nom{font-size:26px}.heroe span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.heroe .falta{color:var(--acc)}.heroe .sb{width:18px;height:18px}.dato{text-align:right}.dato b{font-size:26px;color:var(--acc);display:block;line-height:1.1}
+.sig{display:flex;gap:var(--e3);align-items:center}.sig>img{width:52px;height:40px;object-fit:cover;border-radius:6px;flex:none}.sig.grande>img{width:78px;height:57px}.sig>div{min-width:0}.sig small{display:block}.sig b{font-size:16px}.grande b{font-size:20px}
+.oro3{display:flex;height:7px;border-radius:4px;overflow:hidden;background:#2B3442;gap:2px;margin:var(--e3) 0 6px}.oro3 i{background:var(--neu)}.oro3 i+i{background:var(--acc)}.ley{display:flex;gap:var(--e4);font-size:12px;color:var(--mut);flex-wrap:wrap}.ley span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:5px}
+#avG{display:flex;align-items:center;gap:var(--e4);margin:var(--e1) 0 var(--e2)}#avG strong{font-size:30px;letter-spacing:-1px;line-height:1}#avG.urge strong{color:var(--acc)}.junta{display:flex;flex-wrap:wrap;gap:4px 14px}.junta span{display:flex;align-items:center;gap:6px;font-weight:600}
+.nx>div:not(.nxf){display:flex;align-items:center;gap:var(--e3);padding:6px 0;border-top:1px solid #FFFFFF0E}.nx>div>span{flex:1}.nx .y b{color:var(--acc)}.nxf{display:flex;align-items:center;gap:var(--e3);border-top:1px solid var(--line);padding-top:var(--e3);margin-top:var(--e1)}.nxf>div{flex:1;display:grid;font-size:13px}.nxf button{min-height:34px}.nxf .sb{width:28px;height:28px}
+.aviso{border-color:#FFCE7059}.urge.panel{border-color:var(--acc)}
+.rt{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--e2)}.rt>div{display:flex;gap:var(--e3);align-items:center;padding:var(--e2);border-radius:8px;border:1px solid #FFFFFF0E}.rt img{width:52px;height:38px;border-radius:5px;object-fit:cover;flex:none}.rt p{font-size:12px;color:var(--mut);line-height:1.35}.rt b{display:block;color:var(--ink);font-size:14px}.rt .ya{opacity:.6}.rt .sig{border-color:#FFCE7059;background:#FFCE700D}.rt+.note,.its+.note,.cx+.note,.tls+.note{margin-top:var(--e3)}#vItems h2,.jb h2{margin-bottom:var(--e2)}
+.hb{display:flex;flex-wrap:wrap;gap:5px}.hb span{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--mut);padding:3px;border-radius:6px;border:1px solid transparent}.hb img,.hb i{width:34px;height:34px;border-radius:5px;display:grid;place-items:center;background:#2B3442;font-style:normal;font-weight:700}.hb .hecho{opacity:.4}.hb .toca{border-color:var(--acc);color:var(--acc);background:#FFCE7017}
+.tls{display:grid;gap:4px;margin-top:var(--e3);font-size:13px}.tls>div{display:grid;grid-template-columns:28px minmax(0,1fr) 42px minmax(0,1fr) 42px;gap:var(--e2);align-items:center;padding:4px 0;border-top:1px solid #FFFFFF0E}.tls strong{color:var(--acc)}.tls .no{color:var(--mut)}
+.espera{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e4);margin-top:var(--e4)}.espera>div{display:flex;align-items:center;gap:var(--e3);padding:var(--e3);border:1px solid #FFFFFF0E;border-radius:8px}.espera span{flex:1;min-width:0}.espera small{display:block}.espera button{min-height:34px}
+.sin .jg,.sin .jb:last-child{display:block}.sin .jb:first-child,.sin .jb:last-child>:not(#avEsp){display:none}.sin #avT:empty{display:none}
+.tira{position:relative;margin-top:var(--e2)}.tira .fl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:var(--e3);align-items:center;min-height:27px;font-size:13px}.fl>div{position:relative;height:24px;margin-right:12px}.fl>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl.tit{display:flex;margin:6px 0 0}.fl.tit h3{margin:0}.fl .co{position:absolute;top:9px;height:6px;border-radius:3px;background:#FFCE7066}.fl .co i{position:absolute;top:-3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--acc)}.fl em{position:absolute;top:2px;font-style:normal;font-size:12px;color:var(--mut);white-space:nowrap}.fl em.izq{transform:translateX(-100%)}.fl.min b{position:absolute;transform:translateX(-50%);color:var(--mut);font-weight:500}.fl .sb{width:20px;height:20px;margin-left:-10px}.noches{position:absolute;inset:0 12px 0 142px;pointer-events:none}.noches i{position:absolute;top:24px;bottom:0;width:16.66%;background:#8F9EE80A}
+
+/* Progreso */
+.sub:not([hidden]){display:grid;gap:var(--e4);grid-template-columns:minmax(0,1fr)}.p21{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(250px,1fr);gap:var(--e4)}
+.aro{position:relative;width:150px;margin:var(--e3) auto}.aro circle{fill:none;stroke:#313847;stroke-width:9}.aro .v{stroke:var(--acc);transform:rotate(-90deg);transform-origin:center}.aro strong{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;letter-spacing:-1px}.vic{display:flex;flex-direction:column}.vic .aro{margin:auto}.vic .fila{font-weight:600;font-size:13px}.vic .note{margin-top:var(--e2)}
+.rank{border-left:2px solid var(--acc);padding-left:var(--e4);display:grid;gap:var(--e1)}.rank small{color:var(--acc);font-weight:700}
+.hz{list-style:none;padding:0;margin:var(--e2) 0;display:grid;gap:var(--e2)}.hz li{border-left:2px solid var(--b);padding-left:var(--e3)}.hz small{display:block}.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e4);margin:var(--e3) 0}.nums b{font-size:24px;display:block;letter-spacing:-.5px}
+main #vHist .p12:not([hidden]){grid-template-columns:minmax(330px,1fr) minmax(0,1.3fr);align-items:start}#notaBox{position:sticky;top:0;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3)}.eqs>div{min-width:0}#notaBox .cifras strong{font-size:48px}
+.ncab{display:flex;gap:var(--e4);align-items:center}.ncab img{width:128px;height:66px;object-fit:cover;border-radius:8px}.ncab .nom{font-size:24px}.ncab div{display:grid;gap:3px}
+.mt{display:grid;grid-template-columns:auto minmax(70px,1fr) auto;gap:8px var(--e3);align-items:center;font-size:13px}.mt em{font-style:normal;color:var(--mut)}.mt>span:nth-child(3n){text-align:right}
+.eqs{display:grid;grid-template-columns:1fr 1fr;gap:var(--e4)}.eqs span{display:flex;gap:4px;border-top:2px solid var(--c);padding-top:5px;margin-top:3px}.eqs img{flex:1;min-width:0;aspect-ratio:1.5;object-fit:cover;border-radius:4px}.yo{outline:2px solid var(--acc);outline-offset:-2px}
+#lista{display:grid;gap:3px;margin-top:var(--e2)}.g{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px var(--e3);align-items:center;padding:var(--e2);border-radius:8px;cursor:pointer;border:1px solid transparent}.g:hover{background:#FFFFFF08}.g[aria-current]{background:#FFCE700F;border-color:#FFCE7040}.g>img{width:72px;height:40px;object-fit:cover;border-radius:5px;grid-row:span 2}.g .l{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--mut);align-items:center}.g .l b{font-size:13px}.g .l:last-child{grid-column:3;grid-row:1/span 2}.g .l button{min-height:30px;font-size:12px;padding:0 9px}.g .r{display:flex;gap:10px;grid-column:2}.g .r span{display:flex;gap:2px;border-bottom:2px solid var(--c)}.g .r img{width:25px;height:16px;object-fit:cover;border-radius:2px}.g .r~.r{display:none}
+
+/* Héroes */
+main>#vItems:not([hidden]){display:block}#gal:not([hidden]),#ficha:not([hidden]),#iBody{display:grid;gap:var(--e4);grid-template-columns:minmax(0,1fr)}
+.gtop{display:flex;flex-wrap:wrap;gap:var(--e2);position:sticky;top:-2px;z-index:4;background:#0B0F16F2;padding:2px 0 var(--e2)}.gtop .campo{flex:1 1 240px}#iQuick:empty{display:none}#iQuick button{min-height:30px;font-size:13px}#gal{gap:var(--e2)!important}
+.reja{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--e3)}.tn{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--mut);margin:var(--e4) 0 var(--e2)!important;font-weight:500}.tn b{font-size:20px;color:var(--acc);font-style:italic}#tiers>.tn:first-child{margin-top:0!important}#tiers>.note{margin-top:var(--e4)}
+.tarj{position:relative;aspect-ratio:2}.ab{position:absolute;inset:0;width:100%;height:100%;padding:0;overflow:hidden;border-radius:9px;background:var(--hondo)}.ab img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .24s}.ab:hover img{transform:scale(1.06)}.ab:hover{border-color:var(--acc)}.ab span{position:absolute;inset:auto 0 0;padding:24px 10px 7px;text-align:left;font-size:13px;line-height:1.15;background:linear-gradient(transparent,#070B12F5 62%);padding-right:72px}.ab small{position:absolute;right:9px;bottom:7px;font-weight:600;color:var(--ink)}.ab small b{color:var(--acc)}
+.str{position:absolute;right:4px;top:4px;width:34px;min-height:34px;padding:0;background:#070B12B8;border-color:transparent;font-size:17px;color:#D5DDE8}.str[aria-pressed=true]{color:var(--acc);background:#070B12D9}
+.fcab{display:flex}.iH,#iHead{position:relative;isolation:isolate;border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;min-height:clamp(210px,32vh,330px);display:flex;align-items:flex-end;padding:var(--e5)}#iHead>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;z-index:-2}#iHead::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#090E17F2,#090E1799 45%,transparent 90%)}.ht{display:grid;gap:10px}#vItems #iHead .nom{font-size:clamp(34px,4vw,64px);margin:0}#iHead .chip{background:#0A0D13CC;color:var(--ink)}#iVs:empty{display:none}
+
+/* Conexión y Ajustes */
+.senal{display:flex;align-items:center;gap:var(--e4);flex-wrap:wrap}.senal h2{display:flex;align-items:center;gap:10px;font-size:22px}.senal h2 .pt{width:10px;height:10px}.senal h2.ok{color:var(--al)}.senal h2.ojo{color:var(--acc)}.senal h2.mal{color:var(--en)}
+#vEstado .dos{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}#vEstado .col .panel{display:grid;gap:var(--e3);justify-items:start}#gsiHelp>*{width:100%}
+#esL{list-style:none;margin:0;padding:0}#esL li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px var(--e4);align-items:center;padding:10px 0;border-bottom:1px solid #FFFFFF0E}#esL li:last-child{border:0}#esL small{display:block}.es{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13px;justify-self:end;text-align:right}.es.ok{color:var(--al)}.es.ojo{color:var(--acc)}.es.mal{color:var(--en)}#esL button{grid-column:2;justify-self:end;min-height:32px;font-size:13px}
+.atajos{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px var(--e3);margin:0;font-size:13px;color:var(--mut)}.atajos dd{margin:0}
+.aj{display:grid;grid-template-columns:180px minmax(0,1fr);gap:var(--e5);align-items:start}.ajn{position:sticky;top:0;display:grid;gap:3px}.ajn button{justify-content:flex-start;background:none;border-color:transparent;color:var(--mut)}.ajn button[aria-current]{color:var(--acc);background:#FFCE7012}.ajc{display:grid;gap:var(--e4);max-width:940px}
+.vol{display:flex;align-items:center;gap:var(--e3);margin-top:var(--e3);flex-wrap:wrap}.vol input[type=range]{max-width:280px}.vol output{min-width:42px}#ajVoz .note,#ajOv .note{margin-top:var(--e2)}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--e2)}.tres button{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:var(--e3);gap:3px}.tres small{font-weight:400}
+.op{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px var(--e5)}.op.una{grid-template-columns:minmax(0,1fr)}.op label{display:flex;gap:var(--e3);padding:9px 0;border-bottom:1px solid #FFFFFF0E;cursor:pointer}.op small{display:block}#avO h4{margin-top:var(--e4)}#ajOv .op{margin-top:var(--e3)}
+.ovfila{display:grid;grid-template-columns:minmax(230px,290px) minmax(0,1fr);gap:var(--e5);margin-top:var(--e4);align-items:start}.ovfila .atajos{margin-top:var(--e4)}#ovPrev{padding:var(--e4);border-radius:10px;background:linear-gradient(135deg,#31442E,#5A5B37 55%,#26394A)}.hud{border:1px solid var(--line);border-radius:4px;padding:6px 10px}.hud h4{margin:3px 0}.hud div{display:flex;align-items:center;gap:9px;min-height:29px;font-size:14px}.hud span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hud img{width:36px}
+.dosc{display:grid;grid-template-columns:repeat(2,minmax(0,280px));gap:var(--e4);margin:var(--e3) 0}.dosc label{display:grid;gap:5px;font-size:13px;color:var(--mut)}.dosc input,.dosc select{color:var(--ink);width:100%}.pila{display:flex;flex-wrap:wrap;gap:6px;margin:var(--e3) 0}.pila>span:not(.note){border:1px solid var(--line);border-radius:5px;padding:3px 9px;font-size:13px}#ajIm .note{margin-top:var(--e2)}
+
+/* Diálogos, menú y avisos */
+dialog{color:inherit;background:#111721;border:1px solid #394252;border-radius:16px;width:min(980px,94vw);max-height:88vh;padding:20px}dialog[open]{display:flex;flex-direction:column;gap:var(--e3)}dialog::backdrop{background:#03060BBD}
+.dpc{display:flex;justify-content:space-between;align-items:center;gap:var(--e4)}dialog .campo{flex:1;min-width:200px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:var(--e2);overflow:auto;padding:3px;height:60vh;align-content:start;scrollbar-width:thin;scrollbar-color:#3A4659 transparent}
+.h{position:relative;padding:0;aspect-ratio:1.75;overflow:hidden;background:var(--hondo)}.h img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.h span{position:absolute;inset:auto 0 0;padding:16px 6px 5px;background:linear-gradient(transparent,#070B12F2 60%);font-size:12px;line-height:1.1;text-align:left}.h:disabled{opacity:.3}.h.aqui,.h[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.h[aria-pressed=true]::after{content:'★';position:absolute;right:6px;top:2px;color:var(--acc);text-shadow:0 1px 4px #000}
+#menu{position:fixed;z-index:40;background:#111721;border:1px solid #394252;border-radius:10px;padding:5px;box-shadow:0 14px 40px #000A;min-width:210px;display:grid}#menu b{padding:6px 10px;color:var(--mut);font-size:12px}#menu button{justify-content:flex-start;min-height:34px;background:none;border-color:transparent;font-weight:500}#menu button:hover,#menu button:focus{background:#FFFFFF10}#menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+#tostada{position:fixed;right:24px;bottom:42px;z-index:30;display:flex;align-items:center;gap:var(--e4);padding:10px 12px 10px 18px;min-height:52px;max-width:min(520px,90vw);border:1px solid #46556B;border-radius:9px;background:#182230;box-shadow:0 10px 40px #000A}#tostada button{color:var(--acc);min-height:32px;background:none}
+
+/* Tamaños */
+@media(max-height:800px) and (min-width:801px){#app>header{height:54px}.marca{height:56px}#nav button{min-height:42px}#nav hr{margin:8px 6px}.banner{min-height:300px;padding-block:var(--e4)}.btx .nom{font-size:clamp(38px,4.6vw,72px)}.slot{height:66px}.dbusca button,.dbusca .campo{min-height:36px}.barra{top:9px}#sug li{min-height:50px;padding-block:4px}#sug img{width:70px;height:38px}}
+body.compacta{--rail:78px}body.compacta #nav{padding-inline:10px}body.compacta #nav span,body.compacta #nav .rot{display:none}body.compacta #nav button{justify-content:center;padding:0}body.compacta .marca{justify-content:center;margin-inline:0}
+body.compacta{--e4:12px;--e5:18px;--alto:36px}body.compacta .panel{padding:12px 16px}
+@media(max-width:1180px){body{--rail:78px}#nav{padding-inline:10px}#nav span,#nav .rot{display:none}#nav button{justify-content:center;padding:0}.marca{justify-content:center;margin-inline:0}.teclas{display:none}.teams{grid-template-columns:minmax(0,1fr) 140px minmax(0,1fr);gap:var(--e4)}}
+@media(min-width:801px) and (max-width:1180px){.trio{grid-template-columns:1fr 1fr}.trio>:last-child{grid-column:1/-1}.jg,#vEstado .dos{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){body[data-v=draft] #vDraft{height:auto!important}#sugC{grid-template-columns:minmax(0,1fr);grid-template-rows:none;flex:none}#sug{flex:none;max-height:none;overflow:visible}.det{overflow:visible}.jg,.dos,#vEstado .dos,.p21,main #vHist .p12:not([hidden]),.aj{grid-template-columns:minmax(0,1fr)}#notaBox{position:static;grid-row:1}.ajn{position:static;display:flex;flex-wrap:wrap}.espera{grid-template-columns:minmax(0,1fr)}.teams{grid-template-columns:minmax(0,1fr)}.medio{order:-1}#buscar span,#buscar kbd,#st{display:none}.btx{max-width:78%}.banner::before{background:linear-gradient(90deg,#080C14F2,#080E18B0 55%,#0A0D1540),linear-gradient(0deg,#050A13BB,transparent 40%)}}
+@media(max-width:800px){.trio{grid-template-columns:minmax(0,1fr)}.ovfila,.tres,.op,.nums,.dosc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{--rail:0px;--pad:12px;display:block}#nav{position:fixed;inset:auto 0 0;z-index:20;flex-direction:row;height:60px;padding:4px 6px;border:0;border-top:1px solid var(--line);justify-content:space-around;overflow:hidden}#nav .marca,#nav hr,#nav .aire{display:none}#nav button{flex:1;min-width:0;min-height:50px}#nav button[aria-current]{box-shadow:inset 0 3px var(--acc)}#pieT{display:none}.tiraA{flex-wrap:wrap}.tiraA span{flex-basis:100%;order:3}#app{height:calc(100vh - 60px);height:calc(100dvh - 60px)}#pie,.solo-ico#ovb{display:none}.banner{min-height:380px;padding:var(--e4)}.btx{max-width:100%}.cambia{top:12px;bottom:auto;right:12px}.slots{gap:4px}.slot .de{display:none}.slot span{font-size:10px;padding-inline:4px}.heroe{flex-wrap:wrap}.heroe>img{width:104px;height:56px}.tira .fl{grid-template-columns:84px minmax(0,1fr);gap:6px}.noches{left:90px}.reja{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ab span{padding-right:10px;padding-bottom:22px}.ab small{right:auto;left:10px;bottom:5px}.tls>div{grid-template-columns:24px minmax(0,1fr) 38px}.tls .no{grid-column:2}.tls .no+.no{grid-column:3}.tls .no:nth-of-type(3){grid-column:2}#tostada{right:12px;bottom:72px}.grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.g{grid-template-columns:58px minmax(0,1fr)}.g>img{width:58px;height:34px}.g .l:last-child{grid-column:2;grid-row:auto}.eqs{grid-template-columns:minmax(0,1fr)}.panel{padding:14px}}
+
+/* Movimiento */
+body.detras *,body.detras ::before{animation-play-state:paused!important}
+body.quieto *,body.quieto ::before,body.quieto ::after{animation:none!important;transition:none!important}body.quieto .brs{display:none}body.quieto .esc{translate:none!important}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}.brs{display:none}.escs .esc{translate:none!important}}
+@media(forced-colors:active){button[aria-pressed=true],#nav button[aria-current],#sug li[aria-current]{outline:2px solid Highlight}}
+__DOTA_ARCHIVO_1__
+cat > "$TMP/web/js/ajustes.js" <<'__DOTA_ARCHIVO_2__'
+// Ajustes: secciones, mi pool y restaurar
+const secAj=sec=>{document.querySelectorAll('.ajn button').forEach(b=>b.dataset.sec===sec?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));$(sec).scrollIntoView({block:'start',behavior:mueveOk()?'smooth':'auto'})};
+function irAjustes(sec){setView('ajustes');secAj(sec)}
+document.querySelector('.ajn').addEventListener('click',e=>{const b=e.target.closest('button');if(b)secAj(b.dataset.sec)});
+// --- Mis héroes: se marcan aquí, desde cualquier pantalla ---
+function dibujaPool(){
+  const q=$('dpQ').value.trim(),mg=myGames(),g=h=>(mg[h.id]||{g:0}).g;
+  $('dpN').textContent=pool.size?`${pool.size} ${pool.size===1?'elegido':'elegidos'}${pool.size<3?'. Con 3 o más sale a quién banear.':''}`:'Marca los que juegas. Con 3 o más sale a quién banear.';
+  $('dpF').hidden=!Object.keys(mg).length;$('dpB').hidden=!pool.size;
+  $('dpG').innerHTML=(q?H.filter(h=>score(h,q)>0).sort((a,b)=>score(b,q)-score(a,q)):[...H].sort((a,b)=>g(b)-g(a))).map(h=>celda(h).replace('<button ',`<button aria-pressed="${pool.has(h.id)}" `)).join('')||'<div class="note">Ningún héroe con ese nombre.</div>';
+}
+function abrePool(){$('dpQ').value='';$('dpD').hidden=true;dibujaPool();abreD($('dPool'));$('dpG').scrollTop=0;$('dpQ').focus()}
+const guardaPool=()=>{S.set('pool',[...pool]);dibujaPool()};
+$('dpG').addEventListener('click',e=>{const b=e.target.closest('.h');if(!b)return;const id=+b.dataset.id,y=$('dpG').scrollTop;pool.has(id)?pool.delete(id):pool.add(id);guardaPool();$('dpG').scrollTop=y;const n=$('dpG').querySelector(`[data-id="${id}"]`);if(n)n.focus({preventScroll:true})});
+$('dpQ').addEventListener('input',dibujaPool);
+$('dpQ').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const b=$('dpQ').value.trim()&&$('dpG').querySelector('.h');if(!b)return;const id=+b.dataset.id;pool.has(id)?pool.delete(id):pool.add(id);$('dpQ').value='';guardaPool()});
+$('dpF').addEventListener('click',()=>{const l=Object.entries(myGames()).filter(([id,r])=>by[id]&&r.g>=3).sort((x,y)=>y[1].g-x[1].g).slice(0,20);if(!l.length){$('dpN').textContent='Todavía no tienes héroes con 3 partidas o más.';return}l.forEach(([id])=>pool.add(+id));guardaPool()});
+$('dpB').addEventListener('click',()=>{const antes=[...pool],solo=onlyPool;pool.clear();onlyPool=false;guardaPool();$('dpD').hidden=false;$('dpD').onclick=()=>{pool=new Set([...antes,...pool]);onlyPool=solo;$('dpD').hidden=true;guardaPool();$('dpQ').focus()};$('dpD').focus()});
+$('dpX').addEventListener('click',()=>$('dPool').close());
+$('dPool').addEventListener('click',e=>{if(e.target===$('dPool'))$('dPool').close()});
+$('dPool').addEventListener('close',()=>{render();if(view==='ajustes')renderAjustes();if(view==='items')verTiers()});
+function renderAjustes(){
+  $('ajP').innerHTML=[...pool].filter(id=>by[id]).map(id=>`<span>${esc(by[id].localized_name)}</span>`).join('')||'<span class="note" style="margin:0">Todavía no elegiste ninguno.</span>';
+  $('ajD').textContent=(window.PROGRAMA?`Draftor ${PROGRAMA.version} · `:'')+(H.length?status():'');barraVoz();pintaPre();vistaOv();
+}
+// Muestra el overlay unos segundos, para saber dónde sale sin esperar una partida
+async function pruebaOv(){
+  const s=gsiUlt||{},P=window.PROGRAMA;
+  if(P&&!P.overlay)return tostada('El overlay solo existe en Windows.');
+  if(!s.overlay)return tostada(P?'El overlay todavía no arrancó. Espera unos segundos y prueba otra vez.':'Abre iniciar-lector.bat en tu PC y prueba otra vez.');
+  try{if(!(await post('gsi/vista',{prueba:true})).ok)throw 0;tostada('Míralo en la pantalla: sale unos segundos.')}catch(e){tostada('No se pudo mostrar. Prueba otra vez.')}
+}
+// Vista previa: los mismos renglones que dibuja el overlay, pedidos al programa
+async function vistaOv(){
+  const box=$('ovPrev');let l=null;
+  try{const r=await fetch('app/overlay',{cache:'no-store'});if(r.ok)l=await r.json()}catch(e){}
+  const P=window.PROGRAMA,op=(l&&l.opacidad)||85;
+  $('ovOpL').hidden=$('ovOpT').hidden=!l||!P||!P.overlay;if(l){$('ovOp').value=op;$('ovOpN').textContent=op+'%'}
+  const f=l?l.filas:[['Ejemplo de Draftor',null,'#9CAABC',''],['Runa de poder','0:18','#FFCE70','poder'],['Sabiduría','2:18','#F5F6FA','sab'],['Recompra','Lista','#62E4C0','rec']];
+  pinta(box,`<div class="hud" style="background:rgba(10,13,19,${op/100})">${f.map(([t,v,c,i])=>{const h=/^heroes\//.test(i)&&H.find(x=>x.name==='npc_dota_hero_'+i.slice(7));return v===null?`<h4 style="color:${c}">${esc(t)}</h4>`:`<div>${h?`<img class="sb" src="${esc(img(h))}" alt="">`:simb(i)}<span>${esc(t)}</span><b style="color:${c}">${esc(v)}</b></div>`}).join('')}</div>`);
+}
+const alProg=(que,d)=>fetch('app/'+que,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+$('ovOp').addEventListener('input',e=>{$('ovOpN').textContent=e.target.value+'%';const h=$('ovPrev').querySelector('.hud');if(h)h.style.background=`rgba(10,13,19,${e.target.value/100})`});
+$('ovOp').addEventListener('change',e=>alProg('overlay',{opacidad:+e.target.value}).then(()=>tostada('Listo. El overlay se abre otra vez con ese cambio.')).catch(()=>tostada('No se pudo cambiar. Prueba otra vez.')));
+// Restaurar una sección no toca las demás, ni tu historial, ni tu cuenta
+const RESTA={
+  voz(){const {flecha,voz}=av,antes=av;av={on:false,vol:80,no:{},si:{},flecha};S.set('avisos',av);if(window.speechSynthesis)speechSynthesis.cancel();pintaAvisos();return ()=>{av=antes;S.set('avisos',av);pintaAvisos()}},
+  overlay(){const f=av.flecha;av.flecha=false;S.set('avisos',av);$('avF').checked=false;const P=window.PROGRAMA;if(P&&P.overlay)alProg('overlay',{restaurar:true}).then(vistaOv).catch(()=>tostada('No se pudo restaurar el sitio del overlay.'));return P&&P.overlay?null:()=>{av.flecha=f;S.set('avisos',av);$('avF').checked=f}},
+  cuenta(){const a=br;try{localStorage.removeItem('br')}catch(e){}br='5';$('br').value=br;loadMe().then(()=>{render();renderAjustes()});return ()=>ponBr(a)},
+  interfaz(){const a=S.get('mov',true),b=S.get('comp',false);S.set('mov',true);S.set('comp',false);interfaz();brasas();if(!arte){S.set('arte',true);location.reload()}return ()=>{S.set('mov',a);S.set('comp',b);interfaz();brasas()}}};
+document.querySelectorAll('[data-rest]').forEach(b=>b.addEventListener('click',()=>{const d=RESTA[b.dataset.rest]();renderAjustes();tostada('Sección restaurada a los valores de fábrica.',d||undefined)}));
+$('mov').addEventListener('change',()=>brasas());
+$('refresh').addEventListener('click',async()=>{fresh=true;mu={};IT={};try{await init()}finally{fresh=false}});
+__DOTA_ARCHIVO_2__
+cat > "$TMP/web/js/componentes.js" <<'__DOTA_ARCHIVO_3__'
+// Piezas que usan todas las pantallas: iconos, listas que no pierden el foco, movimiento y preferencias de interfaz
+const TRAZOS={plan:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',draft:'m3 3 4 1 14 16-2 1L4 7Z M21 3l-4 1-5 6m-2 4-7 6 2 1 7-7m2 4 5-5M5 13l5 5',partida:'M2 12h5l3-9 4 18 3-9h5',progreso:'M3 3v18h18M6 15l5-5 4 3 6-8',heroes:'M12 2 3 6v6q1 7 9 10 8-3 9-10V6Zm0 4v12',
+conexion:'M5 13a7 7 0 1 1 14 0M2 14a10 10 0 1 1 20 0M12 11l-4 11 4-3 4 3Z',ajustes:'M4 6h5m4 0h7M4 18h10m4 0h2M4 12h1m4 0h11M9 4v4h4V4ZM5 10v4h4v-4Zm9 6v4h4v-4Z',sigue:'M4 12h16m-6-6 6 6-6 6',volver:'M20 12H4m6-6-6 6 6 6',antes:'M14 5 7 12l7 7',despues:'m9 5 7 7-7 7',
+voz:'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8m3-11q6 7 0 14',muda:'M3 9h4l5-4v14l-5-4H3Zm13 0 6 6m0-6-6 6',cierra:'M5 5l14 14M5 19 19 5',overlay:'M3 4h18v14H3Zm6 17h6',listo:'M5 12l5 5L20 6',mas:'M12 4v16M4 12h16',deshacer:'M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5',buscar:'M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM16 16l5 5',sube:'M12 20V5m-6 6 6-6 6 6',baja:'M12 4v15m-6-6 6 6 6-6',ojo:'M12 3 2 21h20ZM12 10v5m0 3v.01'};
+const I=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRAZOS[n]}"/></svg>`;
+document.querySelectorAll('[data-ico]').forEach(b=>b.insertAdjacentHTML('afterbegin',I(b.dataset.ico)));
+const ATAJOS=[['Ctrl+Alt+O','Mostrar u ocultar todo'],['Ctrl+Alt+I','Mostrar u ocultar qué comprar'],['Ctrl+Alt+P','Mover con el ratón y cambiar el tamaño con la rueda; otra vez para fijar'],['Ctrl+Alt+R','Registrar que murió Roshan']];
+document.querySelectorAll('.atajos').forEach(d=>{d.innerHTML=ATAJOS.map(([k,t])=>`<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')});
+const med=()=>$('br').selectedOptions[0].textContent;
+const ORDEN=['mis','1','2','3','4','5','all'],NUMP={1:'Pos. 1 · Carry',2:'Pos. 2 · Mid',3:'Pos. 3 · Offlane',4:'Pos. 4 · Support',5:'Pos. 5 · Hard support',mis:'Pos. 3, 4 y 5',all:'Cualquier posición'};
+const opcionesPos=()=>ORDEN.map(k=>`<option value="${k}">${NUMP[k]}</option>`).join('');
+function ponPos(v){pos=v;posMano=true;posAuto=false;S.set('pos',pos);render()}
+function ponBr(v){br=v;S.set('br',br);$('br').value=br;msg(status());render();if(view==='items')verTiers()}
+// Escribe solo si cambió y devuelve el foco y el desplazamiento a donde estaban
+function pintaFoco(el,h){
+  if(el._h===h)return;
+  const f=el.contains(document.activeElement)?document.activeElement:null,id=f&&f.dataset.id,i=f?[...el.querySelectorAll('button,select,li,input')].indexOf(f):-1,y=el.scrollTop;
+  pinta(el,h);el.scrollTop=y;
+  if(f){const n=id?el.querySelector(`[data-id="${id}"]`):el.querySelectorAll('button,select,li,input')[i];if(n)n.focus({preventScroll:true})}
+}
+// Movimiento: apagado si lo pide el sistema o Ajustes
+const QUIETO=matchMedia('(prefers-reduced-motion:reduce)');
+const mueveOk=()=>!QUIETO.matches&&S.get('mov',true)&&!document.hidden;
+function mueve(lista,cambia){ // al cambiar el orden, cada fila se desliza desde donde estaba; nada se bloquea mientras tanto
+  const y={};if(mueveOk()&&!lista.closest('[hidden]'))for(const l of lista.children)if(l.dataset.id)y[l.dataset.id]=l.offsetTop;
+  cambia();
+  if(Object.keys(y).length)for(const l of lista.children){const d=y[l.dataset.id]-l.offsetTop;if(d&&Math.abs(d)<600)l.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:220,easing:'ease-out'})}
+}
+function interfaz(){
+  document.body.classList.toggle('quieto',!S.get('mov',true)||QUIETO.matches);document.body.classList.toggle('compacta',S.get('comp',false));
+  $('mov').checked=S.get('mov',true);$('comp').checked=S.get('comp',false);
+}
+QUIETO.addEventListener('change',interfaz);interfaz();
+document.addEventListener('visibilitychange',()=>document.body.classList.toggle('detras',document.hidden)); // solo frena lo visual
+for(const k of ['mov','comp'])$(k).addEventListener('change',e=>{S.set(k,e.target.checked);interfaz()});
+// Los diálogos devuelven el foco a quien los abrió
+let quienAbrio=null;
+const abreD=d=>{if(!d.open){quienAbrio=document.activeElement;d.showModal()}};
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{const q=quienAbrio;quienAbrio=null;if(!q)return;setTimeout(()=>{const n=q.isConnected?q:q.dataset&&q.dataset.id&&document.querySelector(`main [data-id="${q.dataset.id}"]`)||(view==='draft'?$('dQ'):null);if(n&&document.activeElement===document.body)n.focus({preventScroll:true})})}));
+__DOTA_ARCHIVO_3__
+cat > "$TMP/web/js/conexion.js" <<'__DOTA_ARCHIVO_4__'
+// --- Conexión: qué está funcionando y qué falta. El programa de escritorio agrega lo suyo en window.PROGRAMA ---
+let gsiUlt=null; // lo último que respondió el receptor; false si no responde
+const HACE=t=>t<60?`hace ${Math.round(t)} s`:t<3600?`hace ${Math.round(t/60)} min`:'hace más de una hora';
+function renderEstado(){
+  const s=gsiUlt||{},P=window.PROGRAMA,on=!!s.connected,pk=s.picks,viv=P&&P.vivas||{},l=[],ir=(t,a)=>`<button ${a}>${t}</button>`;
+  const falta=P&&!P.cfg?'Falta el archivo de conexión. Pulsa Conectar en los pasos.':P&&!P.opcion&&!on?'Falta la opción de lanzamiento: mira los pasos.':'';
+  const fase=on&&GS[s.game_state],edad=typeof s.age==='number'?'Último dato '+HACE(s.age):'Todavía no ha llegado ningún dato';
+  // [servicio, color, estado, detalle, acción]
+  l.push(['Integración de Dota',...(gsiUlt===false?['mal','Draftor no responde','La parte que recibe los datos no contesta. Cierra y abre Draftor.',ir('Probar otra vez','data-recarga')]:on&&s.age>25?['ojo','Datos caducados',edad+'. Si Dota sigue abierto, vuelve solo.','']:on?['ok',fase?'Conectada, '+fase:'Conectada, esperando partida',edad,'']:falta?['ojo','Sin conectar',falta,'']:['','Esperando a Dota',`${edad}. Abre Dota 2 o reinícialo.`,''])]);
+  l.push(['Lector de pantalla',...(P&&!P.lector?['ojo','No funciona con Wayland','Entra a tu sesión con X11 o escribe los héroes a mano.','']:P&&viv.lector===false?['mal','Se cerró','Se vuelve a abrir solo en medio minuto. Mientras tanto, escribe los héroes.',ir('Abrirlo ya','data-abrir="lector"')]:pk&&(pk.version||1)<LECTOR?['ojo','Lector viejo','Descarga lector.py otra vez.','']:pk&&pk.age<15?['ok','Leyendo la pantalla',`Última lectura ${HACE(pk.age)}`,'']:DRAFT.includes(s.game_state)?['ojo','Sin leer','Estás en selección y no llega nada. Dota debe estar visible y en ventana sin bordes.',ir('Escribir héroes','data-ir="corregir"')]:[P?'ok':'',P?'Listo':'En espera',(pk?`Última lectura ${HACE(pk.age)}. `:'')+'Solo lee durante la selección de héroes.',''])]);
+  l.push(['Overlay de Windows',...(P&&!P.overlay?['','Solo existe en Windows','','']:P&&viv.overlay===false?['mal','Se cerró','Se vuelve a abrir solo en medio minuto.',ir('Abrirlo ya','data-abrir="overlay"')]:s.overlay?['ok','Listo','Se ve durante el draft y la partida.',ir('Probar','data-ovp')]:[P?'ojo':'',P?'Arrancando':'Apagado',P?'Suele tardar unos segundos.':'Abre iniciar-lector.bat en tu PC.',''])]);
+  l.push(['Avisos por voz',...(muda()?['ojo','En silencio','Pulsa cualquier parte de la ventana para que pueda sonar.','']:av.on?[voces.length||!window.speechSynthesis?'ok':'ojo',voces.length?'Encendidos':'Encendidos, sin voz en español',voces.length?'Voz: '+vNombre(voz):'Cada aviso suena como un tono. Agrega una voz en Windows.',ir('Ajustar','data-ajv')]:['','Apagados','',ir('Encender','data-voz')])]);
+  const hsE=(S.get('hs2')||{}).t;
+  l.push(['Datos de héroes',...(H.length?[Date.now()-hsE>1728e5?'ojo':'ok',`${H.length} héroes`,hsE?`Bajados ${Date.now()-hsE<864e5?'hoy o ayer':'el '+new Date(hsE).toLocaleDateString('es',{day:'numeric',month:'long'})}${Date.now()-hsE>1728e5?'. OpenDota no respondió desde entonces':''}`:'',Date.now()-hsE>1728e5?ir('Actualizar','data-datos'):'']:['mal','Sin datos','OpenDota no respondió y no hay una copia guardada. Revisa tu internet.',ir('Probar otra vez','data-datos')])]);
+  l.push(['Modelo de tu rango',...(M?['ok','Entrenado',`Con ${num(M.matches)} partidas, el ${new Date(M.trained_at).toLocaleDateString('es',{day:'numeric',month:'long'})}`,'']:['',P&&P.tarea==='entrenar'?'Entrenando…':'Todavía no está','Mientras tanto se usan los winrates de OpenDota.',''])]);
+  l.push(['Tus partidas públicas',...({ok:['ok',apodo?`Cuenta de ${apodo}`:'Se ven bien','',''],sin:['ojo','Sin cuenta',P?'Pon tu cuenta en los pasos.':'Pon tu ID en Ajustes.',''],privada:['ojo','No se ven','En Dota: Ajustes, Social, activa “Expose Public Match Data”.',''],error:['ojo','OpenDota no respondió','Lo que ya estaba guardado se sigue usando.',ir('Probar otra vez','data-cta')]}[cuentaOk]||['','Revisando…','',''])]);
+  pintaFoco($('esL'),l.map(([n,c,v,h,a])=>`<li><div><b>${n}</b>${h?`<small>${esc(h)}</small>`:''}</div><span class="es ${c}"><i class="pt ${c}"></i>${esc(v)}</span>${a||''}</li>`).join(''));
+  const [c,t,d]=gsiUlt===false?['mal','Sin conexión','La parte que recibe los datos de Dota no responde.']:on?['ok','Dota está conectado',fase==='en partida'?'Recibiendo tu partida.':'Todo listo. Draftor cambia solo de pantalla cuando empiece el draft.']:falta?['ojo','Falta un paso',falta]:['','Esperando a Dota',P?'Ábrelo; si ya estaba abierto, ciérralo y ábrelo otra vez.':'Abre Dota 2. Si no se conecta, revisa los pasos.'];
+  $('esR').className=c;pinta($('esR'),`<i class="pt ${c}"></i>${t}`);$('esD').textContent=d;
+}
+addEventListener('programa',()=>{if(view==='estado')renderEstado()});
+$('esL').addEventListener('click',e=>{const d=(e.target.closest('button')||{dataset:{}}).dataset;
+  if('recarga' in d)pollGsi();else if('datos' in d)$('refresh').click();else if('cta' in d)loadMe().then(renderEstado);
+  else if(d.abrir)alProg('abrir',{pieza:d.abrir}).then(p=>{window.PROGRAMA={...window.PROGRAMA,...p};renderEstado()}).catch(()=>tostada('No se pudo abrir. Cierra Draftor y ábrelo otra vez.'))});
+$('esV').addEventListener('click',()=>$('avP').click());
+$('esO').addEventListener('click',async()=>{const b=$('esO'),t=b.lastElementChild;b.disabled=true;t.textContent='Comprobando…';if(window.PROGRAMA)try{const r=await fetch('app/estado?p=1',{cache:'no-store'});window.PROGRAMA={...window.PROGRAMA,...await r.json()}}catch(e){}if(!H.length)await init();if(cuentaOk!=='ok')await loadMe();await pollGsi();b.disabled=false;t.textContent='Comprobar otra vez';tostada($('esR').textContent+'. '+$('esD').textContent)});
+__DOTA_ARCHIVO_4__
+cat > "$TMP/web/js/draft.js" <<'__DOTA_ARCHIVO_5__'
+// --- Casillas de los equipos ---
+function slot(id,side,i,tu){
+  const h=by[id];
+  if(!h)return `<button class="slot ${tu?'tu':'vacio'}" data-side="${side}" ${tu?'data-yo':''} aria-label="${tu?'Poner tu héroe':side==='a'?'Añadir a mi equipo':'Añadir enemigo'}">${tu?'Tu pick':I('mas')}</button>`;
+  const mio=h.id===own&&side==='a',de=auto[id]?['Detectado','lo leyó el lector']:mio&&gsiUlt&&gsiUlt.hero_id===id?['Dota','lo dijo Dota']:['Manual','lo pusiste tú'];
+  return `<button class="slot ${mio?'own':''}" data-side="${side}" data-id="${h.id}" title="${esc(h.localized_name)}: ${de[1]}. Púlsalo para cambiarlo o quitarlo" aria-label="${esc(h.localized_name)}, ${de[1]}. Cambiar o quitar">${foto(h)}<i class="de ${auto[id]?'':'m'}">${mio?'Tú · ':''}${de[0]}</i><span>${esc(h.localized_name)}</span></button>`;
+}
+let vistos=new Set([...st.a,...st.e]);
+function ilumina(){ // un pick nuevo ilumina su casilla una sola vez
+  const ya=new Set([...st.a,...st.e]);
+  for(const id of ya)if(!vistos.has(id)){const b=document.querySelector(`#vDraft .slot[data-id="${id}"]`);if(b)b.classList.add('nuevo')}
+  vistos=ya;
+}
+function render(){
+  S.set('draft',st);S.set('own',own);S.set('auto',auto);S.set('ign',[...ign]);
+  const yaElegi=st.a.includes(own),lado=side==='1'?'Radiant':side==='-1'?'Dire':'',otro=side==='1'?'Dire':side==='-1'?'Radiant':'';
+  pinta($('aS'),[0,1,2,3,4].map(i=>slot(st.a[i],'a',i,!yaElegi&&i===st.a.length)).join(''));
+  pinta($('eS'),[0,1,2,3,4].map(i=>slot(st.e[i],'e',i)).join(''));
+  ilumina();pinta($('aT'),`Tu equipo${lado?' · '+lado:''}<small>${st.a.length} / 5</small>`);pinta($('eT'),`Enemigos${otro?' · '+otro:''}<small>${st.e.length} / 5</small>`);
+  pinta($('bS'),'<span>Bans</span>'+st.b.map(id=>`<button data-side="b" data-id="${id}" title="Quitar el ban de ${esc(by[id].localized_name)}" aria-label="Quitar el ban de ${esc(by[id].localized_name)}">${foto(by[id],'avatars')}<span>${esc(by[id].localized_name)}</span>${I('cierra')}</button>`).join('')+(st.b.length?'':'<em>Ninguno</em>'));
+  $('undo').disabled=!hist.length;
+  const m=st.a.length>=3?missing(st.a):[];
+  $('warn').textContent=m.length&&st.a.length<5?'Le falta a tu equipo: '+m.map(r=>ROLES[r]).join(', ')+'.':'';
+
+  const p=predict(),n=st.a.length+st.e.length;
+  $('pct').textContent=Math.round(p*100)+'%';
+  $('pctR').textContent=100-Math.round(p*100)+'%';$('pb').style.width=Math.round(p*1000)/10+'%';
+  $('pfase').textContent=!n?'':n<10?`Estimación con ${n} de 10 héroes`:'Estimación con el draft completo';
+
+  $('how').textContent=(M
+    ?`Modelo entrenado con ${M.matches.toLocaleString('es')} partidas All Pick de tu rango${M.patch?' del parche '+M.patch:''} (${M.trained_at.slice(0,10)}). Acierta ${dec(M.test_accuracy*100)}% en partidas que no había visto; sin mirar el draft se acierta ${dec(M.test_baseline*100)}%.${M.useful?'':' Por ahora el draft casi no ayuda a predecir: úsalo solo como guía.'}`
+    :'Todavía no hay modelo: el puntaje usa los winrates de tu rango y los enfrentamientos de OpenDota.')
+    +(M&&M.ally?Object.keys(M.ally).length?' También cuenta qué héroes ganan más juntos.':' Los héroes que ganan juntos no se cuentan: con tus partidas no mejoraban la predicción.':'')
+    +' El puntaje de cada héroe ordena la lista; no es un porcentaje de victoria.';
+  $('roles').hidden=st.a.length>=5;$('sugVs').hidden=st.a.length<5;
+  $('sugT').textContent=st.a.length>=5?'Qué comprar contra ellos':st.a.includes(own)?'Para tu equipo':'Mejores picks';
+  $('sugC').hidden=st.a.length>=5;
+  renderVs();
+  $('posc').hidden=st.a.length>=5||st.a.includes(own);
+  pinta($('posc'),opcionesPos());$('posc').value=String(pos);
+  renderBans();
+  pintaFoco($('roles'),`<select id="rolsel" aria-label="Tipo de héroe"><option value="">Cualquier tipo</option>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${role===k?'selected':''}>${v}</option>`).join('')}</select>`+
+    `<button data-pool aria-pressed="${onlyPool}">★ Solo mi pool</button>`);
+
+  const todos=H.length?suggest(true):[],sg=todos.slice(0,$('sug').classList.contains('todo')?999:10),mg=myGames(),mira=todos.some(x=>x.h.id===insp)?insp:sg.length?sg[0].h.id:0;
+  mueve($('sug'),()=>pintaFoco($('sug'),sg.length?sg.map(x=>{
+    const r=mg[x.h.id];
+    return `<li data-id="${x.h.id}" tabindex="0" ${x.h.id===mira?'aria-current="true"':''}>${foto(x.h)}<div><b>${esc(x.h.localized_name)}${pool.has(x.h.id)?' <span class="estrella" title="En tu pool">★</span>':''}</b><small>${r?`Ganaste ${r.w} de ${r.g}`:Object.keys(mg).length?'No lo juegas':''}</small></div><span class="sc ${x.s<0?'n':''}">${pct(x.s)}</span></li>`;
+  }).join(''):st.a.length>=5?'':`<li class="nada">${onlyPool&&!pool.size?'Tu pool está vacío. <button data-dpool>Editar mi pool</button>':'Ningún héroe cumple estos filtros. Prueba con otra posición o quita “Solo mi pool”.'}</li>`));
+  $('mas').hidden=todos.length<=10;
+  detalle(todos);
+  const gana=lado?`Probabilidad de que gane ${lado}`:'Probabilidad de ganar';
+  $('pnote').textContent=!n?'Se mueve cuando salgan héroes':sg.length?`${Math.round(conEl(sg[0].h.id)*100)}% ${yaElegi?'con':'si eliges'} ${sg[0].h.localized_name}`:gana;
+  titular();
+  if(view==='inicio')renderInicio();
+}
+function celda(h,us){return `<button class="h ${us?'used':''} ${pool.has(h.id)?'star':''}" data-id="${h.id}" title="${esc(h.localized_name)}">${foto(h)}<span>${esc(h.localized_name)}</span></button>`}
+
+// Lo que cambia tu estimación si entra ese héroe: el mismo cálculo de arriba, sin el extra por roles
+const conEl=id=>predict([...st.a,id],st.e,st.a.includes(own)?own:id);
+// --- Detalle del héroe que estás mirando. Mirarlo no cambia el draft ---
+let insp=0,porqueAb=true;
+$('pickDetail').addEventListener('toggle',e=>{porqueAb=e.target.open},true);
+const puestos=id=>(PO[id]||[]).map(p=>POS[p][0]).join(' o ');
+const fichita=(id,v)=>`<button class="mini" data-he="${id}">${foto(by[id])}<span>${esc(by[id].localized_name)}</span><b class="${v>=0?'w':'x'}">${pct(v)}</b></button>`;
+function detalle(todos){
+  const box=$('pickDetail');box.hidden=!todos.length;if(!todos.length){pinta(box,'');return}
+  const x=todos.find(t=>t.h.id===insp)||todos[0],h=x.h,mg=myGames(),r=mg[h.id],yo=st.a.includes(own),tot=l=>l.reduce((t,v)=>t+v.a,0);
+  const fac=[['Fuerza en tu rango',x.base],...(x.vs.length?[['Contra ellos',tot(x.vs)]]:[]),...(x.con.length&&M&&M.ally&&Object.keys(M.ally).length?[['Con tu equipo',tot(x.con)]]:[])],mx=Math.max(.05,...fac.map(f=>Math.abs(f[1])));
+  const ord=l=>[...l].sort((a,b)=>b.a-a.a),bien=ord(x.vs).filter(v=>v.a>.003).slice(0,2),mal=ord(x.vs).reverse().filter(v=>v.a<-.003).slice(0,2),con=ord(x.con).filter(v=>v.a>.003).slice(0,2);
+  const conf=yo?null:todos.find(t=>t!==x&&(pool.has(t.h.id)||(mg[t.h.id]||{g:0}).g>=5)),grupo=(t,l)=>l.length?`<div><h4>${t}</h4>${l.map(v=>fichita(v.e,v.a)).join('')}</div>`:'';
+  pinta(box,`<div class="dtop"><div class="cara">${foto(h,'covers')}</div>
+    <div class="dsob"><div class="dcab"><div><h3>${esc(h.localized_name)}</h3><span>${[puestos(h.id),r?`ganaste ${r.w} de ${r.g}`:Object.keys(mg).length?'no lo juegas':''].filter(Boolean).join(', ')}</span></div><div class="pts"><b class="${x.s<0?'x':''}">${pct(x.s)}</b><small>puntaje</small></div></div>
+    <p id="porque">${esc(porque(x))}</p></div></div>
+    <div class="dcu"><div class="acc"><button class="pri" data-mas="${h.id}">${yo?'Poner en mi equipo':`Elegir a ${esc(h.localized_name)}`}</button><button data-fic="${h.id}">Ver ficha</button>${conf?`<button data-ver="${conf.h.id}"><span class="estrella">★</span> De los tuyos: ${esc(conf.h.localized_name)} ${pct(conf.s)}</button>`:''}</div>
+    <details ${porqueAb?'open':''}><summary>Ver por qué</summary><div class="fx">${fac.map(([n,v])=>{const a=Math.min(50,Math.abs(v)/mx*50);return `<span>${n}</span><div class="div"><i style="--b:var(--${v>=0?'al':'en'});width:${a.toFixed(1)}%;left:${(v>=0?50:50-a).toFixed(1)}%"></i></div><b class="${v>=0?'w':'x'}">${pct(v)}</b>`}).join('')}</div>
+    <div class="cx">${grupo('Fuerte contra',bien)}${grupo('Cuidado con',mal)}${grupo('Combina con',con)}</div>
+    ${M?`<p style="margin:14px 0 0">Tu estimación pasaría de ${Math.round(predict()*100)}% a <b>${Math.round(conEl(h.id)*100)}%</b>.</p>`:''}
+    <div class="note">El puntaje ordena la lista: junta esto, tu historial y los roles que faltan.</div></details></div>`);
+}
+function mira(id){insp=id;render();if(matchMedia('(max-width:900px)').matches)$('pickDetail').scrollIntoView({block:'start',behavior:'smooth'})}
+$('pickDetail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.he)return;if(b.dataset.ver)return mira(+b.dataset.ver);if(b.dataset.fic)return abreFicha(+b.dataset.fic);const id=+b.dataset.mas;if(!st.a.includes(own))own=id;insp=0;add(id,'a')});
+// En una frase, por qué conviene
+function porque(x){
+  const n=x.h.localized_name,b=x.vs.filter(v=>v.a>.005).sort((a,b)=>b.a-a.a).slice(0,2).map(v=>by[v.e].localized_name),f=x.fill.map(r=>ROLES[r].toLowerCase());
+  const c=x.con.filter(v=>v.a>.005).sort((a,b)=>b.a-a.a).slice(0,2).map(v=>by[v.e].localized_name);
+  const t=[b.length?`${n} es fuerte contra ${b.join(' y ')}.`:'',c.length?`${b.length?'Combina':n+' combina'} bien con ${c.join(' y ')}.`:'',f.length?`Le aporta ${f.slice(0,2).join(' y ')} a tu equipo.`:''].filter(Boolean);
+  return t.length?t.join(' '):`${n} es de los más fuertes de tu rango ahora.`;
+}
+const drop=id=>{for(const k of ['a','e','b'])st[k]=st[k].filter(x=>x!==id);delete auto[id]};
+function clearDraft(){if(pos!=='mis')S.set('pos',pos='mis');posAuto=posMano=false;libres=[];st={a:[],e:[],b:[]};own=0;insp=0;planH=0;dVer='ban';auto={};ign.clear()}
+function add(id,k){
+  if(k==='p'){pool.has(id)?pool.delete(id):pool.add(id);S.set('pool',[...pool]);return render()}
+  if([...st.a,...st.e,...st.b].includes(id))return;
+  if(k!=='b'&&st[k].length>=5)return tostada(k==='a'?'Tu equipo ya tiene 5 héroes. Quita uno primero.':'Los rivales ya tienen 5 héroes. Quita uno primero.');
+  hist.push({op:'add',id});ign.delete(id);st[k].push(id);if(hist.length>60)hist.shift();
+  render();ensure();
+  conDeshacer(by[id].localized_name+{a:', a tu equipo',e:', a los rivales',b:', baneado'}[k]);
+}
+function remove(k,id){hist.push({op:'rm',id,k,own:own===id});drop(id);ign.add(id);if(own===id)own=0;render();conDeshacer(`Quitaste a ${by[id].localized_name}`)}
+function undo(){
+  const h=hist.pop();if(!h)return;
+  if(h.op==='add'){drop(h.id);ign.add(h.id);if(own===h.id)own=0}
+  else if(h.op==='rm'){ign.delete(h.id);if(![...st.a,...st.e,...st.b].includes(h.id)&&(h.k==='b'||st[h.k].length<5)){st[h.k].push(h.id);if(h.own)own=h.id}}
+  else{st=h.st;own=h.own;auto=h.auto;ign=new Set(h.ign||[])}
+  render();ensure();
+}
+
+// --- Poner, cambiar o quitar un héroe: se toca la casilla ---
+let sl={k:'e',id:0,yo:false};
+function abreSlot(k,id=0,yo=false){sl={k,id,yo};$('dsQ').value='';dibujaSlot();abreD($('dSlot'));$('dsG').scrollTop=0;$('dsQ').focus()}
+function dibujaSlot(){
+  const q=$('dsQ').value.trim(),{k,id,yo}=sl,usados=new Set([...st.a,...st.e,...st.b]);
+  $('dsT').textContent=id?`Cambiar a ${by[id].localized_name}`:yo?'¿Qué héroe eliges tú?':k==='b'?`Bans: ${st.b.length}`:`${k==='a'?'Mi equipo':'Enemigos'}: ${st[k].length} de 5`;
+  $('dsD').hidden=!id;$('dsS').hidden=!!id||yo;
+  document.querySelectorAll('#dsS button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  const l=q?H.filter(h=>score(h,q)>0).sort((a,b)=>score(b,q)-score(a,q)):H;
+  $('dsG').innerHTML=l.map(h=>{const aqui=!id&&!yo&&st[k].includes(h.id);return celda(h,usados.has(h.id)).replace('<button class="h',`<button ${usados.has(h.id)&&!aqui?'disabled':''} class="h ${aqui?'aqui':''}`)}).join('')||'<div class="note">Ningún héroe con ese nombre.</div>';
+}
+function ponSlot(n){
+  const {k,id,yo}=sl;
+  if(id){ // cambio: queda en la misma casilla
+    hist.push({op:'reset',st:{a:[...st.a],e:[...st.e],b:[...st.b]},own,auto:{...auto},ign:[...ign]});
+    const i=st[k].indexOf(id);drop(id);ign.add(id);ign.delete(n);st[k].splice(i<0?st[k].length:i,0,n);if(own===id)own=n;
+    $('dSlot').close();render();ensure();return conDeshacer(`${by[n].localized_name} en lugar de ${by[id].localized_name}`);
+  }
+  if(st[k].includes(n)){remove(k,n);return dibujaSlot()}
+  if(k!=='b'&&st[k].length>=5)return;
+  if(yo)own=n;
+  add(n,k);$('dsQ').value='';
+  if(yo||k!=='b'&&st[k].length>=5)$('dSlot').close();else{const y=$('dsG').scrollTop;dibujaSlot();$('dsG').scrollTop=y;$('dsQ').focus()}
+}
+$('dsG').addEventListener('click',e=>{const b=e.target.closest('.h');if(b)ponSlot(+b.dataset.id)});
+$('dsQ').addEventListener('input',dibujaSlot);
+$('dsQ').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const b=$('dsQ').value.trim()&&$('dsG').querySelector('.h:not(:disabled):not(.aqui)');if(b)ponSlot(+b.dataset.id)});
+$('dsS').addEventListener('click',e=>{const b=e.target.closest('button');if(b)abreSlot(b.dataset.k)});
+$('dsD').addEventListener('click',()=>{$('dSlot').close();remove(sl.k,sl.id)});
+$('dsX').addEventListener('click',()=>$('dSlot').close());
+$('dSlot').addEventListener('click',e=>{if(e.target===$('dSlot'))$('dSlot').close()});
+const TIT={inicio:'Plan',draft:'Draft',avisos:'Partida',historial:'Progreso',items:'Héroes',estado:'Conexión',ajustes:'Ajustes'};
+function titular(){$('titulo').textContent=TIT[view]}
+document.querySelector('#vDraft').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-side]');if(!b)return;
+  const {side,id}=b.dataset;
+  if(side==='b'&&id)remove('b',+id);else if(id||'yo' in b.dataset)abreSlot(side,+id||0,'yo' in b.dataset);else destino(side);
+});
+$('mas').addEventListener('click',()=>{const t=$('sug').classList.toggle('todo');render();$('mas').textContent=t?'Ver menos':'Ver más';$('mas').setAttribute('aria-expanded',t)});
+$('sug').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)mira(+li.dataset.id)});
+$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('pool' in b.dataset){if(!pool.size&&!onlyPool)return abrePool();onlyPool=!onlyPool;render()}});
+$('roles').addEventListener('change',e=>{role=e.target.value||null;render()});
+$('posc').addEventListener('change',e=>ponPos(e.target.value));
+$('bans').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)add(+b.dataset.id,'b')});
+$('br').addEventListener('change',e=>ponBr(e.target.value));
+$('side').addEventListener('change',e=>{side=e.target.value;S.set('side',side);render()});
+$('acc').addEventListener('change',e=>{acc=e.target.value.replace(/\D/g,'');S.set('acc',acc);loadMe()});
+$('reset').addEventListener('click',()=>{hist.push({op:'reset',st,own,auto,ign:[...ign]});clearDraft();render();conDeshacer('Draft borrado')});
+// --- Escribir un héroe: Enter va al destino marcado, Mayús+Enter a tu equipo y Ctrl+Enter a los bans ---
+let dk='e',dsel=0;
+const NOMK={a:'tu equipo',e:'los enemigos',b:'los bans'};
+const hallados=()=>{const q=$('dQ').value.trim();return q?H.filter(h=>score(h,q)>0).sort((a,b)=>score(b,q)-score(a,q)).slice(0,8):[]};
+const donde=id=>['a','e','b'].find(k=>st[k].includes(id));
+function pintaDestino(){document.querySelectorAll('#dT button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===dk))}
+function destino(k){dk=k;pintaDestino();if(view!=='draft')setView('draft');$('dQ').focus()}
+function buscaD(){
+  const q=$('dQ').value.trim(),l=hallados(),caja=$('dR');$('dE').textContent='';dsel=Math.min(dsel,Math.max(0,l.length-1));
+  caja.hidden=!q;$('dQ').setAttribute('aria-expanded',!!q);if(q&&l.length)$('dQ').setAttribute('aria-activedescendant','dr'+dsel);else $('dQ').removeAttribute('aria-activedescendant');
+  pinta(caja,!q?'':l.length?l.map((h,i)=>{const k=donde(h.id);return `<div role="option" id="dr${i}" data-id="${h.id}" aria-selected="${i===dsel}" ${k?'aria-disabled="true"':''}>${foto(h)}<b>${esc(h.localized_name)}</b><small>${k?'Ya está en '+NOMK[k]:''}</small></div>`}).join(''):'<p>Ningún héroe con ese nombre.</p>');
+}
+function escribe(k,id){ // lo escrito solo se borra si el héroe entró
+  const l=hallados(),h=id?by[id]:l[dsel];if(!$('dQ').value.trim())return;
+  const no=!h?'Ningún héroe con ese nombre. Prueba con otra forma de escribirlo.':donde(h.id)?`${h.localized_name} ya está en ${NOMK[donde(h.id)]}.`:k!=='b'&&st[k].length>=5?`${k==='a'?'Tu equipo':'El equipo enemigo'} ya tiene 5 héroes. Quita uno primero.`:'';
+  if(no){$('dE').textContent=no;$('dQ').focus();return}
+  add(h.id,k);$('dQ').value='';dsel=0;buscaD();$('dQ').focus();
+}
+$('dT').addEventListener('click',e=>{const b=e.target.closest('button');if(b)destino(b.dataset.k)});
+$('dQ').addEventListener('input',()=>{dsel=0;buscaD()});
+$('dQ').addEventListener('keydown',e=>{
+  const n=hallados().length;
+  if(e.key==='Enter'){e.preventDefault();escribe(e.ctrlKey||e.metaKey?'b':e.shiftKey?'a':dk)}
+  else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&n){e.preventDefault();dsel=(dsel+(e.key==='ArrowDown'?1:n-1))%n;buscaD();$('dr'+dsel).scrollIntoView({block:'nearest'})}
+  else if(e.key==='Escape'){e.preventDefault();if($('dQ').value){$('dQ').value='';dsel=0;buscaD()}else $('dQ').blur()}
+});
+$('dR').addEventListener('mousedown',e=>e.preventDefault()); // el foco sigue en lo que escribes
+$('dR').addEventListener('click',e=>{const o=e.target.closest('[data-id]');if(o)escribe(e.ctrlKey?'b':e.shiftKey?'a':dk,+o.dataset.id)});
+$('dQ').addEventListener('blur',()=>{$('dR').hidden=true});$('dQ').addEventListener('focus',buscaD);
+$('dTodos').addEventListener('click',()=>abreSlot(dk));
+$('undo').addEventListener('click',undo);
+pintaDestino();
+__DOTA_ARCHIVO_5__
+cat > "$TMP/web/js/gsi.js" <<'__DOTA_ARCHIVO_6__'
+// --- Dota (GSI) envía tu héroe, tu lado y la fase; el lector de pantalla, las 10 casillas y los bans ---
+const LECTOR=2,LECTOR_NUEVO=3,SEL='DOTA_GAMERULES_STATE_HERO_SELECTION',DRAFT=[SEL,'DOTA_GAMERULES_STATE_STRATEGY_TIME'];
+let gsiLast=S.get('gs',''),gsiTimer=0,visto=false;const conHash=location.hash.length>1;
+const GS={[SEL]:'selección de héroes',DOTA_GAMERULES_STATE_STRATEGY_TIME:'estrategia',DOTA_GAMERULES_STATE_PRE_GAME:'pre-partida',DOTA_GAMERULES_STATE_GAME_IN_PROGRESS:'en partida',DOTA_GAMERULES_STATE_POST_GAME:'post-partida',DOTA_GAMERULES_STATE_WAIT_FOR_PLAYERS_TO_LOAD:'cargando'};
+const pill=(t,on)=>{$('gsi').textContent=t;$('gsi').className='pill'+(on?' on':'')};
+function syncReader(pk,team){
+  const other=team==='radiant'?'dire':'radiant',want={};
+  for(const id of pk.bans||[])want[id]='b';
+  for(const id of pk[team]||[])if(id>0)want[id]='a';
+  for(const id of pk[other]||[])if(id>0)want[id]='e';
+  let ch=false;
+  for(const id of Object.keys(auto).map(Number))if(want[id]!==auto[id]){drop(id);ch=true} // el lector se corrigió
+  for(const [i,k] of Object.entries(want)){
+    const id=+i;if(!by[id]||ign.has(id))continue;
+    if(k!=='b'&&auto[id]==='b'){drop(id);ch=true} // un ban puesto a mano manda sobre el lector
+    if([...st.a,...st.e,...st.b].includes(id)||(k!=='b'&&st[k].length>=5))continue;
+    st[k].push(id);auto[id]=k;ch=true;
+  }
+  return ch;
+}
+function applyState(s){
+  const gs=s.game_state||'',team=s.team,drafting=DRAFT.includes(gs);
+  let ch=false,extra='';
+  // partida nueva → draft limpio, aunque la página estuviera cerrada cuando empezó
+  if(drafting&&(s.match_id?s.match_id!==lastMatch:gs===SEL&&gsiLast!==SEL)){
+    if(st.a.length+st.e.length+st.b.length)hist.push({op:'reset',st,own,auto,ign:[...ign]});
+    clearDraft();ch=true;if(view!=='draft')setView('draft');
+  }
+  if(drafting&&s.match_id)S.set('match',lastMatch=s.match_id);
+  // la pantalla sigue a la partida; si tú cambias de pestaña, se respeta hasta el próximo momento
+  const jugando=x=>x==='DOTA_GAMERULES_STATE_PRE_GAME'||x==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS';
+  if(jugando(gs)&&(!jugando(gsiLast)||(!visto&&!conHash))&&view!=='avisos')setView('avisos');
+  if(drafting&&!visto&&!conHash&&view==='inicio')setView('draft');
+  visto=true;
+  if(gs!==gsiLast){S.set('gs',gsiLast=gs);if(gs==='DOTA_GAMERULES_STATE_POST_GAME'){notaId='';setTimeout(()=>setView('historial'),3000);setTimeout(()=>importOD(true).then(ok=>{if(ok)loadHist()}),9e5)}}
+  const sd=team==='radiant'?'1':team==='dire'?'-1':'';
+  if(sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
+  const h=H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
+  if(h&&drafting&&own!==h.id&&!ign.has(h.id)){
+    if(!st.a.includes(h.id)){drop(h.id);if(st.a.length<5)st.a.push(h.id)}
+    if(st.a.includes(h.id)){own=h.id;ch=true}
+  }
+  // Demo Hero, página abierta a mitad de partida o cambio de héroe con un aliado: en partida manda el que dice Dota
+  if(h&&jugando(gs)&&own!==h.id&&!ign.has(h.id)){
+    if(!st.a.includes(h.id)){
+      if(!s.match_id||s.match_id!==lastMatch){clearDraft();if(st.a.length+st.e.length)st={...st,a:[],e:[]}}
+      drop(h.id);const i=st.a.indexOf(own);
+      if(i>=0)st.a[i]=h.id;else if(st.a.length<5)st.a.push(h.id);
+    }
+    if(st.a.includes(h.id)){own=h.id;ch=true}
+  }
+  const pk=s.picks;
+  if(pk&&drafting){
+    if((pk.version||1)<LECTOR)extra=' · lector viejo: descarga lector.py otra vez';
+    else if(pk.age>15)extra=' · lector detenido';
+    else if(!team)extra=' · esperando a saber tu lado';
+    else{
+      ch=syncReader(pk,team)||ch;
+      const ro=pk.roles||[],mi=ro[s.slot];
+      if(mi&&!posMano&&String(pos)!==String(mi)){pos=String(mi);posAuto=true;S.set('pos',pos);ch=true}
+      const lb=ro.length===5?ro.filter((r,i)=>r&&i!==s.slot&&!(pk[team]||[])[i]):[];
+      if(String(lb)!==String(libres)){libres=lb;ch=true}
+      const v=[...(pk.radiant||[]),...(pk.dire||[])],faltan=v.filter(x=>x!==0).length-st.a.length-st.e.length;
+      extra=`${faltan>0?` · ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}: agrégalo`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
+    }
+  }else if(drafting)extra=' · lector apagado';
+  reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
+  const tarde=!!reloj&&s.age>25;document.body.classList.toggle('viejo',tarde);if(tarde)extra+=` · último dato hace ${Math.round(s.age)} s`;
+  habs=reloj?s.habs||null:null;tals=s.tals;est={vida:s.vida,mana:s.mana,muertes:s.muertes,inseguro:s.inseguro,ok:s.ulti_ok,vivo:s.vivo};cosasDe(s);nuevasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
+  const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
+  if(muda())extra+=' · voz en silencio';avisoMuda();
+  // en partida: tu oro y tus items
+  const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
+  if(JSON.stringify(lv)!==JSON.stringify(live)){live=lv;if(!ch)renderVs()}
+  if(lv&&!lv.items)extra+=' · para ver tus compras, renueva el .cfg de Dota';
+  pill('Dota: conectado'+extra,true);
+  if(ch){render();ensure()}
+  if(drafting||gs==='DOTA_GAMERULES_STATE_PRE_GAME'||gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS')saveDraft(s);
+  return drafting;
+}
+// Tu próximo item. Primero el que ya empezaste a armar; si no, lo que sigue en la ruta de tu héroe (o el
+// que le sigue, si sirve contra ellos y ya es hora de comprarlo); y si no hay ruta, lo mejor contra estos enemigos.
+function proximo(){
+  if(!Object.keys(IT).length||(own&&!pop[own])||!live||!live.items)return null;
+  const c=hora(),falta=x=>!CHEAP.includes(x.key)&&x.key!=='aghanims_shard'&&!tiene(x.key)&&!progress(x.key).have;
+  const contra=(st.e.length?counters(own).slice(0,6):[]).filter(falta),r=ruta(own).filter(falta);
+  const armando=[...r,...contra].map(x=>({x,p:progress(x.key).pieces/(x.it.cost||1)})).filter(y=>y.p>=.3).sort((a,b)=>b.p-a.p)[0];
+  if(armando)return armando.x;
+  const sig=r.filter(x=>c===null||c<x.hi+480).slice(0,2); // lo que ya casi nadie compra a esta altura, se salta
+  const urge=sig[1]&&c!==null&&c>=sig[1].lo&&contra.some(y=>y.key===sig[1].key)&&!contra.some(y=>y.key===sig[0].key);
+  return (urge?sig[1]:sig[0])||contra[0]||null;
+}
+// --- Overlay: la página calcula y overlay.py solo dibuja ---
+let ovOn=false,ovK='',ovT=0,ovCarga=false;
+const ico=p=>((p||'').match(/dota_react\/((?:heroes|items|abilities)\/[a-z0-9_]+)\.png/)||[])[1]||''; // imagen que dibuja el overlay
+// Panel para la tienda: lo que sigue en tu ruta y qué comprar contra cada amenaza de los rivales
+function tienda(buy){
+  const f=x=>{const g=progress(x.key);return [x.it.dname||x.key,!g?'':g.left?`Faltan ${num(g.left)}`:'Ya te alcanza',ico(x.it.img)]};
+  const r=ruta(own).filter(x=>!tiene(x.key)).slice(0,4),sug=r.map(x=>{const y=f(x);y[1]+=(y[1]?', ':'')+cuando(x);return y}),ya=new Set(r.map(x=>x.key)),g={};
+  for(const x of buy)if(!tiene(x.key)&&!ya.has(x.key))(g[x.tag]=g[x.tag]||[]).push(x);
+  return {sug,contra:Object.entries(g).slice(0,3).map(([t,l])=>({t:'Contra '+NEED[t][0],h:st.e.map(e=>[e,Math.max(0,...(TH[e]||[]).filter(z=>z[0]===t).map(z=>z[1]))]).filter(z=>z[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,3).map(z=>ico(by[z[0]].img)),its:l.slice(0,2).map(x=>[x.it.dname||x.key,x.why,ico(x.it.img)])}))};
+}
+function publicar(s){
+  ovOn=!!s.overlay;
+  const drafting=DRAFT.includes(s.game_state);
+  if(!ovOn||(!drafting&&s.game_state!=='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'))return;
+  if((st.e.length||own)&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
+    ovCarga=true;Promise.all([loadItemsMeta(),own?loadPop(own).catch(()=>{pop[own]={}}):0]).catch(()=>{}).then(()=>setTimeout(()=>{ovCarga=false},2e4));
+  }
+  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:[...AV.filter(avVe).map(x=>x[0]),...['tp','rosh','alijo','vari'].filter(k=>!av.no[k]),...(conWards()?['wards']:[])],recarga:av.no.cds?[]:recargando(),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null,voz:muda()?'toca':'',flecha:!!av.flecha,arte};
+  if(drafting){
+    if(!n){const l=banList().l.slice(0,3);if(l.length){d.title='Qué banear';d.rows=l.map(x=>[x.h.localized_name,'']);d.icos=l.map(x=>ico(x.h.img))}}
+    if(!d.rows.length){
+      if(st.a.length>=5){d.title='Qué comprar contra ellos';d.rows=buy.slice(0,3).map(x=>[x.it.dname||x.key,'']);d.icos=buy.slice(0,3).map(x=>ico(x.it.img))}
+      else{d.title=st.a.includes(own)?'Para tu equipo':'Qué pickear'+(pos==='mis'||pos==='all'?'':', '+POS[pos][0].toLowerCase());const l=suggest().slice(0,3);d.rows=l.map(x=>[x.h.localized_name,pct(x.s)]);d.icos=l.map(x=>ico(x.h.img))}
+    }
+  }else{
+    const x=proximo(),h=own?toca(own):null;
+    if(h&&h.nuevo){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n;d.sube_ico=ico(h.img)}
+    if(x){d.item=[x.it.dname||x.key,progress(x.key).left];d.item_ico=ico(x.it.img)}
+    if(tip)d.tip=[tip.t,tip.d,tip.i];
+    if(listos&&own)d.tienda=tienda(st.e.length?counters(own).slice(0,8):[]);
+  }
+  const k=JSON.stringify(d);
+  if(k===ovK&&Date.now()-ovT<8000)return;
+  ovK=k;ovT=Date.now();post('gsi/vista',d).catch(()=>{ovK=''});
+}
+async function pollGsi(atras){
+  clearTimeout(gsiTimer);
+  if(document.hidden&&!atras)return; // al volver a la página se consulta de inmediato
+  let wait=2500;
+  try{
+    const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
+    const s=await r.json();
+    gsiUlt=s;if(window.DOTA_OK!==!!s.connected){window.DOTA_OK=!!s.connected;dispatchEvent(new Event('dota'))}
+    if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
+    else if(H.length){if(applyState(s))wait=800;else if(reloj)wait=1000;publicar(s)}
+    ovOn=!!s.overlay;
+  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){gsiUlt=false;pill('Sin conexión con el receptor')}else console.error(e)}
+  if(view==='estado')renderEstado();
+  if(view==='inicio'&&H.length)renderAhora();
+  if(!document.hidden)gsiTimer=setTimeout(pollGsi,wait); // en segundo plano lo llama el worker
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollGsi()});
+
+async function init(){
+  msg('Cargando héroes…');fallo='';barraVoz();if(view==='inicio')renderBanner();
+  try{
+    H=(await cached('hs2',`${API}/heroStats`,864e5,slimHeroes)).sort((a,b)=>a.localized_name.localeCompare(b.localized_name));
+    by={};for(const h of H)by[h.id]=h;
+    for(const k of ['a','e','b'])st[k]=(st[k]||[]).filter(id=>by[id]);
+    if(acc===null){try{acc=(await(await fetch('config.json',{cache:'no-cache'})).json()).account||''}catch(e){acc=''}$('acc').value=acc}
+    await Promise.all([loadModel(),loadThreats()]);loadHist().then(()=>{if(H.length)render()});importOD(fresh).then(ok=>{if(ok)loadHist().then(render)});
+    if(['#draft','#estado','#items','#historial','#avisos','#ajustes'].includes(location.hash))setView(location.hash.slice(1));else setView('inicio');
+    msg(status());render();await loadMe();await ensure();
+  }catch(e){msg('No se pudo cargar OpenDota: '+e.message+' — revisa tu conexión a internet.');fallo=e.message;render();if(view==='items')verTiers()}
+}
+init().then(()=>{pollGsi();});
+__DOTA_ARCHIVO_6__
+cat > "$TMP/web/js/heroes.js" <<'__DOTA_ARCHIVO_7__'
+// --- Galería: los 128 héroes con su tier, el estado de tu pool y filtros ---
+let tpos='all',pila=[],gy=0; // pila: de dónde vienes, para volver al mismo punto
+const NIVELES=[['S',.03],['A',.015],['B',0],['C',-.015],['D',-1]],tierDe=v=>NIVELES.find(([,m])=>v>=m)[0];
+$('gPos').innerHTML='<option value="all">Cualquier posición</option>'+ORDEN.filter(k=>k!=='all').map(k=>`<option value="${k}">${NUMP[k]}</option>`).join('');
+$('gRol').innerHTML='<option value="">Cualquier tipo</option>'+Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('gTier').innerHTML='<option value="">Todos los tiers</option>'+NIVELES.map(([n])=>`<option>${n}</option>`).join('');
+let soloPool=false;
+function verTiers(){
+  if(!H.length)return;
+  const ver=view==='items'&&!!ih;$('gal').hidden=ver;$('ficha').hidden=!ver;
+  const w=(POS[tpos]||POS.all)[1],rl=$('gRol').value,tr=$('gTier').value,q=$('hq').value.trim();
+  const enD=[...st.a,...st.e].filter(id=>by[id]);
+  pinta($('iQuick'),enD.length?'<span class="note">En tu draft:</span>'+enD.map(id=>`<button class="llano" data-he="${id}" style="--c:var(--${st.a.includes(id)?'al':'en'})"><i class="pt"></i>${esc(by[id].localized_name)}</button>`).join(''):'');
+  pinta($('gPool'),`★ Mi pool · ${pool.size}`);$('gPool').setAttribute('aria-pressed',soloPool);
+  let l=H.map(h=>{const v=Math.round(valor(h.id).base*1000)/1000;return {h,v,t:tierDe(v),q:q?score(h,q):1}}).filter(x=>x.q>0&&(!w||(PO[x.h.id]||[]).some(p=>w.includes(p)))&&(!rl||x.h.roles.includes(rl))&&(!tr||x.t===tr)&&(!soloPool||pool.has(x.h.id)));
+  const tarj=({h,v,t})=>`<div class="tarj"><button class="ab" data-id="${h.id}" aria-label="${esc(h.localized_name)}, tier ${t}, ${pct(v)} puntos">${foto(h)}<span>${esc(h.localized_name)}</span><small><b>${t}</b> ${pct(v)}</small></button><button class="str" data-star="${h.id}" aria-pressed="${pool.has(h.id)}" title="${pool.has(h.id)?'Quitar de':'Agregar a'} mi pool" aria-label="${esc(h.localized_name)} en mi pool">${pool.has(h.id)?'★':'☆'}</button></div>`,reja=x=>`<div class="reja">${x.map(tarj).join('')}</div>`;
+  let cuerpo;
+  if(!l.length)cuerpo=`<div class="vacia">${soloPool&&!pool.size?'<h2>Tu pool está vacío</h2><p>Marca con la estrella los héroes que juegas.</p>':'<h2>Ningún héroe cumple eso</h2><p>Quita algún filtro o prueba con otro nombre.</p>'}<button data-limpia>Quitar filtros</button></div>`;
+  else if(q)cuerpo=reja(l.sort((a,b)=>b.q-a.q||b.v-a.v));
+  else if($('gOrd').value==='az')cuerpo=reja(l);
+  else{l.sort((a,b)=>b.v-a.v);cuerpo=NIVELES.map(([n])=>{const x=l.filter(y=>y.t===n);return x.length?`<h2 class="tn"><b>${n}</b>${x.length} ${x.length===1?'héroe':'héroes'}</h2>${reja(x)}`:''}).join('')}
+  pintaFoco($('tiers'),cuerpo+`<div class="note">${l.length} de ${H.length} héroes. El número son los puntos que suma cada uno a la probabilidad de ganar en ${esc(med())}${M?`, según el modelo entrenado con ${num(M.matches)} partidas${M.patch?' del parche '+esc(M.patch):''}`:', según los winrates de OpenDota'}. Es su fuerza en general, no solo en esa posición.</div>`);
+}
+function estrella(id){ // favorito en un clic, sin moverte de sitio
+  const y=MAIN.scrollTop;pool.has(id)?pool.delete(id):pool.add(id);S.set('pool',[...pool]);render();
+  if(view==='items'){verTiers();MAIN.scrollTop=y}
+  const b=$('fPool');if(b&&ih===id){b.setAttribute('aria-pressed',pool.has(id));b.textContent=pool.has(id)?'★ En tu pool':'☆ Agregar a mi pool'}
+}
+$('tiers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.star)return estrella(+b.dataset.star);if(b.dataset.id)return abreFicha(+b.dataset.id);if('limpia' in b.dataset){$('hq').value='';$('gPos').value=tpos='all';$('gRol').value=$('gTier').value='';soloPool=false;verTiers()}});
+$('gPos').addEventListener('change',e=>{tpos=e.target.value;verTiers()});
+for(const i of ['gRol','gTier','gOrd'])$(i).addEventListener('change',verTiers);
+$('gPool').addEventListener('click',()=>{soloPool=!soloPool;verTiers()});
+$('hq').addEventListener('input',verTiers);
+$('hq').addEventListener('keydown',e=>{const b=e.key==='Enter'&&$('hq').value.trim()&&$('tiers').querySelector('.ab');if(b)abreFicha(+b.dataset.id);else if(e.key==='Escape'){$('hq').value?($('hq').value='',verTiers()):$('hq').blur()}else if(e.key==='ArrowDown'){e.preventDefault();const c=$('tiers').querySelector('.ab');if(c)c.focus()}});
+function flechasH(e){
+  if(ih){if(e.key==='Escape'||e.key==='Backspace')vuelve();return}
+  const l=[...$('tiers').querySelectorAll('.ab')],i=l.indexOf(document.activeElement);
+  if(e.key.toLowerCase()==='s'&&i>=0)return estrella(+l[i].dataset.id);
+  const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:0,ArrowUp:0}[e.key];if(d===undefined||!l.length)return;
+  if(i<0&&document.activeElement!==document.body)return;
+  e.preventDefault();let n=Math.max(0,i+d);
+  if(i>=0&&!d){ // arriba o abajo: la tarjeta más cercana de la fila que sigue
+    const a=l[i].getBoundingClientRect(),s=e.key==='ArrowDown'?1:-1,c=l.map((x,j)=>[x.getBoundingClientRect(),j]).filter(([r])=>(r.top-a.top)*s>10);
+    if(!c.length)return;const y=Math.min(...c.map(([r])=>(r.top-a.top)*s));n=c.filter(([r])=>(r.top-a.top)*s<y+10).sort((p,q)=>Math.abs(p[0].left-a.left)-Math.abs(q[0].left-a.left))[0][1];
+  }
+  const t=l[Math.min(l.length-1,n)];t.focus({preventScroll:true});t.scrollIntoView({block:'nearest'});
+}
+// --- Ficha: se abre desde cualquier parte y recuerda el camino de vuelta ---
+function abreFicha(id){
+  if(!by[id]||view==='items'&&ih===id)return;
+  if(document.querySelector('dialog[open]'))document.querySelector('dialog[open]').close();
+  pila.push({v:view,ih:view==='items'?ih:null,y:MAIN.scrollTop,f:document.activeElement&&document.activeElement.dataset.id});if(pila.length>30)pila.shift();
+  setView('items',id);$('fVolver').focus({preventScroll:true});
+}
+function vuelve(){
+  const p=pila.pop()||{v:'items',ih:null,y:gy};
+  if(p.v==='items'&&!p.ih)gy=p.y;
+  setView(p.v,p.ih||undefined);MAIN.scrollTop=p.y;requestAnimationFrame(()=>{MAIN.scrollTop=p.y});
+  const f=p.f&&!p.ih&&MAIN.querySelector(`[id^=v]:not([hidden]) [data-id="${p.f}"]`);if(f)f.focus({preventScroll:true});
+}
+$('fVolver').addEventListener('click',vuelve);
+$('fDraft').addEventListener('click',()=>verEnDraft(ih));
+function verEnDraft(id){ // lo deja seleccionado en la lista, sin registrar el pick
+  if(!donde(id)&&st.a.length<5){insp=id;if(!suggest(true).some(x=>x.h.id===id)){role=null;onlyPool=false;if(!suggest(true).some(x=>x.h.id===id)){pos='all';posMano=true;S.set('pos',pos)}}
+    if(suggest(true).findIndex(x=>x.h.id===id)>=10)$('sug').classList.add('todo'),$('mas').textContent='Ver menos';dVer='pick'}
+  setView('draft');const l=$('sug').querySelector(`[data-id="${id}"]`);if(l)l.scrollIntoView({block:'nearest'});
+}
+// Con quién y contra quién le va mejor, según tu modelo
+function relaciones(id){
+  if(!M)return '';
+  const f=(w,s)=>H.filter(h=>h.id!==id).map(h=>({e:h.id,a:sig(w(id,h.id))-.5})).filter(x=>x.a*s>.003).sort((a,b)=>(b.a-a.a)*s).slice(0,5),g=(t,l)=>l.length?`<div><h4>${t}</h4>${l.map(v=>fichita(v.e,v.a)).join('')}</div>`:'';
+  const h=g('Fuerte contra',f(pw,1))+g('Cuidado con',f(pw,-1))+g('Combina con',f(aw,1));
+  return h?`<section class="panel"><h2>Enfrentamientos y aliados</h2><div class="cx">${h}</div><div class="note">Puntos que le suma o le quita cada uno, según el modelo de ${esc(med())} (${num(M.matches)} partidas). Con pocos datos de una pareja, el modelo la deja cerca de cero.</div></section>`:'';
+}
+// Victorias en cada medalla: dato de OpenDota, con sus partidas
+function porMedalla(h){
+  const o=[...$('br').options].map((x,i)=>({n:x.textContent,g:h[i+1+'_pick']||0,w:h[i+1+'_win']||0,yo:x.value===br})).filter(x=>x.g);if(!o.length)return '';
+  return `<section class="panel"><h2>Victorias por medalla</h2><table class="tb"><thead><tr><th>Medalla</th><th>Victorias</th><th>Partidas</th></tr></thead><tbody>${o.map(x=>`<tr ${x.yo?'class="yo"':''}><th scope="row">${x.n}${x.yo?' <small>la tuya</small>':''}</th><td class="${x.w/x.g>=.5?'w':'x'}">${dec(x.w/x.g*100)}%</td><td>${num(x.g)}</td></tr>`).join('')}</tbody></table><div class="note">Fuente: OpenDota, partidas públicas recientes de cada medalla.</div></section>`;
+}
+const icoI=x=>`<img src="${esc(pic(x.it.img,x.it.dname||x.key))}" alt="" data-n="${esc(x.it.dname||x.key)}" ${SIN}>`;
+// Items que responden a una amenaza y que de verdad se compran con este héroe
+function situacionales(id,d){
+  const n=k=>Math.max(0,...PH.slice(1).map(([p])=>+Object.entries(d[p]||{}).reduce((t,[i,c])=>IID[i]===k?c:t,0)));
+  const l=Object.entries(RULES).filter(([k])=>IT[k]&&!CHEAP.includes(k)&&(usual(id,k)||0)>=.05).map(([key,[cov,why]])=>({key,it:IT[key],why,tag:Object.entries(cov).sort((a,b)=>b[1]-a[1])[0][0],n:n(key)})).sort((a,b)=>b.n-a.n).slice(0,8);
+  return l.length?`<section class="panel"><h2>Situacionales</h2><div class="its">${l.map(x=>`<div class="it">${icoI(x)}<div><b>${esc(x.it.dname||x.key)}</b><small>Contra ${NEED[x.tag][0]}</small><small><em>${esc(x.why)}.</em></small><small>${num(x.n)} compras</small></div></div>`).join('')}</div><div class="note">Responden a una amenaza concreta y además se compran con este héroe, según OpenDota.</div></section>`:'';
+}
+async function showItems(id){
+  const h=by[id];if(!h)return;
+  const otra=ih!==id;ih=id;$('gal').hidden=true;$('ficha').hidden=false;
+  if(otra)MAIN.scrollTop=0;
+  const p=pila[pila.length-1];$('fVolver').lastElementChild.textContent=p&&p.ih?by[p.ih].localized_name:p&&p.v!=='items'?TIT[p.v]:'Todos los héroes';
+  const v=valor(id),b=Math.round(v.base*1000)/1000,r=myGames()[id],g=h[br+'_pick'];
+  $('iHead').innerHTML=`${foto(h,'covers')}<div class="ht"><h2 class="nom">${esc(h.localized_name)}</h2><p>${[esc(puestos(id)),h.roles.map(x=>ROLES[x]).join(', ')].filter(Boolean).join(' · ')}</p>
+    <div class="ctl"><span class="chip">Tier ${tierDe(b)} · ${pct(b)}</span>${g?`<span class="chip">${dec(wr(h)*100)}% en ${esc(med())}</span>`:''}<span class="chip">${r?`Ganaste ${r.w} de ${r.g}`:'No lo juegas'}</span><button id="fPool" aria-pressed="${pool.has(id)}">${pool.has(id)?'★ En tu pool':'☆ Agregar a mi pool'}</button></div></div>`;
+  $('fPool').onclick=()=>estrella(id);
+  $('fDraft').hidden=!!donde(id)||st.a.length>=5;
+  renderVs();
+  const base=`<div class="dos">${relaciones(id)}${porMedalla(h)}</div>`;
+  $('iBody').innerHTML=base+'<section class="panel note">Cargando compras…</section>';
+  try{
+    await loadItemsMeta();
+    const d=await loadPop(id);
+    if(ih!==id)return;
+    const rt=rutaHtml(id),y=MAIN.scrollTop,f=document.activeElement;
+    $('iBody').innerHTML=base+(rt?`<section class="panel"><h2>Ruta de compra</h2>${rt}<div class="note">Los items grandes que más se compran con él y cuándo lo hace la mitad de la gente, en todas las medallas y posiciones. OpenDota mide hasta el minuto 30.</div></section>`:'')+(habHtml(id)?`<section class="panel"><h2>Habilidades y talentos</h2>${habHtml(id)}</section>`:'')+situacionales(id,d)+'<div class="dos">'+(PH.map(([k,t],pi)=>{
+      const list=Object.entries(d[k]||{}).map(([iid,n])=>{const key=IID[iid],it=key&&IT[key];return it?{key,it,n}:null})
+        .filter(x=>x&&!x.key.startsWith('recipe_')&&(pi===0||x.it.qual!=='consumable'))
+        .sort((a,b)=>b.n-a.n).slice(0,pi===0?10:8);
+      if(!list.length)return '';
+      const max=list[0].n;
+      return `<section class="panel"><h2>${t}</h2><div class="its una">${list.map(x=>`<div class="it">${icoI(x)}<div><b>${esc(x.it.dname||x.key)}</b><small>${x.it.cost?num(x.it.cost)+' de oro · ':''}${num(x.n)} compras</small><div class="bar"><i style="width:${Math.round(x.n/max*100)}%"></i></div></div></div>`).join('')}</div></section>`;
+    }).join('')||'<section class="panel note">OpenDota no tiene datos de items para este héroe todavía.</section>')+'</div>';
+    MAIN.scrollTop=y;if(f&&f.dataset.he&&!f.isConnected){const n=$('iBody').querySelector(`[data-he="${f.dataset.he}"]`);if(n)n.focus({preventScroll:true})}
+  }catch(e){if(ih===id)$('iBody').innerHTML=base+`<section class="panel"><p>No se pudieron cargar los items: ${esc(e.message)}</p><button id="fOtra">Probar otra vez</button></section>`;const b=$('fOtra');if(b)b.onclick=()=>showItems(id)}
+}
+__DOTA_ARCHIVO_7__
+cat > "$TMP/web/js/navegacion.js" <<'__DOTA_ARCHIVO_8__'
+// Cambiar de pantalla, teclas, clic derecho y botones que llevan a otro sitio
+const MAIN=document.querySelector('main'),PANT=[['inicio','vInicio'],['draft','vDraft'],['avisos','vAvisos'],['historial','vHist'],['items','vItems'],['estado','vEstado'],['ajustes','vAjustes']];
+let antesAj='inicio';
+function setView(v,id){
+  if(view==='items'&&!ih)gy=MAIN.scrollTop; // la galería vuelve a donde la dejaste
+  if(v==='ajustes'&&view!=='ajustes')antesAj=view;
+  const otra=v!==view;view=v;document.body.dataset.v=v;
+  document.querySelectorAll('#nav button[data-v]').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  for(const [k,i] of PANT)$(i).hidden=k!==v;
+  if(v!=='items'||id)MAIN.scrollTop=0;
+  if(v==='historial')loadHist();
+  if(v==='inicio'){renderInicio();loadHist()}
+  if(v==='draft'&&H.length)render();
+  if(v==='estado')renderEstado();
+  if(v==='ajustes')renderAjustes();
+  if(v==='avisos'){renderAv();renderVs()}
+  if(v==='items'&&H.length){if(id)showItems(id);else{ih=null;verTiers();MAIN.scrollTop=gy}}
+  if(otra&&mueveOk()){const e=$(PANT.find(p=>p[0]===v)[1]);e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})}
+  brasas();$('pieT').textContent=PIE[v]||'';titular();
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+}
+document.querySelectorAll('#nav button[data-v]').forEach((b,i)=>{
+  b.title=`${b.textContent.trim()} (tecla ${b.dataset.v==='ajustes'?0:i+1})`;b.setAttribute('aria-label',b.textContent.trim());
+  b.addEventListener('click',()=>{if(b.dataset.v==='items')pila=[];setView(b.dataset.v)});
+});
+$('gsi').addEventListener('click',()=>setView('estado'));
+// Botones que llevan a otro sitio, estén en la pantalla que estén
+const IR={bans:()=>{dVer='ban';setView('draft');render()},tiers:()=>{pila=[];$('gOrd').value='tier';$('gPos').value=tpos=pos;gy=0;setView('items')},ruta:()=>{const h=delPlan();if(h)abreFicha(h.id)},corregir:()=>{setView('draft');$('dQ').focus()}};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ir],[data-he],[data-dpool],[data-ovp],[data-ajv],[data-voz]');if(!b||b.closest('#menu'))return;
+  const d=b.dataset;
+  if(d.he)abreFicha(+d.he);else if(d.ir)(IR[d.ir]||(()=>setView(d.ir)))();
+  else if('dpool' in d)abrePool();else if('ovp' in d)pruebaOv();else if('ajv' in d)irAjustes('ajVoz');else if('voz' in d)ponVoz();
+});
+const PIE={inicio:'1 a 6 cambian de pantalla · Ctrl K busca un héroe',draft:'/ escribe un héroe · ↑ ↓ recorren la lista · Ctrl Z deshace · clic derecho: más opciones',avisos:'Ctrl Alt R: murió Roshan · Ctrl Alt O: mostrar u ocultar el overlay',historial:'↑ ↓ recorren las partidas · clic derecho: más opciones',items:'Las flechas recorren los héroes · Enter abre la ficha · S lo marca en tu pool',ajustes:'0 vuelve a donde estabas',estado:'6 abre esta pantalla'};
+$('pieT').textContent=PIE.inicio;
+const buscarH=()=>{pila=[];if(view!=='items'||ih)setView('items');$('hq').focus();$('hq').select()};
+$('buscar').addEventListener('click',buscarH);
+
+// --- Clic derecho: qué se puede hacer con lo que tocaste ---
+const M0=$('menu');let antesM=null;
+const cierraM=()=>{if(!M0.hidden){M0.hidden=true;if(antesM&&antesM.isConnected)antesM.focus({preventScroll:true})}};
+function opciones(t){
+  const g=t.closest('#lista .g');
+  if(g){const p=HG.find(x=>x.id===g.dataset.m);return [[esc((by[p.own]||{}).localized_name||'Partida')],['Ver nota',()=>verNota(p)],...(by[p.own]?[['Ver ficha del héroe',()=>abreFicha(p.own)]]:[]),0,['Borrar partida',()=>confirmaB(p.id)]]}
+  const e=t.closest('[data-id],[data-he]'),id=e&&+(e.dataset.id||e.dataset.he),h=by[id];if(!h)return null;
+  const k=donde(id),llevo=st.a.includes(own);
+  return [[esc(h.localized_name)],...(k?[['Cambiar por otro',()=>{setView('draft');abreSlot(k,id)}],['Quitar del draft',()=>remove(k,id)]]:[...(!llevo&&st.a.length<5?[['Elegirlo para mí',()=>{own=id;insp=0;add(id,'a')}]]:[]),...(st.a.length<5?[['Poner en mi equipo',()=>add(id,'a')]]:[]),...(st.e.length<5?[['Poner con los enemigos',()=>add(id,'e')]]:[]),['Marcar como baneado',()=>add(id,'b')]]),0,
+    ...(view==='items'&&ih===id?[]:[['Ver ficha',()=>abreFicha(id)]]),[pool.has(id)?'Quitar de mi pool':'Agregar a mi pool',()=>{estrella(id);tostada(pool.has(id)?`${h.localized_name}, en tu pool`:`${h.localized_name} ya no está en tu pool`)}]];
+}
+function confirmaB(id){const b=[...document.querySelectorAll('#lista .g')].find(x=>x.dataset.m===id);if(!b)return;b.querySelector('[data-del]').click();tostada('Pulsa otra vez “Borrar” en la partida para confirmar.')}
+function abreM(t,x,y){
+  const l=opciones(t);if(!l)return false;
+  antesM=document.activeElement;M0.innerHTML=l.map((o,i)=>!o?'<hr>':o[1]?`<button role="menuitem" data-i="${i}">${o[0]}</button>`:`<b>${o[0]}</b>`).join('');M0.hidden=false;
+  M0.style.left=Math.max(4,Math.min(x,innerWidth-M0.offsetWidth-6))+'px';M0.style.top=Math.max(4,Math.min(y,innerHeight-M0.offsetHeight-6))+'px';
+  M0.onclick=e=>{const b=e.target.closest('button');if(b){cierraM();l[b.dataset.i][1]()}};M0.querySelector('button').focus();return true;
+}
+document.addEventListener('contextmenu',e=>{
+  if(!matchMedia('(hover:hover)').matches||e.target.closest('input,code,a')||String(getSelection()))return;
+  e.preventDefault();cierraM();if(document.querySelector('dialog[open]'))return;
+  const r=e.target.getBoundingClientRect();abreM(e.target,e.clientX||r.left+20,e.clientY||r.top+20);
+});
+addEventListener('pointerdown',e=>{if(!M0.contains(e.target))cierraM()},true);addEventListener('blur',cierraM);addEventListener('resize',cierraM);
+M0.addEventListener('keydown',e=>{const l=[...M0.querySelectorAll('button')],i=l.indexOf(document.activeElement);if(e.key==='Escape')cierraM();else if(e.key==='ArrowDown')l[(i+1)%l.length].focus();else if(e.key==='ArrowUp')l[(i+l.length-1)%l.length].focus();else return;e.preventDefault();e.stopPropagation()});
+
+// --- Teclas ---
+const escribiendo=()=>/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+document.addEventListener('keydown',e=>{
+  const dlg=document.querySelector('dialog[open]'),ctrl=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(dlg||!M0.hidden)return;
+  if(ctrl&&k==='k'){e.preventDefault();return buscarH()}
+  if(ctrl&&k==='z'&&view==='draft'&&(!escribiendo()||document.activeElement===$('dQ')&&!$('dQ').value)){e.preventDefault();return undo()}
+  if(ctrl||e.altKey||escribiendo())return;
+  const nav=document.querySelectorAll('#nav button[data-v]')[+k-1];
+  if(/^[1-6]$/.test(k)&&nav)return nav.click();
+  if(k==='0')return setView(view==='ajustes'?antesAj:'ajustes');
+  if(k==='/'){e.preventDefault();return view==='items'?buscarH():destino(dk)}
+  if(view==='items')return flechasH(e);
+  if(e.key==='Escape')return;
+  const [caja,it]=view==='draft'?['sug','li[data-id]']:view==='historial'&&subH==='part'?['lista','.g']:[];if(!caja)return;
+  const act=document.activeElement;if(act!==document.body&&!$(caja).contains(act))return; // en otro control, sus teclas son suyas
+  const l=[...$(caja).querySelectorAll(it)];if(!l.length)return;const i=l.findIndex(x=>x.hasAttribute('aria-current'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=Math.max(0,Math.min(l.length-1,i+(e.key==='ArrowDown'?1:-1)));l[n].click();const x=$(caja).querySelectorAll(it)[n];if(x){x.scrollIntoView({block:'nearest'});x.focus({preventScroll:true})}}
+  else if(e.key==='Enter'&&i>=0&&(act===document.body||act.matches(it))){e.preventDefault();e.stopImmediatePropagation();const en=act.matches(it)?l.indexOf(act):i;if(en!==i)return l[en].click();if(view==='draft'){const b=$('pickDetail').querySelector('[data-mas]');if(b)b.click()}}
+},true);
+$('sug').addEventListener('dblclick',e=>{const b=e.target.closest('li[data-id]')&&$('pickDetail').querySelector('[data-mas]');if(b)b.click()});
+__DOTA_ARCHIVO_8__
+cat > "$TMP/web/js/nucleo.js" <<'__DOTA_ARCHIVO_9__'
+// Datos, modelo y cálculos. No dibuja pantallas: eso está en los demás archivos de js/
 const API='https://api.opendota.com/api', CDN='https://cdn.cloudflare.steamstatic.com';
 const S={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
@@ -753,6 +1100,7 @@ const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').re
 // Puntaje de coincidencia: abreviatura exacta > iniciales > empieza igual > alguna palabra empieza igual > contiene
 function score(h,q){
   q=norm(q).trim();if(!q)return 1;
+  if(/^\d+$/.test(q))return String(h.id)===q?100:0; // por ID
   const n=norm(h.localized_name),ini=n.split(' ').map(w=>w[0]).join('');
   const al=ALIAS[q.replace(/ /g,'')];
   if(al&&norm(al)===n)return 100;
@@ -796,16 +1144,24 @@ async function cached(key,url,ttl,slim){
 const slimHeroes=l=>l.map(h=>{const o={};for(const k of ['id','name','localized_name','primary_attr','roles','img'])o[k]=h[k];for(let i=1;i<9;i++){o[i+'_pick']=h[i+'_pick'];o[i+'_win']=h[i+'_win']}return o});
 const slimItems=d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,{dname:v.dname,img:v.img,qual:v.qual,cost:v.cost,comp:v.components||undefined}]));
 // Las imágenes de Dota son de Valve. Si se apagan en Ajustes, cada cosa lleva una ficha propia con sus iniciales
-const arte=S.get('arte',true),TONOS=['#3E6E62','#7A5E2A','#5B4A86','#7D4350','#3F5F86','#6A6138'];
+const arte=S.get('arte',true),TONOS=['#2F6B5C','#6E5526','#4A4580','#74404A','#2F5A80','#5C5A30'];
 function ficha(n){
   n=String(n||'?').replace(/_/g,' ').trim();const p=n.split(/[\s-]+/),t=(p.length>1?p.map(w=>w[0]).join('').slice(0,3):n.slice(0,3)).toUpperCase().replace(/[<>&]/g,'');
   const c=TONOS[[...n].reduce((a,x)=>(a*31+x.charCodeAt(0))%997,7)%TONOS.length];
-  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 72"><path fill="${c}" d="M0 0h128v72H0z"/><path fill="#1B1622" opacity=".28" d="M128 0v72H76L102 0z"/><text x="64" y="50" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="40" fill="#F5F0E6">${t}</text></svg>`);
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 72"><path fill="${c}" d="M0 0h128v72H0z"/><path fill="#0A0D13" opacity=".28" d="M128 0v72H76L102 0z"/><text x="64" y="50" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="40" fill="#F5F6FA">${t}</text></svg>`);
 }
 const pic=(r,n)=>!arte?ficha(n):r?CDN+r:'';
 const picD=(r,n)=>pic('/apps/dota2/images/dota_react/'+r+'.png',n||r.split('/').pop());
 $('arte').checked=arte;$('arte').addEventListener('change',e=>{S.set('arte',e.target.checked);location.reload()});
-const img=h=>h?arte?h.img?CDN+h.img:'':ficha(h.localized_name):'';
+// Retratos propios (web/assets/draftor). El programa de escritorio dice cuáles trae; sin ellos, como en el servidor, se usan los
+// de Dota. El lector de pantalla no pasa por aquí: compara siempre con los de Valve.
+const RET=window.RETRATOS&&RETRATOS.length?new Set(RETRATOS):null,ESCENAS=new Set(window.ESCENAS_ID||[]);
+const img=(h,formato)=>{
+  if(!h)return '';
+  if(!arte||RET&&!RET.has(h.id))return ficha(h.localized_name);
+  return RET?`assets/draftor/${['avatars','covers'].includes(formato)?formato:'heroes'}/${h.id}.webp`:h.img?CDN+h.img:'';
+};
+const escena=h=>arte&&RET&&ESCENAS.has(h.id)?`assets/draftor/escenas/${h.id}.webp`:img(h,'covers');
 const wr=h=>{const p=h[br+'_pick'],w=h[br+'_win'];return p?w/p:.5};
 const dec=x=>x.toFixed(1).replace('.',',');
 const pct=x=>(x>=0?'+':'-')+dec(Math.abs(x*100));
@@ -889,8 +1245,8 @@ function banList(){
   }).filter(x=>x.baja>0).sort((x,y)=>y.v-x.v).slice(0,6);
   return {l,n:mios.length};
 }
-// Héroes que terminan de verse mal si falta su imagen: se esconde solo la imagen
-const foto=(h,c='')=>`<img src="${esc(img(h))}" alt="" loading="lazy" ${c} onerror="this.style.visibility='hidden'">`;
+const SIN='onerror="this.onerror=null;this.src=ficha(this.dataset.n)"'; // si falta la imagen, iniciales
+const foto=(h,formato)=>`<img src="${esc(img(h,formato))}" alt="" data-n="${esc((h||{}).localized_name||'')}" ${SIN}>`;
 const enCien=x=>x>=.095?`Sale en ${Math.round(x*10)} de cada 10 partidas`:'Sale en menos de 1 de cada 10';
 let dVer='ban'; // antes del primer pick: mirar bans o picks
 $('dSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){dVer=b.dataset.dv;render()}});
@@ -899,7 +1255,7 @@ function renderBans(){
   $('dSeg').hidden=!libre;const ban=libre&&dVer==='ban';document.querySelectorAll('#dSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dv===dVer));
   document.body.classList.toggle('baneo',ban);
   if(!ban){box.innerHTML='';return}
-  box.innerHTML=l.length?`<div class="its">${l.slice(0,5).map(x=>`<button class="it" data-id="${x.h.id}">${foto(x.h)}<span><b>${esc(x.h.localized_name)}</b><small>Te quita ${dec(x.baja*100)} puntos</small><small>${enCien(x.sale)}</small>${x.r&&x.r.g>=5?`<small>Le has ganado ${x.r.w} de ${x.r.g}</small>`:''}</span></button>`).join('')}</div><div class="note">Calculado para ${pool.size?'tu pool':'los héroes que más juegas'} (${n}). Tócalo cuando quede baneado.</div>`:`<div class="ph">Marca al menos 3 héroes en tu pool para saber qué te conviene banear. <button data-dpool>Elegir mis héroes</button></div>`;
+  box.innerHTML=l.length?`<div class="its">${l.slice(0,5).map(x=>`<button class="it" data-id="${x.h.id}">${foto(x.h)}<span><b>${esc(x.h.localized_name)}</b><small>Te quita ${dec(x.baja*100)} puntos</small><small>${enCien(x.sale)}</small>${x.r&&x.r.g>=5?`<small>Le has ganado ${x.r.w} de ${x.r.g}</small>`:''}</span></button>`).join('')}</div><div class="note">Calculado para ${pool.size?'tu pool':'los héroes que más juegas'} (${n}). Púlsalo cuando quede baneado.</div>`:`<div class="vacia">Marca al menos 3 héroes en tu pool para saber qué te conviene banear. <button data-dpool>Editar mi pool</button></div>`;
 }
 // Aviso corto abajo; con «Deshacer» si lo que hiciste se puede deshacer
 let tosT=0,tosF=null;
@@ -939,198 +1295,8 @@ function predict(A=st.a,E=st.e,mi=own){
   }
   return Math.min(.95,Math.max(.05,sig(L+yo)));
 }
-
-function slot(id,side,i,tu){
-  const h=by[id];
-  if(!h)return `<button class="slot ${tu?'tu':'vacio'}" data-side="${side}" ${tu?'data-yo':''} aria-label="${tu?'Poner tu héroe':side==='a'?'Poner un aliado':'Poner un rival'}">${tu?'Tu pick':'+'}</button>`;
-  return `<button class="slot ${h.id===own&&side==='a'?'own':''}" data-side="${side}" data-id="${h.id}" title="Cambiar o quitar a ${esc(h.localized_name)}">${foto(h)}<span>${esc(h.localized_name)}</span></button>`;
-}
-function render(){
-  S.set('draft',st);S.set('own',own);S.set('auto',auto);S.set('ign',[...ign]);
-  const yaElegi=st.a.includes(own),lado=side==='1'?'Radiant':side==='-1'?'Dire':'',otro=side==='1'?'Dire':side==='-1'?'Radiant':'';
-  pinta($('aS'),[0,1,2,3,4].map(i=>slot(st.a[i],'a',i,!yaElegi&&i===st.a.length)).join(''));
-  pinta($('eS'),[0,1,2,3,4].map(i=>slot(st.e[i],'e',i)).join(''));
-  $('aT').textContent=`${lado?lado+', tu equipo':'Tu equipo'} · ${st.a.length} de 5`;$('eT').textContent=`${otro?otro+', rivales':'Rivales'} · ${st.e.length} de 5`;
-  pinta($('bS'),'<span>Bans</span>'+st.b.map(id=>`<button data-side="b" data-id="${id}" title="Quitar el ban de ${esc(by[id].localized_name)}" aria-label="Quitar el ban de ${esc(by[id].localized_name)}">${foto(by[id])}</button>`).join('')+'<button data-side="b" title="Agregar un ban" aria-label="Agregar un ban">+</button>');
-  const m=st.a.length>=3?missing(st.a):[];
-  $('warn').textContent=m.length&&st.a.length<5?'Le falta a tu equipo: '+m.map(r=>ROLES[r]).join(', ')+'.':'';
-
-  const p=predict(),n=st.a.length+st.e.length;
-  $('pct').textContent=Math.round(p*100)+'%';
-  $('pctR').textContent=100-Math.round(p*100)+'%';$('pb').style.width=Math.round(p*1000)/10+'%';
-  $('pfase').textContent=!n?'':n<10?`Estimación con ${n} de 10 héroes`:'Estimación con el draft completo';
-
-  $('how').textContent=(M
-    ?`Modelo entrenado con ${M.matches.toLocaleString('es')} partidas All Pick de tu rango${M.patch?' del parche '+M.patch:''} (${M.trained_at.slice(0,10)}). Acierta ${dec(M.test_accuracy*100)}% en partidas que no había visto; sin mirar el draft se acierta ${dec(M.test_baseline*100)}%.${M.useful?'':' Por ahora el draft casi no ayuda a predecir: úsalo solo como guía.'}`
-    :'Todavía no hay modelo: el puntaje usa los winrates de tu rango y los enfrentamientos de OpenDota.')
-    +(M&&M.ally?Object.keys(M.ally).length?' También cuenta qué héroes ganan más juntos.':' Los héroes que ganan juntos no se cuentan: con tus partidas no mejoraban la predicción.':'')
-    +' El puntaje de cada héroe ordena la lista; no es un porcentaje de victoria.';
-  $('roles').hidden=st.a.length>=5;
-  $('sugT').textContent=st.a.length>=5?'Qué comprar contra ellos':st.a.includes(own)?'Para tu equipo':'Mejores picks';
-  $('sugC').hidden=st.a.length>=5;
-  renderVs();
-  $('posc').hidden=st.a.length>=5||st.a.includes(own);
-  $('posc').innerHTML=Object.entries(POS).sort((a,b)=>'mis345 1 2all'.indexOf(a[0])-'mis345 1 2all'.indexOf(b[0])).map(([k,v])=>`<button data-p="${k}" aria-pressed="${String(pos)===k}">${v[0]}</button>`).join('');
-  renderBans();
-  $('roles').innerHTML=`<select id="rolsel" aria-label="Tipo de héroe"><option value="">Cualquier tipo</option>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${role===k?'selected':''}>${v}</option>`).join('')}</select>`+
-    `<button data-pool aria-pressed="${onlyPool}">★ Solo mis héroes</button>`+
-    '';
-
-  const todos=H.length?suggest(true):[],sg=todos.slice(0,APP.matches?40:10),mg=myGames(),mira=todos.some(x=>x.h.id===insp)?insp:sg.length?sg[0].h.id:0;
-  pinta($('sug'),sg.length?sg.map(x=>{
-    const r=mg[x.h.id];
-    return `<li data-id="${x.h.id}" tabindex="0" ${x.h.id===mira?'aria-current="true"':''}>${foto(x.h)}<div><b>${esc(x.h.localized_name)}${pool.has(x.h.id)?' <span class="estrella" title="En tu pool">★</span>':''}</b><small>${r?`Ganaste ${r.w} de ${r.g}`:Object.keys(mg).length?'No lo juegas':''}</small></div><span class="sc ${x.s<0?'n':''}">${pct(x.s)}</span></li>`;
-  }).join(''):st.a.length>=5?'':`<li class="nada">${onlyPool&&!pool.size?'Tu pool está vacío. <button data-dpool>Elegir mis héroes</button>':'Ningún héroe cumple estos filtros. Prueba con otra posición o quita “Solo mis héroes”.'}</li>`);
-  $('mas').hidden=sg.length<6||APP.matches;
-  detalle(todos);
-  const gana=lado?`Probabilidad de que gane ${lado}`:'Probabilidad de ganar';
-  $('pnote').textContent=!n?'Se mueve cuando salgan héroes':sg.length?`${Math.round(conEl(sg[0].h.id)*100)}% ${yaElegi?'con':'si eliges'} ${sg[0].h.localized_name}`:gana;
-  titular();
-  if(view==='inicio')renderInicio();
-}
-function celda(h,us){return `<button class="h ${us?'used':''} ${pool.has(h.id)?'star':''}" data-id="${h.id}" title="${esc(h.localized_name)}">${img(h)?`<img src="${esc(img(h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="noimg">${esc(h.localized_name.slice(0,2))}</span>`}<span>${esc(h.localized_name)}</span></button>`}
-
-// Lo que cambia tu estimación si entra ese héroe: el mismo cálculo de arriba, sin el extra por roles
-const conEl=id=>predict([...st.a,id],st.e,st.a.includes(own)?own:id);
-// --- Detalle del héroe que estás mirando. Mirarlo no cambia el draft ---
-let insp=0,porqueAb=APP.matches;
-$('pickDetail').addEventListener('toggle',e=>{porqueAb=e.target.open},true);
-const puestos=id=>(PO[id]||[]).map(p=>POS[p][0]).join(' o ');
-const fichita=(id,v)=>`<div class="mini">${foto(by[id])}<span>${esc(by[id].localized_name)}</span><b class="${v>=0?'w':'x'}">${pct(v)}</b></div>`;
-function detalle(todos){
-  const box=$('pickDetail');box.hidden=!todos.length;if(!todos.length){pinta(box,'');return}
-  const x=todos.find(t=>t.h.id===insp)||todos[0],h=x.h,mg=myGames(),r=mg[h.id],yo=st.a.includes(own),tot=l=>l.reduce((t,v)=>t+v.a,0);
-  const fac=[['Fuerza en tu rango',x.base],...(x.vs.length?[['Contra ellos',tot(x.vs)]]:[]),...(x.con.length&&M&&M.ally&&Object.keys(M.ally).length?[['Con tu equipo',tot(x.con)]]:[])],mx=Math.max(.05,...fac.map(f=>Math.abs(f[1])));
-  const ord=l=>[...l].sort((a,b)=>b.a-a.a),bien=ord(x.vs).filter(v=>v.a>.003).slice(0,2),mal=ord(x.vs).reverse().filter(v=>v.a<-.003).slice(0,2),con=ord(x.con).filter(v=>v.a>.003).slice(0,2);
-  const conf=yo?null:todos.find(t=>t!==x&&(pool.has(t.h.id)||(mg[t.h.id]||{g:0}).g>=5)),grupo=(t,l)=>l.length?`<div><h4>${t}</h4>${l.map(v=>fichita(v.e,v.a)).join('')}</div>`:'';
-  pinta(box,`<div class="dtop"><div class="cara"><img src="${esc(img(h))}" alt="${esc(h.localized_name)}" onerror="this.style.visibility='hidden'"></div>
-    <div><div class="dcab"><div><h3>${esc(h.localized_name)}</h3><span>${[puestos(h.id),r?`ganaste ${r.w} de ${r.g}`:Object.keys(mg).length?'no lo juegas':''].filter(Boolean).join(', ')}</span></div><div class="pts"><b class="${x.s<0?'x':''}">${pct(x.s)}</b><small>puntaje</small></div></div>
-    <p id="porque">${esc(porque(x))}</p></div></div>
-    <div class="dcu"><div class="acc"><button class="pri" data-mas="${h.id}">${yo?'Poner en mi equipo':`Elegir a ${esc(h.localized_name)}`}</button>${conf?`<button data-ver="${conf.h.id}"><span class="estrella">★</span> De los tuyos: ${esc(conf.h.localized_name)} ${pct(conf.s)}</button>`:''}</div>
-    <details ${porqueAb?'open':''}><summary>Ver por qué</summary><div class="fx">${fac.map(([n,v])=>{const a=Math.min(50,Math.abs(v)/mx*50);return `<span>${n}</span><div class="div"><i style="--b:var(--${v>=0?'al':'en'});width:${a.toFixed(1)}%;left:${(v>=0?50:50-a).toFixed(1)}%"></i></div><b class="${v>=0?'w':'x'}">${pct(v)}</b>`}).join('')}</div>
-    <div class="cx">${grupo('Fuerte contra',bien)}${grupo('Cuidado con',mal)}${grupo('Combina con',con)}</div>
-    ${M?`<p style="margin:14px 0 0">Tu estimación pasaría de ${Math.round(predict()*100)}% a <b>${Math.round(conEl(h.id)*100)}%</b>.</p>`:''}
-    <div class="note">El puntaje ordena la lista: junta esto, tu historial y los roles que faltan.</div></details></div>`);
-}
-function mira(id){insp=id;render();if(matchMedia('(max-width:760px)').matches)$('pickDetail').scrollIntoView({block:'start',behavior:'smooth'})}
-$('pickDetail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ver)return mira(+b.dataset.ver);const id=+b.dataset.mas;if(!st.a.includes(own))own=id;insp=0;add(id,'a')});
-// En una frase, por qué conviene
-function porque(x){
-  const n=x.h.localized_name,b=x.vs.filter(v=>v.a>.005).sort((a,b)=>b.a-a.a).slice(0,2).map(v=>by[v.e].localized_name),f=x.fill.map(r=>ROLES[r].toLowerCase());
-  const c=x.con.filter(v=>v.a>.005).sort((a,b)=>b.a-a.a).slice(0,2).map(v=>by[v.e].localized_name);
-  const t=[b.length?`${n} es fuerte contra ${b.join(' y ')}.`:'',c.length?`${b.length?'Combina':n+' combina'} bien con ${c.join(' y ')}.`:'',f.length?`Le aporta ${f.slice(0,2).join(' y ')} a tu equipo.`:''].filter(Boolean);
-  return t.length?t.join(' '):`${n} es de los más fuertes de tu rango ahora.`;
-}
-const drop=id=>{for(const k of ['a','e','b'])st[k]=st[k].filter(x=>x!==id);delete auto[id]};
-function clearDraft(){if(pos!=='mis')S.set('pos',pos='mis');posAuto=posMano=false;libres=[];st={a:[],e:[],b:[]};own=0;insp=0;planH=0;dVer='ban';auto={};ign.clear()}
-function add(id,k){
-  if(k==='p'){pool.has(id)?pool.delete(id):pool.add(id);S.set('pool',[...pool]);return render()}
-  if([...st.a,...st.e,...st.b].includes(id))return;
-  if(k!=='b'&&st[k].length>=5)return tostada(k==='a'?'Tu equipo ya tiene 5 héroes. Quita uno primero.':'Los rivales ya tienen 5 héroes. Quita uno primero.');
-  hist.push({op:'add',id});ign.delete(id);st[k].push(id);
-  render();ensure();
-  conDeshacer(by[id].localized_name+{a:', a tu equipo',e:', a los rivales',b:', baneado'}[k]);
-}
-function remove(k,id){hist.push({op:'rm',id,k,own:own===id});drop(id);ign.add(id);if(own===id)own=0;render();conDeshacer(`Quitaste a ${by[id].localized_name}`)}
-function undo(){
-  const h=hist.pop();if(!h)return;
-  if(h.op==='add'){drop(h.id);ign.add(h.id);if(own===h.id)own=0}
-  else if(h.op==='rm'){ign.delete(h.id);if(![...st.a,...st.e,...st.b].includes(h.id)&&(h.k==='b'||st[h.k].length<5)){st[h.k].push(h.id);if(h.own)own=h.id}}
-  else{st=h.st;own=h.own;auto=h.auto;ign.clear()}
-  render();ensure();
-}
-
-// --- Poner, cambiar o quitar un héroe: se toca la casilla ---
-let sl={k:'e',id:0,yo:false};
-function abreSlot(k,id=0,yo=false){sl={k,id,yo};$('dsQ').value='';dibujaSlot();if(!$('dSlot').open)$('dSlot').showModal();$('dsG').scrollTop=0;$('dsQ').focus()}
-function dibujaSlot(){
-  const q=$('dsQ').value.trim(),{k,id,yo}=sl,usados=new Set([...st.a,...st.e,...st.b]);
-  $('dsT').textContent=id?`Cambiar a ${by[id].localized_name}`:yo?'¿Qué héroe eliges tú?':k==='b'?`Bans: ${st.b.length}`:`${k==='a'?'Mi equipo':'Rivales'}: ${st[k].length} de 5`;
-  $('dsD').hidden=!id;$('dsS').hidden=!!id||yo;
-  document.querySelectorAll('#dsS button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
-  const l=q?H.filter(h=>score(h,q)>0).sort((a,b)=>score(b,q)-score(a,q)):H;
-  $('dsG').innerHTML=l.map(h=>{const aqui=!id&&!yo&&st[k].includes(h.id);return celda(h,usados.has(h.id)).replace('<button class="h',`<button ${usados.has(h.id)&&!aqui?'disabled':''} class="h ${aqui?'aqui':''}`)}).join('')||'<div class="note">Ningún héroe con ese nombre.</div>';
-}
-function ponSlot(n){
-  const {k,id,yo}=sl;
-  if(id){ // cambio: queda en la misma casilla
-    hist.push({op:'reset',st:{a:[...st.a],e:[...st.e],b:[...st.b]},own,auto:{...auto}});
-    const i=st[k].indexOf(id);drop(id);ign.add(id);ign.delete(n);st[k].splice(i<0?st[k].length:i,0,n);if(own===id)own=n;
-    $('dSlot').close();render();ensure();return conDeshacer(`${by[n].localized_name} en lugar de ${by[id].localized_name}`);
-  }
-  if(st[k].includes(n)){remove(k,n);return dibujaSlot()}
-  if(k!=='b'&&st[k].length>=5)return;
-  if(yo)own=n;
-  add(n,k);$('dsQ').value='';
-  if(yo||k!=='b'&&st[k].length>=5)$('dSlot').close();else{const y=$('dsG').scrollTop;dibujaSlot();$('dsG').scrollTop=y;$('dsQ').focus()}
-}
-$('dsG').addEventListener('click',e=>{const b=e.target.closest('.h');if(b)ponSlot(+b.dataset.id)});
-$('dsQ').addEventListener('input',dibujaSlot);
-$('dsQ').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const b=$('dsQ').value.trim()&&$('dsG').querySelector('.h:not(:disabled):not(.aqui)');if(b)ponSlot(+b.dataset.id)});
-$('dsS').addEventListener('click',e=>{const b=e.target.closest('button');if(b)abreSlot(b.dataset.k)});
-$('dsD').addEventListener('click',()=>{$('dSlot').close();remove(sl.k,sl.id)});
-$('dsX').addEventListener('click',()=>$('dSlot').close());
-$('dSlot').addEventListener('click',e=>{if(e.target===$('dSlot'))$('dSlot').close()});
-function titular(){
-  const n=st.a.length+st.e.length,yo=by[own],g=HG&&HG[0],puesto=POS[pos]&&POS[pos][1]&&POS[pos][1].length===1?', '+POS[pos][0].toLowerCase():'';
-  $('titulo').textContent=view==='inicio'?'Inicio':view==='estado'?'Conexión':view==='ajustes'?'Ajustes':view==='items'?(ih?'Héroes':'Héroes más fuertes'):view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tu progreso')
-    :view==='avisos'?(reloj?reloj.p?'En pausa':'En partida':'Partida'):!H.length?'Draftor':document.body.classList.contains('baneo')?'Banea a uno de estos':st.a.length>=5&&st.e.length>=5?'Draft completo':st.a.includes(own)?`Ya tienes a ${yo.localized_name}`:'Te toca elegir'+puesto;
-}
-document.querySelector('#vDraft').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-side]');if(!b)return;
-  const {side,id}=b.dataset;
-  if(side==='b'&&id)remove('b',+id);else abreSlot(side,+id||0,'yo' in b.dataset);
-});
-$('sug').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('li[data-id]'))e.target.click()});
-$('mas').addEventListener('click',()=>{const t=$('sug').classList.toggle('todo');$('mas').textContent=t?'Ver menos':'Ver más';$('mas').setAttribute('aria-expanded',t)});
-$('sug').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)mira(+li.dataset.id)});
-$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('pool' in b.dataset){if(!pool.size&&!onlyPool)return abrePool();onlyPool=!onlyPool;render()}});
-$('roles').addEventListener('change',e=>{role=e.target.value||null;render()});
-$('posc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pos=b.dataset.p;posMano=true;posAuto=false;S.set('pos',pos);render()}});
-$('bans').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)add(+b.dataset.id,'b')});
-$('br').addEventListener('change',e=>{br=e.target.value;S.set('br',br);msg(status());render();if(view==='items'&&!ih)verTiers()});
-$('side').addEventListener('change',e=>{side=e.target.value;S.set('side',side);render()});
-$('acc').addEventListener('change',e=>{acc=e.target.value.replace(/\D/g,'');S.set('acc',acc);loadMe()});
-$('reset').addEventListener('click',()=>{hist.push({op:'reset',st,own,auto});clearDraft();render();conDeshacer('Draft borrado')});
-let antesAj='inicio';
-$('cfg').addEventListener('click',()=>{if(view==='ajustes')setView(antesAj);else{antesAj=view;scrollTo(0,0);setView('ajustes')}});
-const secAj=(sec,x)=>{document.querySelectorAll('.ajn button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sec===sec));document.querySelectorAll('.aj section').forEach(e=>e.classList.toggle('on',e.id===sec));if(!APP.matches)$(sec).scrollIntoView(x)};
-function irAjustes(sec){if(view!=='ajustes')antesAj=view;setView('ajustes');secAj(sec,{block:'start'})}
-document.querySelector('.ajn').addEventListener('click',e=>{const b=e.target.closest('button');if(b)secAj(b.dataset.sec,{block:'start',behavior:'smooth'})});
-if(APP.matches)secAj('ajVoz');
-$('gsi').addEventListener('click',()=>{scrollTo(0,0);setView('estado')});
-// --- Mis héroes: se marcan aquí, desde cualquier pantalla ---
-function dibujaPool(){
-  const q=$('dpQ').value.trim(),mg=myGames(),g=h=>(mg[h.id]||{g:0}).g;
-  $('dpN').textContent=pool.size?`${pool.size} ${pool.size===1?'elegido':'elegidos'}${pool.size<3?'. Con 3 o más sale a quién banear.':''}`:'Toca los que juegas. Con 3 o más sale a quién banear.';
-  delete $('dpB').dataset.ok;$('dpB').textContent='Quitar todos';
-  $('dpF').hidden=!Object.keys(mg).length;$('dpB').hidden=!pool.size;
-  $('dpG').innerHTML=(q?H.filter(h=>score(h,q)>0).sort((a,b)=>score(b,q)-score(a,q)):[...H].sort((a,b)=>g(b)-g(a))).map(h=>celda(h).replace('<button ',`<button aria-pressed="${pool.has(h.id)}" `)).join('')||'<div class="note">Ningún héroe con ese nombre.</div>';
-}
-function abrePool(){$('dpQ').value='';dibujaPool();$('dPool').showModal();$('dpG').scrollTop=0;$('dpQ').focus()}
-const guardaPool=()=>{S.set('pool',[...pool]);dibujaPool()};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-dpool],[data-ovp],[data-ajv]');if(!b)return;'dpool' in b.dataset?abrePool():'ovp' in b.dataset?pruebaOv():irAjustes('ajVoz')});
-$('dpG').addEventListener('click',e=>{const b=e.target.closest('.h');if(!b)return;const id=+b.dataset.id,y=$('dpG').scrollTop;pool.has(id)?pool.delete(id):pool.add(id);guardaPool();$('dpG').scrollTop=y;const n=$('dpG').querySelector(`[data-id="${id}"]`);if(n)n.focus({preventScroll:true})});
-$('dpQ').addEventListener('input',dibujaPool);
-$('dpQ').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const b=$('dpQ').value.trim()&&$('dpG').querySelector('.h');if(!b)return;const id=+b.dataset.id;pool.has(id)?pool.delete(id):pool.add(id);$('dpQ').value='';guardaPool()});
-$('dpF').addEventListener('click',()=>{const l=Object.entries(myGames()).filter(([id,r])=>by[id]&&r.g>=3).sort((x,y)=>y[1].g-x[1].g).slice(0,20);if(!l.length){$('dpN').textContent='Todavía no tienes héroes con 3 partidas o más.';return}l.forEach(([id])=>pool.add(+id));guardaPool()});
-$('dpB').addEventListener('click',()=>{const b=$('dpB');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Quitar todos? Toca otra vez';return}pool.clear();onlyPool=false;guardaPool()});
-$('dpX').addEventListener('click',()=>$('dPool').close());
-$('dPool').addEventListener('click',e=>{if(e.target===$('dPool'))$('dPool').close()});
-$('dPool').addEventListener('close',()=>{render();if(view==='ajustes')renderAjustes()});
-function renderAjustes(){
-  $('ajP').innerHTML=[...pool].filter(id=>by[id]).map(id=>`<span>${esc(by[id].localized_name)}</span>`).join('')||'<span class="note" style="margin:0">Todavía no elegiste ninguno.</span>';
-  $('ajD').textContent=(window.PROGRAMA?`Draftor ${PROGRAMA.version} · `:'')+(H.length?status():'');barraVoz();pintaPre();
-}
-// Muestra el overlay unos segundos, para saber dónde sale sin esperar una partida
-async function pruebaOv(){
-  const s=gsiUlt||{},P=window.PROGRAMA;
-  if(P&&!P.overlay)return tostada('El overlay solo existe en Windows.');
-  if(!s.overlay)return tostada(P?'El overlay todavía no arrancó. Espera unos segundos y prueba otra vez.':'Abre iniciar-lector.bat en tu PC y prueba otra vez.');
-  try{if(!(await post('gsi/vista',{prueba:true})).ok)throw 0;tostada('Míralo en la pantalla: sale unos segundos.')}catch(e){tostada('No se pudo mostrar. Prueba otra vez.')}
-}
-$('refresh').addEventListener('click',async()=>{fresh=true;mu={};IT={};try{await init()}finally{fresh=false}});
-
+__DOTA_ARCHIVO_9__
+cat > "$TMP/web/js/objetos.js" <<'__DOTA_ARCHIVO_10__'
 let view='inicio',IT={},IID={},patch='',ih=null;
 const PH=[['start_game_items','Inicio'],['early_game_items','Early (0–10 min)'],['mid_game_items','Mid (10–25 min)'],['late_game_items','Late (25+ min)']];
 async function loadItemsMeta(){
@@ -1189,7 +1355,7 @@ function toca(id){ // qué subir: lo que de verdad te falta o, si Dota no dice q
 function habHtml(id,i=-1,hechos){
   const x=habDe(id);if(!x)return '';
   const max=[...new Set([...x.o].filter(a=>a>=0&&x.o.filter(b=>b===a).length>=4))].sort((a,b)=>x.o.lastIndexOf(a)-x.o.lastIndexOf(b)).map(a=>x.ab[a][0]);
-  const pico=t=>`<img src="${esc(pic(t[1],t[0]))}" alt="${esc(t[0])}" loading="lazy" data-i="${esc(t[0].split(' ').map(w=>w[0]).join('').slice(0,2))}" onerror="const i=document.createElement('i');i.textContent=this.dataset.i;this.replaceWith(i)">`;
+  const pico=t=>`<img src="${esc(pic(t[1],t[0]))}" alt="${esc(t[0])}" data-i="${esc(t[0].split(' ').map(w=>w[0]).join('').slice(0,2))}" onerror="const i=document.createElement('i');i.textContent=this.dataset.i;this.replaceWith(i)">`;
   return `<div class="hb">${x.o.map((a,k)=>`<span class="${k===i?'toca':(hechos?hechos[k]:k<i)?'hecho':''}" title="Nivel ${NIVELES_H[k]}: ${a<0?'talento':esc(x.ab[a][0])}">${a<0?'<i>T</i>':pico(x.ab[a])}${NIVELES_H[k]}</span>`).join('')}</div>
     ${max.length>1?`<div style="margin-top:10px">Al máximo: ${esc(max.join(', luego '))}.</div>`:''}
     <div class="tls">${x.tal.map((t,k)=>[t,[10,15,20,25][k]]).filter(([t])=>t.length===2).map(([t,n])=>{const [a,b]=[...t].sort((p,q)=>q[1]-p[1]);return `<div><strong>${n}</strong><span>${esc(a[0])}</span><span>${a[1]}%</span><span class="no">${esc(b[0])}</span><span class="no">${b[1]}%</span></div>`}).join('')}</div>
@@ -1224,7 +1390,7 @@ function rutaHtml(id,sig){
   const r=ruta(id);if(!r.length)return '';
   return `<div class="rt">${r.map(x=>{
     const ya=tiene(x.key),g=!ya&&live&&live.items&&x.key!=='aghanims_shard'?progress(x.key):null;
-    return `<div class="${ya?'ya':sig===x.key?'sig':''}"><img src="${esc(pic(x.it.img,x.it.dname||x.key))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><p><b>${esc(x.it.dname||x.key)}</b>Normal: ${cuando(x)}${ya?'<br><span class="w">Ya lo tienes</span>':g?`<br>${g.left?`Te faltan ${num(g.left)}`:'<span class="w">Te alcanza ya</span>'}`:''}</p></div>`}).join('')}</div>`;
+    return `<div class="${ya?'ya':sig===x.key?'sig':''}"><img src="${esc(pic(x.it.img,x.it.dname||x.key))}" alt="" data-n="${esc(x.it.dname||x.key)}" ${SIN}><p><b>${esc(x.it.dname||x.key)}</b>Normal: ${cuando(x)}${ya?'<br><span class="w">Ya lo tienes</span>':g?`<br>${g.left?`Te faltan ${num(g.left)}`:'<span class="w">Te alcanza ya</span>'}`:''}</p></div>`}).join('')}</div>`;
 }
 async function loadThreats(){
   try{const r=await fetch('habilidades.json',{cache:'no-cache'});if(r.ok)HAB=(await r.json()).heroes||{}}catch(e){}
@@ -1312,7 +1478,7 @@ const progText=(x,g=progress(x.key))=>!g?`${num(x.it.cost||0)} de oro`:g.have?'<
 const deQuien=x=>{const n=[...new Set(x.src.map(t=>(String(t).match(/\(([^)]+)\)$/)||[])[1]).filter(Boolean))];return n.length?' Contra '+esc(junta(n))+'.':''};
 function vsHtml(list){
   if(live&&live.items)list=[...list].sort((a,b)=>!!progress(a.key).have-!!progress(b.key).have); // lo comprado, al final
-  return `<div class="its">${list.map(x=>`<div class="it ${(progress(x.key)||{}).have?'have':''}"><img src="${esc(pic(x.it.img,x.it.dname||x.key))}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b><small>${progText(x)}</small><small title="${esc(x.src.join(', '))}"><em>${esc(x.why)}.</em>${deQuien(x)}</small></div></div>`).join('')}</div>`;
+  return `<div class="its">${list.map(x=>`<div class="it ${(progress(x.key)||{}).have?'have':''}"><img src="${esc(pic(x.it.img,x.it.dname||x.key))}" alt="" data-n="${esc(x.it.dname||x.key)}" ${SIN}><div><b>${esc(x.it.dname||x.key)}</b><small>${progText(x)}</small><small title="${esc(x.src.join(', '))}"><em>${esc(x.why)}.</em>${deQuien(x)}</small></div></div>`).join('')}</div>`;
 }
 let vsBusy=0;
 function renderVs(){
@@ -1321,7 +1487,7 @@ function renderVs(){
   const box=view==='items'?$('iVs'):view==='avisos'?$('avVs'):full?$('sugVs'):null;
   if(!box||!H.length)return;
   if(view==='avisos'&&own&&!pop[own]&&!st.e.length){loadItemsMeta().then(()=>loadPop(own)).then(()=>renderAv()).catch(()=>{pop[own]={}});return}
-  if(view==='items'&&APP.matches&&!st.e.length)return;
+  if(view==='items'&&(!ih||!st.e.length))return;
   if(!st.e.length){if(full)box.innerHTML='<div class="note">Cuando haya enemigos, aquí verás qué comprar contra ellos.</div>';return}
   if(!Object.keys(IT).length||(hero&&!pop[hero])){ // faltan datos: se piden una vez y se vuelve a pintar
     if(vsBusy===(hero||-1))return;
@@ -1333,438 +1499,11 @@ function renderVs(){
   const l=counters(hero).slice(0,view==='items'?8:6),who=hero&&by[hero]?' con '+esc(by[hero].localized_name):'';
   const body=l.length?vsHtml(l):'<div class="note">Ninguna amenaza pide un item especial: sigue tu compra normal.</div>';
   box.innerHTML=view==='items'
-    ?`<section class="ph vs"><h3>Contra estos enemigos${who}</h3><div class="vsl">${body}</div><div class="note">Son opciones, no una lista para comprar entera: elige según quién te esté matando.</div></section>`
-    :(view!=='items'?'<h2 class="sec">Qué comprar contra ellos</h2>':'')+body;
+    ?`<section class="panel vs"><h2>Contra estos enemigos${who}</h2><div class="vsl">${body}</div><div class="note">Son opciones, no una lista para comprar entera: elige según quién te esté matando.</div></section>`
+    :(view==='avisos'?'<h2>Qué comprar contra ellos</h2>':'')+body;
 }
-
-// --- Historial: lo guarda el LXC; aquí se muestra y se completa ---
-const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
-let savedDraft='';
-function saveDraft(s){ // cada cambio del draft de la partida en curso, con el porcentaje que mostró la página
-  if(!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
-  const [r,d]=s.team==='radiant'?[st.a,st.e]:[st.e,st.a];
-  const b={match_id:s.match_id,team:s.team,own:own||0,pos:st.a.includes(own)&&+pos||0,radiant:r,dire:d,p:st.a.length===5&&st.e.length===5?predict():null},k=JSON.stringify(b);
-  if(k===savedDraft)return;
-  savedDraft=k;post('gsi/draft',b).then(r=>{if(!r.ok)savedDraft=''}).catch(()=>{savedDraft=''});
-}
-// Tus partidas del último año en OpenDota: una llamada, como mucho cada hora
-const CAMPOS=['heroes','start_time','hero_id','kills','deaths','assists','gold_per_min','xp_per_min','last_hits','denies','hero_damage','tower_damage'];
-async function traerOD(){
-  const get=async u=>{const r=await fetch(`${API}/players/${acc}/${u}`);if(!r.ok)throw new Error('OpenDota '+r.status);return r.json()};
-  const l=await get('matches?date=365&'+CAMPOS.map(c=>'project='+c).join('&'));
-  if(!l.length||(l[0].start_time&&l[0].heroes&&l[0].hero_id))return l;
-  // OpenDota no aceptó pedir varios campos juntos: se piden por partes y se unen
-  const [base,he,rec]=[await get('matches?date=365'),await get('matches?date=365&project=heroes'),await get('recentMatches').catch(()=>[])];
-  const x={};for(const p of [base,he,rec])for(const m of p)if(p!==rec||x[m.match_id])x[m.match_id]={...x[m.match_id],...m};
-  return Object.values(x);
-}
-async function importOD(force){
-  const k='impt'+acc;
-  if(!acc||(!force&&Date.now()-S.get(k,0)<36e5))return false;
-  try{
-    const matches=(await traerOD()).filter(m=>m.start_time).map(m=>({...m,heroes:Object.fromEntries(Object.entries(m.heroes||{}).map(([i,p])=>[i,{hero_id:p&&p.hero_id}]))}));
-    if(!matches.length)return false;
-    if(!(await post('gsi/import',{matches})).ok)return false;
-    S.set(k,Date.now());return true;
-  }catch(e){return false}
-}
-async function loadHist(){
-  try{const r=await fetch('gsi/history',{cache:'no-store'});if(!r.ok)throw 0;HG=await r.json()}catch(e){HG=null}
-  hist2mine={};
-  for(const g of HG||[])if(g.own&&g.win!==null){const m=hist2mine[g.own]=hist2mine[g.own]||{g:0,w:0};m.g++;m.w+=g.win}
-  if((HG||[]).some(g=>(g.items||[]).length))await loadItemsMeta().catch(()=>{});
-  if(view==='historial'&&H.length)renderHist();
-  if(view==='inicio')renderInicio();
-  // Si saliste antes de que Dota anunciara el ganador, se le pregunta a OpenDota
-  const pend=(HG||[]).filter(g=>g.win===null&&Date.now()/1000-g.t>5400&&!S.get('sin'+g.id)).slice(0,3);
-  let ch=false;
-  for(const g of pend){
-    try{
-      const r=await fetch(`${API}/matches/${g.id}`);
-      if(r.status===404){if(Date.now()/1000-g.t>172800)S.set('sin'+g.id,1);continue}
-      if(!r.ok)break;
-      const m=await r.json();
-      if(typeof m.radiant_win==='boolean'){await post('gsi/result',{match_id:g.id,win:m.radiant_win===(g.team==='radiant')});ch=true}
-    }catch(e){break}
-  }
-  if(ch)return loadHist();
-}
-// --- Nota de la partida: tu rendimiento frente a lo normal con ese héroe (OpenDota, por medalla y core/support) ---
-// campo, nombre, dato de OpenDota, por minuto, [peso core, peso support], qué decir si quedó flojo
-const MET=[
-  ['deaths','Muertes','deaths_per_min',1,[3,3],'Antes de avanzar, cuenta cuántos rivales no ves en el mapa.'],
-  ['assists','Asistencias','assists_per_min',1,[1,3],'Acércate a donde esté peleando tu equipo y lleva siempre un TP.'],
-  ['kills','Kills','kills_per_min',1,[1,1],'Busca pelear cuando tus habilidades fuertes estén listas.'],
-  ['gpm','Oro / min','gold_per_min',0,[3,1],'Entre pelea y pelea, limpia una oleada o un campamento.'],
-  ['xpm','XP / min','xp_per_min',0,[2,2],'Quédate cerca de las oleadas y no dejes pasar la sabiduría cada 7 minutos.'],
-  ['lh','Last hits','last_hits_per_min',1,[2,0],'Recoge las oleadas que nadie está tomando.'],
-  ['hd','Daño a héroes','hero_damage_per_min',1,[2,2],'Entra a la pelea a tiempo de usar todas tus habilidades.'],
-  ['td','Daño a torres','tower_damage',0,[1,0],'Después de ganar una pelea, pega a una torre.']];
-function percentil(l,v){ // l: [percentil, valor] de menor a mayor
-  let p0=0,v0=0;
-  for(const {percentile:p,value:x} of l){
-    if(v<x)return p0+(p-p0)*(v-v0)/(x-v0||1);
-    if(v===x){const u=l.filter(r=>r.value===x);return (u[0].percentile+u[u.length-1].percentile)/2}
-    p0=p;v0=x;
-  }
-  return .99;
-}
-// Tu rol: lo que marcaste, la posición que leyó el lector o, si no, tus last hits. El héroe solo desempata
-function rolPor(g){
-  const mano=S.get('rol'+g.id,null);if(mano)return [mano,'mano'];
-  if(g.pos)return [g.pos<4?'core':'support','pos'];
-  const ps=PO[g.own]||[],l=g.dur&&g.lh!==null&&g.lh!==undefined?g.lh/(g.dur/60):null;
-  if(l!==null&&l>3.2)return ['core','lh'];
-  if(l!==null&&l<2.2&&!(ps.length&&ps.every(p=>p<3)))return ['support','lh'];
-  return [ps.length?ps.every(p=>p>3)?'support':ps.every(p=>p<4)?'core':'':'','heroe'];
-}
-const rolDe=g=>rolPor(g)[0];
-const conNota=g=>g.own&&g.win!==null&&g.mode!==23&&g.dur>=900&&g.gpm!==null&&g.gpm!==undefined&&g.deaths!==null;
-async function nota(g){
-  const rol=rolDe(g),u=`${API}/benchmarks?hero_id=${g.own}&bracket=${br}`+(rol?'&role='+rol:'');
-  const d=(await cached(`bm${g.own}_${br}_${rol}`,u,2592e5)).result||{},min=g.dur/60,m=[];
-  for(const [k,name,key,per,w,tip] of MET){
-    const l=(d[key]||[]).filter(x=>typeof x.value==='number'),v=g[k];
-    if(v===null||v===undefined||l.length<8)continue;
-    const p=percentil(l,per?v/min:v),n=l.find(x=>x.percentile===.5);
-    m.push({k,name,v,tip,w:rol?w[rol==='support'?1:0]:['gpm','lh','td'].includes(k)?0:1, // sin saber el rol, el oro no se compara
-      p:k==='deaths'?1-p:p,n:Math.round((n?n.value:0)*(per?min:1))});
-  }
-  const c=m.filter(x=>x.w),t=c.reduce((s,x)=>s+x.w,0);
-  if(c.length<4)return null;
-  return {rol,m:c,n:Math.round(c.reduce((s,x)=>s+x.w*x.p,0)/t*100)};
-}
-const num=x=>x.toLocaleString('es',{useGrouping:'always'});
-const frase=x=>({deaths:`Moriste ${num(x.v)} ${x.v===1?'vez':'veces'}; lo normal eran ${num(x.n)}.`}[x.k]||`${x.name}: ${num(x.v)}; lo normal eran ${num(x.n)}.`);
-let notaId='';
-const marcaG=()=>document.querySelectorAll('#lista .g').forEach(x=>{const y=x.dataset.m===String(notaId);y?x.setAttribute('aria-current','true'):x.removeAttribute('aria-current')});
-async function verNota(g){
-  const box=$('notaBox');if(!box||!g)return;
-  notaId=g.id;
-  let r;try{r=await nota(g)}catch(e){r=undefined}
-  if(notaId!==g.id||!$('notaBox'))return;
-  const nom=(by[g.own]||{}).localized_name||'';
-  marcaG();
-  if(!r){$('notaBox').innerHTML=`<section class="ph"><h3>${esc(nom)}</h3><div class="note">${r===null?'OpenDota todavía no tiene suficientes partidas de este héroe en tu medalla para comparar.':'No se pudo pedir la comparación a OpenDota. Prueba en un minuto.'}</div></section>`;return}
-  const o=[...r.m].sort((a,b)=>b.p-a.p),b=o[0],w=o[o.length-1],med=$('br').selectedOptions[0].textContent;
-  const t=r.n>=65?'Muy por encima de lo normal':r.n>=55?'Mejor que lo normal':r.n>=45?'Una partida normal':r.n>=35?'Por debajo de lo normal':'Una partida difícil';
-  $('notaBox').innerHTML=`${g.id===(HG[0]||{}).id&&/^(Ganaron|Perdieron)/.test($('titulo').textContent)?'':`<h2 style="margin-bottom:10px">${g.id===(HG.find(conNota)||{}).id?'Tu última partida':'Partida del '+new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'long'})} con ${esc(nom)}</h2>`}<div class="nota"><div class="oro">${foto(by[g.own]||{})}<div><span class="n" style="--v:${r.n};--b:${r.n>=45?'var(--al)':'var(--acc)'}">${r.n}<small>de 100</small></span><b>${t}</b>50 es lo normal para ${esc(nom)}${r.rol?' de '+r.rol:''} en ${esc(med)}.<br>${[g.win?'Ganaste':'Perdiste',g.kills!==null?`${g.kills}/${g.deaths}/${g.assists}`:'',g.dur?Math.round(g.dur/60)+' min':''].filter(Boolean).join(' · ')}</div></div>
-    <div class="der">${APP.matches?`<div class="eq">${[g.radiant,g.dire].sort(a=>a.includes(g.own)?-1:1).map((t,i)=>`<span style="--c:var(--${i?'en':'al'})">${t.map(id=>picH(id,id===g.own?'yo':'')).join('')}</span>`).join('')}</div>`:''}<div class="mt">${r.m.map(x=>`<span>${x.name}</span><div class="bar"><i style="width:${Math.round(x.p*100)}%;--b:${x.p>=.45?'var(--al)':'var(--acc)'}"></i></div><span>${num(x.v)} <em>/ ${num(x.n)}</em></span>`).join('')}</div>
-    ${b.p>=.55?`<p><span class="w">Lo mejor:</span> ${esc(frase(b))}</p>`:''}${w.p<.45?`<p><span style="color:var(--acc)">Para mejorar:</span> ${esc(frase(w))} ${esc(w.tip)}</p>`:'<p>Nada quedó por debajo de lo normal.</p>'}
-    <div class="note">A la derecha: lo tuyo / lo normal en ese tiempo, ganes o pierdas.${g.hd===null?' El daño se suma cuando OpenDota procese la partida.':''}${g.mode===null?' Si fue Turbo, no la tengas en cuenta.':''}</div>
-    <div style="margin-top:14px">${!r.rol?'No sé si fuiste core o support, así que no comparé tu oro. ¿Qué jugaste?':`Te comparé como ${r.rol}${{pos:', por tu posición en el draft',lh:', por tus last hits',heroe:', por lo usual en este héroe',mano:''}[rolPor(g)[1]]}. Si no fue así, cámbialo:`}</div>
-    <div class="chips" style="margin-top:8px" data-rol="${esc(g.id)}">${['core','support'].map(x=>`<button data-r="${x}" aria-pressed="${r.rol===x}">Jugué de ${x}</button>`).join('')}</div></div></div>`;
-}
-// --- Tu progreso: la nota de tus partidas recientes, semana a semana, y lo que se repite ---
-const PG=100; // partidas que mira
-let prog=null,progK='',progN=0;
-async function cadaNota(l,avisa){ // una consulta por héroe y rol, con pausa: OpenDota admite unas 60 por minuto
-  const out=[],falla=new Set();let malas=0;
-  for(let i=0;i<l.length&&malas<3;i++){
-    const g=l[i],k=`bm${g.own}_${br}_${rolDe(g)}`,nueva=!S.get(k);
-    if(falla.has(k))continue;
-    try{const r=await nota(g);malas=0;if(r)out.push({g,...r})}catch(e){falla.add(k);malas++}
-    if(nueva){avisa(i);await new Promise(r=>setTimeout(r,350))}
-  }
-  return {l:out,corto:malas>=3};
-}
-const media=l=>l.reduce((a,b)=>a+b,0)/l.length;
-function lunes(t){const d=new Date(t*1000);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()}
-// Compara las 20 más recientes con las anteriores. Solo dice que cambió si la diferencia supera el ruido normal entre partidas
-function tendencia(l){
-  const a=l.slice(0,20).map(x=>x.n),b=l.slice(20,60).map(x=>x.n);
-  if(a.length<15||b.length<15)return null;
-  const v=x=>{const m=media(x);return x.reduce((t,y)=>t+(y-m)**2,0)/(x.length-1)/x.length},d=media(a)-media(b);
-  return {a:media(a),b:media(b),n:b.length,d,claro:Math.abs(d)>2*Math.sqrt(v(a)+v(b))};
-}
-// Lo que se repite: cuántas veces quedaste por debajo (o por encima) de lo normal. Pide más de lo que daría la suerte
-function repetido(l){
-  const cu=(l,k)=>{const p=l.map(r=>r.m.find(m=>m.k===k)).filter(Boolean).map(m=>m.p);return {n:p.length,mal:p.filter(x=>x<.5).length}};
-  const raro=(x,n,z)=>n&&(x-n/2)/Math.sqrt(n/4)>=z,mal=[],bien=[],ya=new Set();
-  for(const [k,name,,,,tip] of MET){
-    const c=cu(l,k);if(c.n<15)continue;
-    if(raro(c.mal,c.n,2.5)){mal.push({k,name,tip,n:c.n,x:c.mal,s:(c.mal/c.n-.5)*Math.sqrt(c.n)});ya.add(k)}
-    else if(raro(c.n-c.mal,c.n,2.5))bien.push({k,name,n:c.n,x:c.n-c.mal,s:(.5-c.mal/c.n)*Math.sqrt(c.n)});
-  }
-  const hs={};for(const r of l)(hs[r.g.own]=hs[r.g.own]||[]).push(r);
-  const por=[];
-  for(const [id,x] of Object.entries(hs))if(x.length>=9&&by[id])for(const [k,name,,,,tip] of MET){
-    if(ya.has(k))continue;const c=cu(x,k);
-    if(c.n>=9&&raro(c.mal,c.n,3))por.push({id:+id,k,name,tip,n:c.n,x:c.mal,s:(c.mal/c.n-.5)*Math.sqrt(c.n)});
-  }
-  const o=(a,b)=>b.s-a.s;
-  return {mal:[...mal.sort(o).slice(0,3),...por.sort(o).slice(0,2)],bien:bien.sort(o).slice(0,1)};
-}
-const menos=k=>k==='deaths'?'moriste más de lo normal':`tuviste menos ${MET.find(m=>m[0]===k)[1].toLowerCase()} de lo normal`;
-const mas=k=>k==='deaths'?'moriste menos de lo normal':`tuviste más ${MET.find(m=>m[0]===k)[1].toLowerCase()} de lo normal`;
-function grafico(l){
-  const w={};for(const r of l){const k=lunes(r.g.t);(w[k]=w[k]||[]).push(r.n)}
-  const x=Object.entries(w).map(([t,n])=>({t:+t,n:Math.round(media(n)),c:n.length})).sort((a,b)=>a.t-b.t).slice(-12);
-  if(x.length<3)return '';
-  const cel=innerWidth<560,W=cel?360:900,HH=cel?190:210,L=30,R=16,T=16,B=26,lo=Math.min(30,...x.map(p=>p.n-5)),hi=Math.max(70,...x.map(p=>p.n+5));
-  const t0=x[0].t,t1=x[x.length-1].t,X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=n=>T+(hi-n)/(hi-lo)*(HH-T-B),fe=t=>new Date(t).toLocaleDateString('es',{day:'numeric',month:'short'});
-  const pts=x.map(p=>[X(p.t).toFixed(1),Y(p.n).toFixed(1)]),mid=x[Math.floor(x.length/2)],last=x[x.length-1];
-  return `<div class="gr"><svg viewBox="0 0 ${W} ${HH}" role="group" aria-label="Nota media por semana, de ${x[0].n} a ${last.n}">
-    <line x1="${L}" x2="${W-R}" y1="${Y(50)}" y2="${Y(50)}" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="${L-6}" y="${Y(50)+4}" text-anchor="end">50</text>
-    <polyline points="${pts.map(p=>p.join()).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>
-    ${x.map((p,i)=>`<g><circle class="hit" cx="${pts[i][0]}" cy="${pts[i][1]}" r="18" fill="transparent" tabindex="0" data-tip="Semana del ${fe(p.t)}: ${p.n}, en ${p.c} ${p.c===1?'partida':'partidas'}" aria-label="Semana del ${fe(p.t)}: ${p.n}, en ${p.c} ${p.c===1?'partida':'partidas'}"/><circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="5" fill="${p.c<3?'var(--pan)':'var(--acc)'}" stroke="var(--acc)" stroke-width="2" pointer-events="none"/></g>`).join('')}
-    <text x="${pts[pts.length-1][0]}" y="${+pts[pts.length-1][1]-12}" text-anchor="end" style="fill:var(--ink);font-weight:600">${last.n}</text>
-    <text x="${L}" y="${HH-6}">${fe(x[0].t)}</text>${x.length>4?`<text x="${X(mid.t)}" y="${HH-6}" text-anchor="middle">${fe(mid.t)}</text>`:''}<text x="${W-R}" y="${HH-6}" text-anchor="end">${fe(last.t)}</text></svg></div>
-    <div class="note">Nota media de cada semana; la línea punteada es lo normal. Un punto hueco son menos de 3 partidas: pesa poco.</div>
-    <details class="note"><summary>Ver en tabla</summary>${x.map(p=>`<div>Semana del ${fe(p.t)}: ${p.n} (${p.c})</div>`).join('')}</details>`;
-}
-function verTip(e){
-  const c=e.target.closest&&e.target.closest('.hit'),g=e.target.closest&&e.target.closest('.gr');
-  document.querySelectorAll('.gr .tip').forEach(t=>t.remove());if(!c||!g)return;
-  const a=g.getBoundingClientRect(),b=c.getBoundingClientRect(),t=document.createElement('div');t.className='tip';t.textContent=c.dataset.tip;g.append(t);
-  const m=t.offsetWidth/2;t.style.left=Math.min(a.width-m,Math.max(m,b.left-a.left+b.width/2))+'px';t.style.top=(b.top-a.top+4)+'px';
-}
-// --- Tu pool ideal ---
-// Puntos sobre 50% que te da un héroe: su fuerza en tu rango, cómo le va contra lo que más sale, y tu historial con él
-function valor(id){
-  const h=by[id],tot=H.reduce((t,x)=>t+(x[br+'_pick']||0),0)||1;let L;
-  if(M)L=hw(id)+H.reduce((t,x)=>t+(x[br+'_pick']||0)/tot*pw(id,x.id),0)*5;
-  else{const p=Math.min(.7,Math.max(.3,wr(h)));L=Math.log(p/(1-p))}
-  const g=myGames(),all=Object.values(g),n=all.reduce((t,r)=>t+r.g,0),p0=n?(all.reduce((t,r)=>t+r.w,0)+25)/(n+50):.5,r=g[id],lg=p=>Math.log(p/(1-p));
-  return {base:sig(L)-.5,s:sig(L+(r?lg((r.w+100*p0)/(r.g+100))-lg(p0):0))-.5,r};
-}
-function poolIdeal(notas){
-  const usados=new Set(),nt={};for(const x of notas)(nt[x.g.own]=nt[x.g.own]||[]).push(x.n);
-  const grupo=(t,ps,n)=>{
-    const c=H.filter(h=>(PO[h.id]||[]).some(p=>ps.includes(p))&&!usados.has(h.id)).map(h=>({h,...valor(h.id),nt:nt[h.id]&&nt[h.id].length>=3?Math.round(media(nt[h.id])):null}));
-    const conoce=c.filter(x=>x.r&&x.r.g>=5),juega=conoce.filter(x=>x.s>-.005).sort((a,b)=>b.s-a.s).slice(0,n),nuevo=c.filter(x=>!x.r||x.r.g<5).sort((a,b)=>b.base-a.base)[0];
-    juega.forEach(x=>usados.add(x.h.id));if(nuevo)usados.add(nuevo.h.id);
-    return {t,juega,resta:conoce.length-conoce.filter(x=>x.s>-.005).length,nuevo:nuevo&&nuevo.base>0?nuevo:null};
-  };
-  return [grupo('Offlane',[3],2),grupo('Support y hard support',[4,5],3)];
-}
-let poolIds=[];
-function poolHtml(notas){
-  const gs=poolIdeal(notas);poolIds=gs.flatMap(g=>g.juega.map(x=>x.h.id));
-  const f=(x,n)=>`<div class="hl"><img src="${esc(img(x.h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(x.h.localized_name)}<small>${n===true?'<b style="color:var(--ink)">Para aprender</b> · ':''}${[x.r?`ganaste ${x.r.w} de ${x.r.g}`:'no lo has jugado este año',`en tu rango ${pct(x.base)}`,x.nt!==null?`nota media ${x.nt}`:''].filter(Boolean).join(' · ')}</small></span><b class="${x.s>=0?'w':'x'}">${pct(x.s)}</b></div>`;
-  return `<section class="ph pl"><h3>Tu pool ideal</h3>${gs.map(g=>`<h4>${g.t}</h4>${g.juega.map(x=>f(x)).join('')||`<div class="note">${g.resta?'Ninguno de los que juegas aquí te suma puntos hoy.':'Aún no tienes un héroe con 5 partidas en esta posición.'}</div>`}${g.nuevo?f(g.nuevo,true):''}`).join('')}
-    ${poolIds.length?`<div class="chips"><button data-pl>${poolIds.every(i=>pool.has(i))&&pool.size===poolIds.length?'Este ya es tu pool':'Usar como mi pool'}</button></div>`:''}
-    <div class="note">El número son los puntos que suma el héroe a tu probabilidad de ganar: su fuerza en tu rango en este parche, más tu historial con él. Con pocas partidas, tu historial pesa poco. “Para aprender” es el más fuerte de los que casi no juegas.</div></section>`;
-}
-async function progreso(){
-  const box=$('progBox');if(!box)return;
-  const l=(HG||[]).filter(conNota).slice(0,PG),k=[br,l.length,l.map(g=>g.id+rolDe(g)+(g.hd||'')).join()].join('|');
-  const pinta=()=>{const b=$('progBox');if(!b||!prog)return;b.innerHTML=progHtml(prog);$('poolBox').innerHTML=poolHtml(prog.l);const v=prog.l.slice(0,ven);if(v.length){$('notaMed').textContent=Math.round(media(v.map(x=>x.n)));$('notaMedT').textContent=`nota media en ${v.length} partidas; 50 es lo normal`}};
-  if(k===progK&&prog)return pinta();
-  const yo=++progN;
-  box.innerHTML='<section class="ph"><h3>Tendencia</h3><div class="note" id="progT">Comparando tus partidas…</div></section>';
-  const r=await cadaNota(l,i=>{const t=$('progT');if(t&&yo===progN)t.textContent=`Comparando tus partidas con OpenDota: ${i+1} de ${l.length}. Solo tarda la primera vez.`});
-  if(yo!==progN)return;
-  prog={...r,total:l.length};progK=r.corto?'':k;pinta();
-}
-function progHtml({l,corto,total}){
-  if(l.length<5)return `<section class="ph"><h3>Tendencia</h3><div class="note">${corto?'OpenDota no respondió. Vuelve a abrir Progreso en un minuto.':`Hacen falta al menos 5 partidas con datos para ver tu progreso; hay ${l.length}.`}</div></section>`;
-  const t=tendencia(l),{mal,bien}=repetido(l),m=Math.round(media(l.map(x=>x.n)));
-  const li=(x,b,tx)=>`<li style="--b:${b}">${x.id?`Con <b>${esc(by[x.id].localized_name)}</b>, en`:'En'} <b>${x.x} de ${x.n}</b> partidas ${tx(x.k)}.${x.tip?` <small>${esc(x.tip)}</small>`:''}</li>`;
-  const p=mal[0],obj=`<section class="ph meta"><h3>Tu prioridad en las próximas partidas</h3>${p?`<p>En <b>${p.x} de ${p.n}</b> partidas ${menos(p.k)}. La meta: que te pase en la mitad o menos.</p>${p.tip?`<p>${esc(p.tip)}</p>`:''}`:'<p>Aún no hay evidencia de un patrón que corregir. Sigue jugando igual y vuelve a mirar.</p>'}</section>`;
-  return obj+`<section class="ph"><h3>Tendencia</h3><div>Tu nota media es <b>${m}</b> en ${l.length} partidas. ${t?(t.claro?`En las últimas 20 ${t.d>0?'subiste':'bajaste'} de ${Math.round(t.b)} a ${Math.round(t.a)}.`:`En las últimas 20 no hay un cambio claro: ${Math.round(t.a)}, y antes ${Math.round(t.b)}.`):'Con unas 35 partidas ya se puede decir si vas subiendo.'}</div>${grafico(l)}
-    ${corto?`<div class="note">OpenDota cortó la consulta: se compararon ${l.length} de ${total}. Vuelve a abrir Progreso en un minuto para completarla.</div>`:''}
-    <h3 style="margin-top:14px">Lo que se repite</h3><ul class="hz">${mal.slice(1).map(x=>li(x,'var(--acc)',menos)).join('')||(p?'':'<li style="--b:var(--line)">No hay una falla que se repita más de lo que daría la suerte.</li>')}${bien.map(x=>li(x,'var(--al)',mas)).join('')}</ul>
-    <div class="note">Comparado con ${esc($('br').selectedOptions[0].textContent)}, tu mismo héroe y tu rol. Sin Turbo ni partidas de menos de 15 minutos.${l.some(x=>!x.rol)?` En ${l.filter(x=>!x.rol).length} no sé si fuiste core o support, así que ahí no comparo oro ni last hits. Puedes marcarlo con “Ver nota”.`:''}</div></section>`;
-}
-for(const ev of ['mouseover','focusin','click'])$('vHist').addEventListener(ev,verTip);
-let ven=S.get('ven',50),fil={own:'',win:'',rol:''};
-const picH=(id,c='')=>by[id]?`<img class="${c}" src="${esc(img(by[id]))}" alt="${esc(by[id].localized_name)}" title="${esc(by[id].localized_name)}" loading="lazy">`:'';
-function lista(){ // las partidas, con los filtros puestos
-  const l=HG.filter(g=>(!fil.own||String(g.own)===fil.own)&&(!fil.win||String(g.win)===fil.win)&&(!fil.rol||rolDe(g)===fil.rol));
-  $('lista').innerHTML=(l.length>50?`<div class="note">Las 50 más recientes de ${l.length}.</div>`:'')+(l.slice(0,50).map(g=>{
-    const [a,e]=g.team==='radiant'?[g.radiant,g.dire]:[g.dire,g.radiant],caros=(g.items||[]).filter(k=>IT[k]&&IT[k].cost>=1000);
-    return `<div class="g" data-m="${esc(g.id)}" ${APP.matches?'tabindex="0"':''}>${picH(g.own)}<div class="l"><b class="${g.win===null?'':g.win?'w':'x'}">${g.win===null?'Sin resultado':g.win?'Ganada':'Perdida'}</b><span>${new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>${g.p!==null?`<span class="pd">Te daba ${Math.round(g.p*100)}%</span>`:''}${g.kills!==null?`<span>${g.kills}/${g.deaths}/${g.assists}</span>`:''}${g.dur>0?`<span>${Math.round(g.dur/60)} min</span>`:''}${g.mode===23?'<span>Turbo</span>':''}</div>
-      <div class="r"><span style="--c:var(--al)">${a.map(id=>picH(id,id===g.own?'yo':'')).join('')||'sin draft'}</span><span style="--c:var(--en)">${e.map(id=>picH(id)).join('')||'sin draft'}</span></div>
-      ${caros.length?`<div class="r"><span style="--c:transparent">${caros.map(k=>`<img src="${esc(pic(IT[k].img,IT[k].dname||k))}" alt="${esc(IT[k].dname||k)}" title="${esc(IT[k].dname||k)}" loading="lazy">`).join('')}</span></div>`:''}
-      <div class="l">${g.win===null?'<button data-w="1">La gané</button><button data-w="0">La perdí</button>':''}${conNota(g)?'<button data-nota>Ver nota</button>':''}<button data-del>Borrar</button></div></div>`}).join('')||'<div class="note">Ninguna partida con esos filtros.</div>');
-  marcaG();
-}
-$('vHist').addEventListener('change',e=>{const k=e.target.dataset.f;if(k){fil[k]=e.target.value;lista()}});
-const share=(w,g)=>Math.round(w/g*100)+'%';
-const SUBS=[['nota','Partida'],['tend','Tendencia'],['her','Mis héroes'],['part','Partidas']];let subH='nota';
-function verSub(k=subH){if(APP.matches&&k==='part')k='nota';subH=k;document.querySelectorAll('#vHist .sub').forEach(x=>{x.hidden=x.dataset.s!==k&&!(APP.matches&&x.dataset.s==='part')});document.querySelectorAll('#vHist [data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===k))}
-function renderHist(){
-  const box=$('vHist');
-  if(!HG){box.innerHTML='<section class="ph">No se pudo leer el historial del servidor.</section>';return}
-  if(!HG.length){box.innerHTML='<section class="ph"><h3>Todavía no hay partidas</h3><div class="note">Se guardan solas desde la próxima que juegues con Dota conectado, y si tu perfil de OpenDota es público también se traen las del último año: los 10 héroes, el porcentaje que te dio la página y si ganaste.</div></section>';return}
-  const done=HG.filter(g=>g.win!==null),w=done.reduce((t,g)=>t+g.win,0);
-  const pr=done.filter(g=>g.p!==null),hit=pr.filter(g=>(g.p>=.5)===!!g.win).length;
-  // Partidas de antes: qué habría dicho el modelo de hoy, sin usar tu historial (sería hacer trampa)
-  const old=M?done.filter(g=>g.p===null&&g.mode===22&&g.radiant.length===5&&g.dire.length===5).map(g=>({...g,q:sig(M.intercept+g.radiant.reduce((t,x)=>t+hw(x),0)-g.dire.reduce((t,x)=>t+hw(x),0)+g.radiant.reduce((t,x)=>t+g.dire.reduce((u,z)=>u+pw(x,z),0),0)+juntos(g.radiant)-juntos(g.dire))})).map(g=>({win:g.win,q:g.team==='radiant'?g.q:1-g.q})):[];
-  const oh=old.filter(g=>(g.q>=.5)===!!g.win).length,of=old.filter(g=>g.q>=.5),oc=old.filter(g=>g.q<.5);
-  const fav=pr.filter(g=>g.p>=.5),con=pr.filter(g=>g.p<.5),sum=l=>l.reduce((t,g)=>t+g.win,0);
-  const agg=pick=>{const m={};for(const g of done)for(const id of pick(g)){const x=m[id]=m[id]||{id,g:0,w:0};x.g++;x.w+=g.win}return Object.values(m)};
-  const mis=agg(g=>g.own?[g.own]:[]).sort((a,b)=>b.g-a.g||b.w-a.w).slice(0,8);
-  const riv=agg(g=>g.team==='radiant'?g.dire:g.radiant).filter(x=>x.g>=(done.length>=100?8:3)&&x.w/x.g<.5).sort((a,b)=>a.w/a.g-b.w/b.g||b.g-a.g).slice(0,8);
-  const pic=picH;
-  const row=x=>`<div class="hl">${pic(x.id)}<span>${esc((by[x.id]||{}).localized_name||x.id)}</span><b>${x.w} de ${x.g}</b></div>`;
-  const ver=HG.find(g=>g.id===notaId&&conNota(g))||HG.find(conNota);
-  const vl=done.slice(0,ven),vw=sum(vl);
-  box.innerHTML=`<div class="seg" role="group" aria-label="Qué mirar">${SUBS.map(([k,n])=>`<button data-sub="${k}">${n}</button>`).join('')}</div>
-    <div class="sub" data-s="nota"><div id="notaBox">${ver?'':'<div class="vacia"><h2>Aquí sale tu nota</h2><p>Termina una partida con Dota conectado y Draftor la compara con lo normal para tu héroe y tu medalla.</p></div>'}</div></div><div class="sub" data-s="tend">
-    <div class="fila" style="margin-bottom:16px"><h2>Cómo vas</h2><div class="chips" role="group" aria-label="Cuántas partidas mirar">${[20,50,100].map(n=>`<button data-ven="${n}" aria-pressed="${ven===n}">Últimas ${n}</button>`).join('')}</div></div>
-    <div class="nums"><div><b>${vl.length?share(vw,vl.length):'–'}</b><small>de victorias: ${vw} de ${vl.length}</small></div>
-    <div><b id="notaMed">–</b><small id="notaMedT">nota media</small></div>
-    ${pr.length?`<div><b>${share(hit,pr.length)}</b><small>acertó el predictor: ${hit} de ${pr.length}</small></div>
-    <div><b>${fav.length?`${sum(fav)} de ${fav.length}`:'–'}</b><small>ganadas cuando te daba ventaja</small></div>
-    <div><b>${con.length?`${sum(con)} de ${con.length}`:'–'}</b><small>ganadas cuando te daba desventaja</small></div>`:''}</div>
-    <div class="note">${done.length>vl.length?`En el último año: ${w} victorias de ${done.length}. `:''}${!pr.length?'Desde tu próxima partida con la página abierta, aquí verás cuántas veces acierta el predictor.':pr.length<30?`Con ${pr.length} ${pr.length===1?'partida':'partidas'}, el acierto del predictor todavía es casi suerte: desde unas 30 empieza a decir algo.`:''}</div>
-    <div id="progBox"></div>
-    ${old.length?`<section class="ph"><h3>El modelo de hoy en tus ${old.length} partidas All Pick anteriores</h3><div>Habría acertado <b>${oh} de ${old.length}</b> (${share(oh,old.length)}). Ganaste ${of.length?`${share(sum(of),of.length)} de las ${of.length} donde te veía con ventaja`:'0 con ventaja'} y ${oc.length?`${share(sum(oc),oc.length)} de las ${oc.length} donde te veía en desventaja`:'0 en desventaja'}.</div><div class="note">Es un cálculo hacia atrás, no lo que te dijo la página antes de jugar. Si los dos últimos porcentajes son parecidos, el draft no está decidiendo tus partidas.</div></section>`:''}</div><div class="sub" data-s="her">
-    <div class="two"><section class="ph"><h3>Tus héroes</h3>${mis.map(row).join('')||'<div class="note">Aún sin datos.</div>'}</section>
-    <section class="ph"><h3>Rivales que más te ganan</h3>${riv.map(row).join('')||'<div class="note">Aparecen cuando te hayas cruzado varias veces con un héroe.</div>'}${riv.length?'<div class="note">Victorias tuyas contra cada uno.</div>':''}</section></div><div id="poolBox"></div></div><div class="sub" data-s="part">
-    <section class="ph" id="partidas"><div class="fila"><h3>Partidas</h3><div class="ctl">
-      <select data-f="own" aria-label="Héroe"><option value="">Héroe: todos</option>${[...new Set(HG.map(g=>g.own).filter(i=>by[i]))].sort((a,b)=>by[a].localized_name.localeCompare(by[b].localized_name)).map(i=>`<option value="${i}" ${fil.own===String(i)?'selected':''}>${esc(by[i].localized_name)}</option>`).join('')}</select>
-      <select data-f="win" aria-label="Resultado"><option value="">Resultado</option><option value="1" ${fil.win==='1'?'selected':''}>Ganadas</option><option value="0" ${fil.win==='0'?'selected':''}>Perdidas</option></select>
-      <select data-f="rol" aria-label="Rol"><option value="">Rol</option>${['core','support'].map(x=>`<option ${fil.rol===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
-      <div id="lista"></div><div class="note"><a href="gsi/history" download="historial-dota.json">Descargar una copia del historial</a></div></section>
-    </div>`;
-  verSub();
-  lista();
-  titular();verNota(ver);progreso();
-}
-$('vHist').addEventListener('click',async e=>{
-  const b=e.target.closest('button');
-  if(!b){const g=APP.matches&&e.target.closest('.g');if(g){verSub('nota');verNota(HG.find(x=>x.id===g.dataset.m))}return}
-  if(b.dataset.sub)return verSub(b.dataset.sub);
-  if(b.dataset.ven){ven=+b.dataset.ven;S.set('ven',ven);return renderHist()}
-  if('pl' in b.dataset){
-    if(pool.size&&!b.dataset.ok&&!(poolIds.every(i=>pool.has(i))&&pool.size===poolIds.length)){b.dataset.ok=1;b.textContent=`Reemplaza tus ${pool.size} actuales. Toca otra vez`;return}
-    pool=new Set(poolIds);S.set('pool',[...pool]);b.textContent='Listo: ya es tu pool';render();return}
-  if(b.dataset.r){const id=b.closest('[data-rol]').dataset.rol;S.set('rol'+id,b.dataset.r);await verNota(HG.find(g=>g.id===id));return progreso()}
-  const id=b.closest('.g').dataset.m;
-  if('nota' in b.dataset){await verNota(HG.find(g=>g.id===id));verSub('nota');scrollTo(0,0);return}
-  if('del' in b.dataset&&!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Borrar? Toca otra vez';return}
-  try{await ('del' in b.dataset?post('gsi/forget',{match_id:id}):post('gsi/result',{match_id:id,win:b.dataset.w==='1'}))}catch(x){}
-  loadHist();
-});
-// --- Tier list: la fuerza de cada héroe en tu rango, sin tu historial ---
-let tpos='mis';
-const NIVELES=[['S',.03],['A',.015],['B',0],['C',-.015],['D',-1]];
-function verTiers(){
-  $('tiers').hidden=false;if(!APP.matches||!ih){ih=null;$('iHead').hidden=true;$('iVs').innerHTML='';$('iBody').innerHTML=''}
-  const w=POS[tpos][1],l=H.filter(h=>!w||(PO[h.id]||[]).some(p=>w.includes(p))).map(h=>({h,v:Math.round(valor(h.id).base*1000)/1000})).sort((a,b)=>b.v-a.v);let i=0;
-  const filas=NIVELES.map(([n,min])=>{const x=[];while(i<l.length&&l[i].v>=min)x.push(l[i++]);return [n,x]}).filter(f=>f[1].length);
-  $('tiers').innerHTML=`<div class="chips">${Object.entries(POS).sort((a,b)=>'mis345 1 2all'.indexOf(a[0])-'mis345 1 2all'.indexOf(b[0])).map(([k,v])=>`<button data-tp="${k}" aria-pressed="${tpos===k}">${v[0]}</button>`).join('')}</div>
-    <div class="tl">${filas.map(([n,x])=>`<div><strong>${n}</strong><span class="hs">${x.map(({h,v})=>`<button data-id="${h.id}" class="${pool.has(h.id)?'star':''}" title="${esc(h.localized_name)}">${foto(h)}<span><b>${esc(h.localized_name)}</b>${pct(v)}</span></button>`).join('')}</span></div>`).join('')}</div>
-    <div class="note">Puntos que suma cada héroe a la probabilidad de ganar en ${esc($('br').selectedOptions[0].textContent)}${M&&M.patch?', parche '+esc(M.patch):''}. Es su fuerza en general, no solo en esa posición. Con borde dorado, los de tu pool. Toca uno para ver su ruta de compra.</div>`;
-  marcaQuick();titular();
-  if(APP.matches&&!ih&&view==='items'){const h=delPlan()||(l[0]||{}).h;if(h)showItems(h.id)}
-}
-const marcaQuick=()=>document.querySelectorAll('#iQuick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id?+b.dataset.id===ih:!ih)),marcaT=()=>document.querySelectorAll('#tiers [data-id]').forEach(b=>b.toggleAttribute('aria-current',+b.dataset.id===ih));
-$('tiers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tp){tpos=b.dataset.tp;verTiers()}else{showItems(+b.dataset.id);window.scrollTo({top:0})}});
-// Con quién y contra quién le va mejor, según tu modelo
-function relaciones(id){
-  if(!M)return '';
-  const f=(w,s)=>H.filter(h=>h.id!==id).map(h=>({e:h.id,a:sig(w(id,h.id))-.5})).filter(x=>x.a*s>.003).sort((a,b)=>(b.a-a.a)*s).slice(0,4),g=(t,l)=>l.length?`<div><h4>${t}</h4>${l.map(v=>fichita(v.e,v.a)).join('')}</div>`:'';
-  const h=g('Fuerte contra',f(pw,1))+g('Cuidado con',f(pw,-1))+g('Combina con',f(aw,1));
-  return h?`<section class="ph"><h3>Enfrentamientos</h3><div class="cx">${h}</div><div class="note">Puntos en partidas de tu rango. Con pocos datos de una pareja, el modelo la deja cerca de cero.</div></section>`:'';
-}
-$('iHead').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(!b)return;const id=+b.dataset.pt;add(id,'p');b.setAttribute('aria-pressed',pool.has(id));b.textContent=pool.has(id)?'★ En tu pool':'☆ Agregar a mi pool'});
-async function showItems(id){
-  const h=by[id];if(!h)return;
-  ih=id;if(!APP.matches)$('tiers').hidden=true;else if(!$('tiers').firstChild||$('tiers').hidden)verTiers();
-  $('iHead').hidden=false;marcaQuick();marcaT();titular();$('iDer').scrollTop=0;
-  renderVs();
-  $('iHead').innerHTML=`<img src="${esc(img(h))}" alt="" onerror="this.style.visibility='hidden'"><div><h2>${esc(h.localized_name)}</h2><div>${esc(puestos(id))}</div><div class="note" id="iSub">Cargando items…</div><div class="chips"><button data-pt="${id}" aria-pressed="${pool.has(id)}">${pool.has(id)?'★ En tu pool':'☆ Agregar a mi pool'}</button></div></div>`;
-  $('iBody').innerHTML='';
-  try{
-    await loadItemsMeta();
-    const d=await loadPop(id);
-    if(ih!==id)return;
-    const rt=rutaHtml(id);
-    $('iBody').innerHTML=relaciones(id)+(rt?`<section class="ph"><h3>Ruta de compra</h3>${rt}<div class="note">Los items grandes que más se compran con él y cuándo lo hace la mitad de la gente, en todas las medallas y posiciones. OpenDota mide hasta el minuto 30.</div></section>`:'')+(habHtml(id)?`<section class="ph"><h3>Orden de habilidades</h3>${habHtml(id)}</section>`:'')+(PH.map(([k,t],pi)=>{
-      const list=Object.entries(d[k]||{}).map(([iid,n])=>{const key=IID[iid],it=key&&IT[key];return it?{key,it,n}:null})
-        .filter(x=>x&&!x.key.startsWith('recipe_')&&(pi===0||x.it.qual!=='consumable'))
-        .sort((a,b)=>b.n-a.n).slice(0,pi===0?10:8);
-      if(!list.length)return '';
-      const max=list[0].n;
-      return `<section class="ph"><h3>${t}</h3><div class="its">${list.map(x=>`<div class="it" title="${esc(x.it.dname||x.key)}"><img src="${esc(pic(x.it.img,x.it.dname||x.key))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b><small>${x.it.cost?num(x.it.cost)+' de oro · ':''}${esc(x.n)} partidas</small><div class="bar"><i style="width:${Math.round(x.n/max*100)}%"></i></div></div></div>`).join('')}</div></section>`;
-    }).join('')||'<div class="note">OpenDota no tiene datos de items para este héroe todavía.</div>');
-    const r=myGames()[id];
-    $('iSub').textContent=`Parche ${patch||'actual'}`+(r?` · tú: ${Math.round(r.w/r.g*100)}% en ${r.g} partidas`:'');
-  }catch(e){$('iSub').textContent='No se pudieron cargar los items: '+e.message}
-}
-function setView(v){
-  view=v;document.body.dataset.v=v;document.body.classList.toggle('iv',v==='items');
-  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
-  for(const [k,id] of [['inicio','vInicio'],['estado','vEstado'],['ajustes','vAjustes'],['draft','vDraft'],['items','vItems'],['historial','vHist'],['avisos','vAvisos']])$(id).hidden=k!==v;
-  if(v==='historial')loadHist();
-  if(v==='inicio'){renderInicio();loadHist()}
-  if(v==='estado')renderEstado();
-  if(v==='ajustes')renderAjustes();
-  $('cfg').setAttribute('aria-pressed',v==='ajustes');$('gsi').setAttribute('aria-pressed',v==='estado');$('hq').value='';buscaH();
-  if(v==='avisos'){renderAv();renderVs()}
-  pie();
-  const q=[...st.a,...st.e];
-  $('iQuick').innerHTML='<button data-tl>Tier list</button>'+q.map(id=>`<button data-id="${id}" style="border-bottom:3px solid var(--${st.a.includes(id)?'mio':'suyo'})">${esc(by[id].localized_name)}</button>`).join('');
-  if(v==='items'&&H.length){const m=st.a.includes(own)?own:0;if(m&&!st.a.includes(ih))showItems(m);else if(ih)showItems(ih);else verTiers()}
-  titular();
-  try{history.replaceState(null,'','#'+v)}catch(e){}
-}
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-$('iQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.dataset.id?showItems(+b.dataset.id):verTiers()});
-
-function buscaH(){const q=$('hq').value.trim(),l=q?H.filter(h=>score(h,q)>0).sort((a,b)=>score(b,q)-score(a,q)).slice(0,24):[];$('hr').hidden=!q;$('hr').innerHTML=q?l.map(h=>celda(h)).join('')||'<div class="note">Ningún héroe con ese nombre.</div>':''}
-const abreH=id=>{$('hq').value='';buscaH();showItems(id);scrollTo(0,0)};
-$('hq').addEventListener('input',buscaH);
-$('hq').addEventListener('keydown',e=>{const f=e.key==='Enter'&&$('hr').querySelector('.h');if(f)abreH(+f.dataset.id);else if(e.key==='Escape'){$('hq').value='';buscaH()}});
-$('hr').addEventListener('click',e=>{const b=e.target.closest('.h');if(b)abreH(+b.dataset.id)});
-
-// Ctrl+Z deshace en el draft
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&view==='draft'&&!/^(INPUT|SELECT)$/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
-// --- De escritorio: barra de abajo, clic derecho, flechas y Ctrl+K ---
-const PIE={inicio:'1 a 5 cambian de pantalla',draft:'↑ ↓ recorren la lista · Enter elige · clic derecho: más opciones · Ctrl Z deshace',avisos:'Ctrl Alt R: murió Roshan · Ctrl Alt O: mostrar u ocultar el overlay',historial:'↑ ↓ recorren las partidas · clic derecho: más opciones',items:'↑ ↓ recorren los héroes · clic derecho: más opciones',ajustes:'0 vuelve a donde estabas',estado:'6 abre esta pantalla'};
-function pie(){$('pieT').textContent=PIE[view]||''}
-const ponSt=()=>(APP.matches?$('pieE'):document.querySelector('.cab .estado')).append($('st'));ponSt();
-APP.addEventListener('change',()=>{ponSt();$('tiers').innerHTML='';setView(view);if(H.length)render();if(APP.matches)secAj('ajVoz')});
-$('buscar').addEventListener('click',()=>{setView('items');$('hq').focus()});
-const M0=$('menu');let antesM=null;
-const cierraM=()=>{if(!M0.hidden){M0.hidden=true;if(antesM&&antesM.isConnected)antesM.focus({preventScroll:true})}};
-function opciones(t){ // qué se puede hacer con lo que tocaste
-  const g=t.closest('#lista .g');
-  if(g){const p=HG.find(x=>x.id===g.dataset.m);return [[esc((by[p.own]||{}).localized_name||'Partida')],['Ver nota',()=>{verSub('nota');verNota(p)}],...(by[p.own]?[['Ver héroe',()=>{setView('items');showItems(p.own)}]]:[]),0,['Borrar partida',()=>{if(!confirmaB(p.id))return}]]}
-  const e=t.closest('[data-id],[data-he]'),id=e&&+(e.dataset.id||e.dataset.he),h=by[id];if(!h)return null;
-  const puesto=[...st.a,...st.e,...st.b].includes(id),k=['a','e','b'].find(x=>st[x].includes(id)),llevo=st.a.includes(own);
-  return [[esc(h.localized_name)],...(puesto?[['Cambiar por otro',()=>{setView('draft');abreSlot(k,id)}],['Quitar del draft',()=>remove(k,id)]]:[...(!llevo&&st.a.length<5?[['Elegirlo para mí',()=>{own=id;insp=0;add(id,'a')}]]:[]),...(st.a.length<5?[['Poner en mi equipo',()=>add(id,'a')]]:[]),...(st.e.length<5?[['Poner con los rivales',()=>add(id,'e')]]:[]),['Marcar como baneado',()=>add(id,'b')]]),0,
-    ...(view==='items'&&ih===id?[]:[['Ver héroe',()=>{setView('items');showItems(id)}]]),[pool.has(id)?'Quitar de mis héroes':'Agregar a mis héroes',()=>{add(id,'p');if(view==='items'){verTiers();showItems(id)}tostada(pool.has(id)?`${h.localized_name}, en tus héroes`:`${h.localized_name} ya no está en tus héroes`)}]];
-}
-function confirmaB(id){const g=HG.find(x=>x.id===id),b=[...document.querySelectorAll('#lista .g')].find(x=>x.dataset.m===id);if(!g||!b)return;b.querySelector('[data-del]').click();b.classList.add('borra');tostada('Toca “Borrar” en la partida para confirmar.')}
-function abreM(t,x,y){
-  const l=opciones(t);if(!l)return false;
-  antesM=document.activeElement;M0.innerHTML=l.map((o,i)=>!o?'<hr>':o[1]?`<button role="menuitem" data-i="${i}">${o[0]}</button>`:`<b>${o[0]}</b>`).join('');M0.hidden=false;
-  M0.style.left=Math.max(4,Math.min(x,innerWidth-M0.offsetWidth-6))+'px';M0.style.top=Math.max(4,Math.min(y,innerHeight-M0.offsetHeight-6))+'px';
-  M0.onclick=e=>{const b=e.target.closest('button');if(b){cierraM();l[b.dataset.i][1]()}};M0.querySelector('button').focus();return true;
-}
-document.addEventListener('contextmenu',e=>{
-  if(!APP.matches||e.target.closest('input,code,a')||String(getSelection()))return;
-  e.preventDefault();cierraM();if(document.querySelector('dialog[open]'))return;
-  const r=e.target.getBoundingClientRect();abreM(e.target,e.clientX||r.left+20,e.clientY||r.top+20);
-});
-addEventListener('pointerdown',e=>{if(!M0.contains(e.target))cierraM()},true);addEventListener('blur',cierraM);addEventListener('resize',cierraM);
-M0.addEventListener('keydown',e=>{const l=[...M0.querySelectorAll('button')],i=l.indexOf(document.activeElement);if(e.key==='Escape')cierraM();else if(e.key==='ArrowDown')l[(i+1)%l.length].focus();else if(e.key==='ArrowUp')l[(i+l.length-1)%l.length].focus();else return;e.preventDefault();e.stopPropagation()});
-document.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();return $('buscar').click()}
-  if(!APP.matches||!M0.hidden||document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
-  const [caja,it]=view==='draft'?['sug','li[data-id]']:view==='historial'?['lista','.g']:view==='items'?['tiers','[data-id]']:[];if(!caja)return;
-  const l=[...$(caja).querySelectorAll(it)];if(!l.length)return;const i=l.findIndex(x=>x.hasAttribute('aria-current'));
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=Math.max(0,Math.min(l.length-1,i+(e.key==='ArrowDown'?1:-1)));l[n].click();const x=$(caja).querySelectorAll(it)[n];if(x){x.scrollIntoView({block:'nearest'});x.focus({preventScroll:true})}}
-  else if(e.key==='Enter'&&view==='draft'&&i>=0&&(document.activeElement===document.body||$('sug').contains(document.activeElement))){e.preventDefault();e.stopImmediatePropagation();const b=$('pickDetail').querySelector('[data-mas]');if(b)b.click()}
-},true);
-$('sug').addEventListener('dblclick',e=>{const b=e.target.closest('li[data-id]')&&$('pickDetail').querySelector('[data-mas]');if(b&&APP.matches)b.click()});
-pie();
-// Teclas: 1 a 6 cambian de pantalla, 0 abre Ajustes y / busca
-document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
-  const b=document.querySelectorAll('.tabs button')[+e.key-1];
-  if(e.key==='6')$('gsi').click();
-  else if(/^[1-5]$/.test(e.key)&&b){scrollTo(0,0);setView(b.dataset.v)}
-  else if(e.key==='0')$('cfg').click();
-  else if(e.key==='/'){e.preventDefault();if(view==='items')return $('hq').focus();if(view!=='draft')setView('draft');abreSlot(st.e.length<5?'e':'a')}
-});
-document.querySelectorAll('.tabs button').forEach((b,i)=>{b.title=`${b.textContent.trim()} (tecla ${i+1})`});
-
+__DOTA_ARCHIVO_10__
+cat > "$TMP/web/js/partida.js" <<'__DOTA_ARCHIVO_11__'
 // --- Avisos por voz: solo el reloj de la partida y tu propio oro ---
 // id, nombre, detalle, encendido, primera vez, cada cuánto, última, segundos antes, qué dice
 const AV=[
@@ -1802,7 +1541,7 @@ Object.assign(SIMB,{
   rosh:['#E0684C','<path fill="#E8D9B5" d="M8 8c6 22 16 34 38 34L30 64C12 52 4 30 8 8zM120 8c-6 22-16 34-38 34l16 22c18-12 26-34 22-56z"/><path fill="#C4573B" d="M36 34h56l12 38-24 46H48L24 72z"/><path fill="#93382A" d="M64 34h28l12 38-24 46H64z"/><path fill="#FFE08A" d="M34 62l24 10-18 8zM94 62L70 72l18 8z"/><path fill="#4A1A12" d="M48 94h32l-16 16z"/>'],
   alijo:['#D8A25E','<path fill="#9A6A34" d="M14 56h100v52H14z"/><path fill="#C48A48" d="M14 56c0-24 12-36 50-36s50 12 50 36z"/><path fill="#FFD98A" d="M54 48h20v26H54z"/><path fill="#6B4720" d="M60 58h8v9h-8zM14 54h40v5H14zM74 54h40v5H74z"/>']});
 SIMB.neu4=SIMB.neu;SIMB.cata2=SIMB.cata;
-const simb=k=>SIMB[k]?`<svg class="sb" viewBox="0 0 128 128" aria-hidden="true">${SIMB[k][1]}</svg>`:/^(items|abilities)\//.test(k)?`<img class="sb" src="${esc(picD(k))}" alt="" onerror="this.style.visibility='hidden'">`:'';
+const simb=k=>SIMB[k]?`<svg class="sb" viewBox="0 0 128 128" aria-hidden="true">${SIMB[k][1]}</svg>`:/^(items|abilities)\//.test(k)?`<img class="sb" src="${esc(picD(k))}" alt="" onerror="this.onerror=null;this.src=ficha('${esc(k.split('/').pop())}')">`:'';
 const BB=1500; // recompra: desde el minuto 25
 let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},compra={k:null,falta:false,ok:0,dichos:{}},avPoll=0,voz=null;
 const avVe=x=>{const k=DE[x[0]]||x[0];return av.si[k]||(x[3]&&!av.no[k])};
@@ -2026,50 +1765,45 @@ function avisar(todo=true){
   if(t&&av.on){decir(t);$('avT').dataset.u=t}
 }
 function enEspera(){ // antes de la partida: si todo está listo, y cómo arreglar lo que no
-  const s=gsiUlt||{},P=window.PROGRAMA,f=(ok,n,d,b)=>`<div><i class="pt ${ok?'ok':''}"></i><span><b>${n}</b>${d}</span>${b}</div>`;
-  return `<h2>Esperando tu partida</h2><p>Esta pantalla se abre sola cuando empieza.</p><div class="espera">${f(s.connected,s.connected?'Dota está conectado':'Dota no está conectado',s.connected?'Listo para empezar.':'Abre Dota 2, o revisa qué falta.',s.connected?'':'<button data-ve="estado">Revisar</button>')}${f(av.on,av.on?'Avisos por voz encendidos':'Avisos por voz apagados','Runas, objetivos y recompra, en voz alta.',av.on?'<button data-ve="voz">Probar</button>':'<button class="pri" data-ve="on">Encender</button>')}${P&&!P.overlay?'':f(s.overlay,s.overlay?'Overlay listo':'Overlay apagado','Lo próximo, encima del juego.',s.overlay?'<button data-ovp>Ver ejemplo</button>':'')}</div>`;
+  const s=gsiUlt||{},P=window.PROGRAMA,f=(ok,n,d,b)=>`<div><i class="pt ${ok?'ok':''}"></i><span><b>${n}</b><small>${d}</small></span>${b}</div>`;
+  return `<h2>Esperando tu partida</h2><p>Esta pantalla se abre sola cuando empieza.</p><div class="espera">${f(s.connected,s.connected?'Dota está conectado':'Dota no está conectado',s.connected?'Listo para empezar.':'Abre Dota 2, o revisa qué falta.',s.connected?'':'<button data-ir="estado">Revisar</button>')}${f(av.on,av.on?'Avisos por voz encendidos':'Avisos por voz apagados','Runas, objetivos y recompra, en voz alta.',av.on?'<button data-pvoz>Probar</button>':'<button class="pri" data-voz>Encender</button>')}${P&&!P.overlay?'':f(s.overlay,s.overlay?'Overlay listo':'Overlay apagado','Lo próximo, encima del juego.',s.overlay?'<button data-ovp>Ver ejemplo</button>':'')}</div>`;
 }
-$('vAvisos').addEventListener('click',e=>{const d=e.target.closest('[data-ir=ruta]');if(d){const h=delPlan();scrollTo(0,0);setView('items');if(h)showItems(h.id);return}const b=e.target.closest('[data-ve]');if(!b)return;({inicio:()=>{scrollTo(0,0);setView('inicio')},estado:()=>setView('estado'),voz:()=>$('avP').click(),on:()=>$('avOn').click()})[b.dataset.ve]()});
+$('avEsp').addEventListener('click',e=>{if(e.target.closest('[data-pvoz]'))$('avP').click()});
+const icoH=(src,n)=>`<img src="${esc(src)}" alt="" data-n="${esc(n)}" ${SIN}>`;
 function renderAv(){
-  const c=hora(),tk=tocada(),h=by[own],num0='<span class="note" style="margin:0">';
-  if(!$('avC')||$('avH').dataset.k!==String(own)){$('avH').dataset.k=own;$('avH').innerHTML=`${h?foto(h):''}<div><h2>${h?esc(h.localized_name):'Tu partida'}</h2><small id="avNi"></small></div><div class="dato o"><b id="avOr"></b><small>Oro</small></div><div class="dato"><b id="avC"></b><small>Reloj</small></div>`}
-  $('avC').textContent=c===null?'--:--':mmss(c);$('avOr').textContent=reloj&&reloj.g!==null&&reloj.g!==undefined?num(reloj.g):'–';
-  $('avNi').textContent=[nivel?'Nivel '+nivel:'',POS[pos]&&POS[pos][1]&&POS[pos][1].length===1?POS[pos][0]:''].filter(Boolean).join(', ');
-  $('avOn').textContent=av.on?'Silenciar avisos':'Activar avisos por voz';$('avOn').setAttribute('aria-pressed',av.on);
-  $('avT').textContent=av.on&&!tk?'Toca cualquier parte de la página para que pueda sonar.':c===null?(av.on?'Avisos activados: empiezan solos con la partida.':'Te digo en voz alta las runas, cuándo stackear y si te quedas sin recompra.'):reloj.p?'Partida en pausa.':av.on?($('avT').dataset.u?'Último aviso: '+$('avT').dataset.u:'Avisos activados.'):'Los avisos por voz están apagados.';
+  const c=hora(),tk=tocada(),h=by[own],gs=(gsiUlt||{}).connected?gsiUlt.game_state:'',pre=gs==='DOTA_GAMERULES_STATE_PRE_GAME',con=c!==null||pre&&!!h;
+  $('vAvisos').classList.toggle('sin',!con);
+  $('avF0').textContent=c!==null?(reloj.p?'En pausa':'En partida'):GS[gs]?GS[gs]:'Sin partida';$('avF0').className='chip'+(c!==null&&!reloj.p?' on':'');
+  $('avC').textContent=c===null?'--:--':mmss(c);
+  $('avOn').textContent=av.on?'Silenciar avisos':'Activar avisos';$('avOn').setAttribute('aria-pressed',av.on);
+  $('avT').textContent=av.on&&!tk?'Pulsa cualquier parte de la ventana para que pueda sonar.':c===null?(av.on?'Los avisos empiezan solos con la partida.':''):av.on?($('avT').dataset.u?'Último aviso: '+$('avT').dataset.u:'Avisos activados.'):'Los avisos por voz están apagados.';
+  // Tu héroe, tu oro y tu recompra
+  const f=c===null?null:recFalta(),oro=reloj&&reloj.g!==null&&reloj.g!==undefined?reloj.g:live&&live.gold;
+  const re=c===null?['','']:reloj.cd>0?['','Recompra en '+mmss(reloj.cd)]:f===null?['','Dota todavía no manda el costo de la recompra.']:f>0?['falta',`Para la recompra te faltan ${num(f)}`]:['w',`Recompra lista. Te sobran ${num(-f)}`];
+  pinta($('avH'),!con?'':`<div class="heroe">${h?foto(h):''}<div><small>${[nivel?'Nivel '+nivel:'',side==='1'?'Radiant':side==='-1'?'Dire':'',POS[pos]&&POS[pos][1]&&POS[pos][1].length===1?POS[pos][0]:''].filter(Boolean).join(' · ')}</small><h2 class="nom">${h?esc(h.localized_name):'Tu partida'}</h2>${re[1]?`<span class="${re[0]}">${simb('rec')}${re[1]}</span>`:''}</div><div class="dato"><b>${typeof oro==='number'?num(oro):'–'}</b><small>Oro</small></div></div>`);
   const l=[];
   if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(!CERCA[x[0]]||t-c<=CERCA[x[0]])&&!(x[0]==='noche'&&c>300&&Math.floor(c/300)%2)&&!(x[0]==='dia'&&Math.floor(c/300)%2===0))l.push([t,x[1],x[0]])}
   l.sort((a,b)=>a[0]-b[0]);
   const g=l.shift(),jun=g?l.filter(x=>x[0]===g[0]):[];for(const x of jun)l.splice(l.indexOf(x),1); // lo que cae a la vez, junto
-  $('avG').className=g&&c!==null&&g[0]-Math.floor(c)<=30?'urge':'';
-  $('avG').style.setProperty('--k',g&&c!==null?SIMB[g[2]][0]:'#2C7F8A');
-  $('vAvisos').classList.toggle('sin',c===null);
-  pinta($('avG'),c===null?enEspera():g?`<strong>${mmss(g[0]-Math.floor(c))}</strong><div class="junta">${[g,...jun].map(x=>`<span>${simb(x[2])}${esc(x[1])}</span>`).join('')}</div>`:'<p>Ya no quedan avisos de reloj. Cuida tu recompra.</p>');
-  $('avN').innerHTML=l.map(([t,n,k])=>`<div class="${t-c<=30?'y':''}">${simb(k)}<span>${esc(n)}</span><b>${mmss(t-Math.floor(c))}</b></div>`).join('');
-  const f=c===null?null:recFalta(),B=$('avB');
-  B.hidden=c===null;B.style.setProperty('--b',f===null?'var(--line)':f>0?'var(--acc)':'var(--al)');
-  B.innerHTML=c===null?'':simb('rec')+'<span>'+(reloj.cd>0?`Recompra lista en ${mmss(reloj.cd)}`:f===null?'Dota todavía no manda el costo de la recompra.':f>0?`Recompra: te faltan <b>${num(f)}</b>`:`<b>Recompra lista</b>. Te sobran ${num(-f)}`)+'</span>';
-  const uf=Math.ceil(ulFalta()),U=$('avU');U.hidden=!ul&&!sinUlti;U.style.setProperty('--b',ul&&!uf?'var(--al)':'var(--line)');
-  const UH=ul?`<img src="${esc(picD('abilities/'+ul.n,ul.n.split('_').slice(1).join(' ')))}" alt="" onerror="this.style.visibility='hidden'"><div>${uf?`Tu ulti vuelve en <b>${mmss(uf)}</b>`:'<b>Tu ulti está lista</b>'}</div>`:sinUlti?'Para ver tu ulti, descarga otra vez el archivo de Dota (.cfg) y reinicia el juego.':'';
-  if(U.dataset.k!==UH){U.innerHTML=UH;U.dataset.k=UH}
+  $('avG').className=g&&g[0]-Math.floor(c)<=30?'urge':'';
+  pinta($('avEsp'),con?'':enEspera());
+  pinta($('avG'),c===null?'<p>El reloj empieza con la partida.</p>':g?`<strong>${mmss(g[0]-Math.floor(c))}</strong><div class="junta">${[g,...jun].map(x=>`<span>${simb(x[2])}${esc(x[1])}</span>`).join('')}</div>`:'<p>Ya no quedan avisos de reloj. Cuida tu recompra.</p>');
+  pinta($('avN'),l.map(([t,n,k])=>`<div class="${t-c<=30?'y':''}">${simb(k)}<span>${esc(n)}</span><b>${mmss(t-Math.floor(c))}</b></div>`).join(''));
+  const uf=Math.ceil(ulFalta());$('avU').hidden=!con||!ul&&!sinUlti;
+  pinta($('avU'),ul?`<div class="sig">${icoH(picD('abilities/'+ul.n,ul.n.split('_').slice(1).join(' ')),ul.n)}<div>${uf?`Tu ulti vuelve en <b>${mmss(uf)}</b>`:'<b class="w">Tu ulti está lista</b>'}</div></div>`:sinUlti?'<p>Para ver tu ulti, conecta otra vez Dota en Conexión y reinicia el juego.</p>':'');
   const X=c===null?[]:[...(conVarita()?[['Usa la varita',vari+' cargas',1,'items/magic_wand']]:[]),...(olvidado()?[['En el alijo',alij.l.length===1?'1 item':alij.l.length+' items',1,'alijo']]:[]),...(ros&&!av.no.rosh&&ros.vence&&c<ros.vence?[['Aegis',mmss(ros.vence-Math.floor(c)),ros.vence-c<=60,'items/aegis']]:[]),...recargando().map(k=>[(IT[k]||{}).dname||k.replace(/_/g,' '),mmss(Math.ceil(quedan(cds[k]))),0,'items/'+k]),...(tpF!==null&&!av.no.tp?[['TP','No llevas',1,'items/tpscroll']]:[]),...(wd&&conWards()?[['Wards',quedan(wd)>0?mmss(Math.ceil(quedan(wd))):'Hay',0,'items/ward_observer']]:[])];
-  $('avX').hidden=!X.length;$('avX').innerHTML=X.map(([n,v,y,k])=>`<div class="${y?'y':''}">${simb(k)}<span>${esc(n)}</span><b>${v}</b></div>`).join('');
+  pinta($('avX'),X.map(([n,v,y,k])=>`<div class="${y?'y':''}">${simb(k)}<span>${esc(n)}</span><b>${v}</b></div>`).join(''));
   $('avRo').hidden=c===null||!!av.no.rosh;
-  if(c!==null){$('roT').textContent=Date.now()<rosMal?'No se guardó. Toca otra vez.':!ros?'Avísame cuando muera':c<ros.desde?`Puede volver en ${mmss(ros.desde-Math.floor(c))}`:c<ros.hasta?`Quizá ya volvió. Seguro en ${mmss(ros.hasta-Math.floor(c))}`:'Vivo';$('roD').hidden=!ros}
-  const K=tip&&c!==null?`${tip.i?`<img src="${esc(picD(tip.i))}" alt="" onerror="this.style.visibility='hidden'">`:''}<div><b>${esc(tip.t)}</b>${esc(tip.d)}</div>`:'';
-  if($('avK').dataset.k!==K){$('avK').innerHTML=K;$('avK').dataset.k=K}
-  const x=proximo(),rr=x&&x.lo?x:null;
-  const I=x?`<img src="${esc(pic(x.it.img,x.it.dname||x.key))}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(x.it.dname||x.key)}</b>${progress(x.key).left?`Te faltan ${num(progress(x.key).left)} de oro`:'Te alcanza ya'}${rr?`. Normal: ${cuando(rr)}`:''}${bolsa(x)}</div>`:'';
-  if($('avI').dataset.k!==I){$('avI').innerHTML=I;$('avI').dataset.k=I}
-  const s=own?toca(own):null,fresco=!!s&&s.nuevo,SH=s?`${s.img?`<img src="${esc(pic(s.img,s.nom))}" alt="" onerror="this.style.visibility='hidden'">`:''}<div>${s.ya?s.hechos?'Tienes un punto: sube':`Nivel ${s.n}, sube`:`En el nivel ${s.n}, sube`}<b>${esc(s.nom)}</b>${s.sig?'Después: '+esc(s.sig):''}</div>`:'';
-  if($('avS').dataset.k!==SH){$('avS').innerHTML=SH;$('avS').dataset.k=SH}
-  $('avS').classList.toggle('nuevo',fresco);
-  const LL=own?habHtml(own,s?s.i:-1,s&&s.hechos):'',LH=LL?`<h2 class="sec">Qué subir con ${esc((h||{}).localized_name||'tu héroe')}</h2>${LL}`:'';
-  if($('avL').dataset.k!==LH){$('avL').innerHTML=LH;$('avL').dataset.k=LH}
-  const R=own&&pop[own]&&Object.keys(IT).length?rutaHtml(own,x&&x.key):'',RH=R?`<h2 class="sec">Tu ruta con ${esc((h||{}).localized_name||'tu héroe')}</h2>${R}<div class="note">Cuándo lo compra la mitad de la gente, en todas las medallas.</div>`:'';
-  if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
-  if(c===null&&view==='avisos')renderPlan();
-  titular();
+  if(c!==null){$('roT').textContent=Date.now()<rosMal?'No se guardó. Prueba otra vez.':!ros?'Regístralo cuando muera':c<ros.desde?`Puede volver en ${mmss(ros.desde-Math.floor(c))}`:c<ros.hasta?`Quizá ya volvió. Seguro en ${mmss(ros.hasta-Math.floor(c))}`:'Vivo';$('roD').hidden=!ros}
+  pinta($('avK'),tip&&c!==null?`<div class="sig">${tip.i?icoH(/^heroes\//.test(tip.i)?img(H.find(x=>x.name==='npc_dota_hero_'+tip.i.slice(7))):picD(tip.i),tip.t):''}<div><small>Consejo</small><b>${esc(tip.t)}</b><p>${esc(tip.d)}</p></div></div>`:'');
+  const x=con?proximo():null,px=x&&progress(x.key);
+  pinta($('avI'),!con?'':x?`<div class="sig grande">${icoH(pic(x.it.img,x.it.dname||x.key),x.it.dname||x.key)}<div><small>Siguiente compra</small><b>${esc(x.it.dname||x.key)}</b><p>${px.left?`Te faltan ${num(px.left)} de oro`:'<span class="w">Te alcanza ya</span>'}${x.lo?`. Lo normal: ${cuando(x)}`:''}</p></div></div>${bolsa(x)}`:`<small>Siguiente compra</small><p>${!live||!live.items?'Dota no está enviando tus items. Conéctalo otra vez en Conexión y reinicia el juego.':Object.keys(IT).length?'No hay una compra pendiente en tu ruta.':'Cargando los items…'}</p>`);
+  const s=con&&own?toca(own):null;
+  pinta($('avS'),s?`<div class="sig">${s.img?icoH(pic(s.img,s.nom),s.nom):''}<div><small>${s.ya?s.hechos?'Tienes un punto sin usar':`Nivel ${s.n}`:`En el nivel ${s.n}`}</small><b>Sube ${esc(s.nom)}</b>${s.sig?`<p>Después: ${esc(s.sig)}</p>`:''}</div></div>`:'');
+  $('avS').classList.toggle('urge',!!s&&s.nuevo);
+  const LL=con&&own?habHtml(own,s?s.i:-1,s&&s.hechos):'';pinta($('avL'),LL?`<h2>Habilidades y talentos</h2>${LL}`:'');
+  const R=con&&own&&pop[own]&&Object.keys(IT).length?rutaHtml(own,x&&x.key):'';pinta($('avR'),R?`<h2>Tu ruta de compra</h2>${R}<div class="note">Cuándo lo compra la mitad de la gente, en todas las medallas. Fuente: OpenDota.</div>`:'');
+  $('avPl').hidden=con;if(!con&&view==='avisos')renderPlan();
 }
 const UNI=Object.fromEntries([['ulti','<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>'],['item','<path d="M4 8h16l-1 12H5zM8 8a4 4 0 0 1 8 0"/>'],['tips','<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z"/>']].map(([k,d])=>[k,`<svg class="sb li" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
 const FILAS=[...AV.filter(x=>!DE[x[0]]).map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['recl','Recompra lista','Cuando termina su enfriamiento y tienes el oro',!av.no.recl],['rosh','Roshan y Aegis','Cuando vence el Aegis y cuándo puede volver Roshan',!av.no.rosh],['alijo','Alijo','Si dejas items en la base 45 segundos o más',!av.no.alijo],['vari','Varita','Con poca vida y 8 cargas o más',!av.no.vari],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]];
@@ -2080,31 +1814,34 @@ function preDe(){const on=FILAS.map(f=>f[0]).filter(avOn);return on.length===FIL
 function pintaPre(){const y=preDe();pinta($('avPre'),PRE.map(([k,n,d])=>`<button data-pre="${k}" aria-pressed="${y===k}">${n}<small>${d}</small></button>`).join(''))}
 $('avPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.pre,ks=FILAS.map(f=>f[0]),de=l=>Object.fromEntries(l.map(x=>[x,1]));
   av.no=k==='esen'?de(ks.filter(x=>!ESEN.includes(x))):{};av.si=k==='esen'?de(ESEN):k==='todo'?de(ks):{};
-  S.set('avisos',av);$('avO').querySelectorAll('input').forEach(i=>{i.checked=avOn(i.dataset.a)});pintaPre();document.querySelector(`#avPre [data-pre=${k}]`).focus()});
+  S.set('avisos',av);pintaAvisos();document.querySelector(`#avPre [data-pre=${k}]`).focus()});
 $('avO').innerHTML=GRUPOS.map(([t,l])=>`<h4>${t}</h4><div class="op">${l.map(k=>FILAS.find(f=>f[0]===k)).map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}>${simb({ulti:'',cds:'items/blink',tp:'items/tpscroll',wards:'items/ward_observer',recl:'rec',vari:'items/magic_wand'}[k]||k)||UNI[k]}<span>${n}<small>${d}</small></span></label>`).join('')}</div>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);pintaPre()});
 $('roI').innerHTML=simb('rosh');$('roM').addEventListener('click',()=>roshan('murio'));$('roD').addEventListener('click',()=>roshan('deshacer'));
-$('avV').value=av.vol;
+$('avV').value=av.vol;$('avV').addEventListener('input',e=>{$('avVn').textContent=e.target.value+'%'});
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av);barraVoz()});
 $('avF').checked=!!av.flecha;$('avF').addEventListener('change',e=>{av.flecha=e.target.checked;S.set('avisos',av)});
 $('avZ').addEventListener('change',e=>{av.voz=e.target.value;S.set('avisos',av);eligeVoz();if(window.speechSynthesis)speechSynthesis.cancel();decir('En 20 segundos, runas de oro')});
 $('avP').addEventListener('click',()=>decir('En 20 segundos, runa de poder y runas de oro'));
-$('avOn').addEventListener('click',()=>{av.on=!av.on;S.set('avisos',av);if(av.on)decir('Avisos activados');else if(window.speechSynthesis)speechSynthesis.cancel();renderAv();barraVoz()});
+$('avOn').addEventListener('click',()=>ponVoz());
+function ponVoz(){av.on=!av.on;S.set('avisos',av);if(av.on)decir('Avisos activados');else if(window.speechSynthesis)speechSynthesis.cancel();renderAv();barraVoz();if(view==='estado')renderEstado()}
+function pintaAvisos(){$('avO').querySelectorAll('input').forEach(i=>{i.checked=avOn(i.dataset.a)});$('avF').checked=!!av.flecha;eligeVoz();pintaPre();renderAv();barraVoz()}
 // Con Dota encima, el navegador frena los temporizadores de la página; los de un worker no
 let pulso=0,segundo=null;
 function latido(){ // cuatro veces por segundo: el reloj; una vez por segundo: lo demás
-  const c=hora(),s=c===null?null:Math.floor(c),todo=++pulso%4===0;
+  const c=hora(),s=c===null?null:Math.floor(c)+(reloj.p?'p':''),todo=++pulso%4===0;
   avisar(todo);if(view==='avisos'&&(s!==segundo||s===null&&todo))renderAv();
   segundo=s;if(!todo)return;
   if(document.hidden&&++avPoll%(av.on||ovOn?1:8)===0)pollGsi(true);
 }
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'])));w.onmessage=latido}catch(e){setInterval(latido,250)}
-
+__DOTA_ARCHIVO_11__
+cat > "$TMP/web/js/plan.js" <<'__DOTA_ARCHIVO_12__'
 // --- Plan: qué comprar y qué pasa en el mapa en los primeros 30 minutos, con el héroe que elijas ---
 const ELENCO=['dragon_knight','lina','bounty_hunter','sniper','spirit_breaker']; // si todavía no hay historial
 const corto=h=>h.name.replace('npc_dota_hero_','');
 const MAPA=[['Runas de río',['agua','poder']],['Runas de oro',['oro']],['Sabiduría',['sab']],['Tormentor',['torm']],['Neutrales',['neu']],['Catapulta',['cata','cata2']]];
-let planH=0,inK='',planK='';
+let planH=0,planK='';
 // Los que más juegas
 function elenco(){
   const l=Object.entries(myGames()).filter(([i])=>by[i]).sort((a,b)=>b[1].g-a[1].g).map(([i])=>by[i]);
@@ -2112,7 +1849,8 @@ function elenco(){
   return l.slice(0,5);
 }
 const delPlan=()=>by[planH]||by[st.a.includes(own)?own:0]||elenco()[0];
-function barraVoz(){const i=$('ajV');i.setAttribute('aria-checked',av.on);i.textContent=av.on?'Encendidos':'Apagados';if(view==='inicio')renderAhora();$('avV').value=av.vol}
+// Un solo interruptor de voz, aunque salga en varias pantallas
+function barraVoz(){document.querySelectorAll('[data-voz]').forEach(b=>b.setAttribute('aria-checked',av.on));$('ajV').textContent=av.on?'Encendidos':'Apagados';pinta($('voz'),I(av.on?'voz':'muda'));$('voz').title=av.on?'Avisos por voz encendidos':'Avisos por voz apagados';$('avV').value=av.vol;$('avVn').textContent=av.vol+'%'}
 function tira(h,r){
   const X=t=>(Math.min(1800,t)/18).toFixed(2);
   const compras=r===null?'<div class="fl"><span></span><div><em style="left:8px">Cargando la ruta…</em></div></div>':r.length?r.map(x=>{
@@ -2129,250 +1867,408 @@ function tira(h,r){
 }
 function renderPlan(){ // los primeros 30 minutos, mientras esperas la partida
   const h=delPlan();if(!h)return;
+  const l=elenco(),op=x=>`<option value="${x.id}">${esc(x.localized_name)}</option>`;
+  pinta($('inH'),`<option value="${h.id}" hidden selected>${esc(h.localized_name)}</option><optgroup label="Los que más juegas">${l.filter(x=>x!==h).map(op).join('')}</optgroup><optgroup label="Todos">${H.filter(x=>x!==h).map(op).join('')}</optgroup>`);$('inH').value=h.id;
   $('avPt').textContent=`Tus primeros 30 minutos con ${h.localized_name}`;
   const k=()=>h.id+'|'+!!(tiempos[h.id]&&Object.keys(IT).length),dibuja=()=>{planK=k();$('inL').innerHTML=tira(h,tiempos[h.id]&&Object.keys(IT).length?ruta(h.id):null)};
   if(planK!==k()){dibuja();cargaRuta(h).then(()=>{if(delPlan()===h)dibuja()})}
 }
 const cargaRuta=h=>tiempos[h.id]&&Object.keys(IT).length?Promise.resolve():Promise.all([loadItemsMeta(),tiempos[h.id]||loadTiempos(h.id)]).catch(()=>{});
 const yaJugado=g=>!!g&&g.win!==null&&!!lastMatch&&String(g.id)===String(lastMatch); // el draft guardado es de la partida que ya terminó
-// Lo de arriba en Inicio: qué hacer ahora, con un solo botón principal
+// --- Plan: a quién jugar, qué banear, cómo vas y qué está fuerte ---
+// Aviso de arriba: solo sale si hay algo que hacer ya
 function renderAhora(){
   const P=window.PROGRAMA,s=gsiUlt||{},g=HG&&HG[0],n=yaJugado(g)?0:st.a.length+st.e.length,on=!!s.connected,falta=P&&(P.cuenta===null||!P.cfg||!P.opcion)&&!on;
-  const [t,d,b,ir,c]=falta?['Termina de conectar Dota','Son cuatro pasos cortos y solo se hace una vez.','Continuar','estado','acc']
+  const x=falta?['Termina de conectar Dota','Son cuatro pasos cortos y solo se hace una vez.','Continuar','estado','acc']
     :reloj?['Estás en partida','Tus tiempos, tu oro y qué comprar.','Ver la partida','avisos','al']
-    :n&&n<10?[`Draft en curso: ${n} de 10`,'Te digo a quién elegir con lo que ya salió.','Seguir el draft','draft','al']
-    :g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<7200?[`${g.win?'Ganaste':'Perdiste'} con ${by[g.own].localized_name}`,'Mira tu nota y qué mejorar para la próxima.','Ver mi nota','historial','al']
-    :on?['Todo listo. Busca partida','Draftor cambia solo de pantalla cuando empiece el draft.','Abrir el draft','draft','al']
-    :['Abre Dota 2 para empezar','Draftor se conecta solo. Mientras tanto puedes practicar un draft.','Practicar un draft','draft','acc'];
-  $('inS').style.setProperty('--t',`var(--${c})`);
-  pinta($('inS'),`<div><h1>${esc(t)}</h1><p>${d}</p><button class="pri" data-ir="${ir}">${b}</button></div><ul class="lis"><li><b>Dota</b>${on?'<span class="w">Conectado</span>':'<button class="lnk" data-ir="estado">Sin conectar</button>'}</li><li><b>Avisos por voz</b><button class="sw" data-voz role="switch" aria-checked="${av.on}" aria-label="Avisos por voz">${av.on?'Encendidos':'Apagados'}</button></li>${P&&!P.overlay?'':`<li><b>Overlay</b>${s.overlay?'<button class="lnk" data-ovp>Ver ejemplo</button>':'<span>Apagado</span>'}</li>`}</ul>`);
+    :n&&n<10?[`Draft en curso: ${n} de 10`,'Mira a quién elegir con lo que ya salió.','Seguir el draft','draft','al']
+    :g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<7200?[`${g.win?'Ganaste':'Perdiste'} con ${esc(by[g.own].localized_name)}`,'Mira tu nota y qué mejorar para la próxima.','Ver mi nota','historial','al']:null;
+  $('inS').hidden=!x;if(!x)return;
+  $('inS').style.setProperty('--t',`var(--${x[4]})`);pinta($('inS'),`<i class="pt"></i><b>${x[0]}</b><span>${x[1]}</span><div class="aire"></div><button data-ir="${x[3]}">${x[2]}${I('sigue')}</button>`);
 }
 for(const e of ['programa','dota'])addEventListener(e,()=>{if(view==='inicio')renderAhora()});
-async function renderInicio(){
-  const l=elenco(),h=delPlan(),mg=myGames(),n=yaJugado(HG&&HG[0])?0:st.a.length+st.e.length,g=HG&&HG.find(conNota),done=(HG||[]).filter(g=>g.win!==null).slice(0,20);
-  if(h&&!l.includes(h))l.unshift(h);
-  renderAhora();
-  const op=x=>`<option value="${x.id}">${esc(x.localized_name)}</option>`;
-  pinta($('inH'),h?`<option value="${h.id}" hidden selected>${esc(h.localized_name)}</option><optgroup label="Los que más juegas">${l.slice(0,5).filter(x=>x!==h).map(op).join('')}</optgroup><optgroup label="Todos">${H.filter(x=>x!==h).map(op).join('')}</optgroup>`:'<option>…</option>');
-  pinta($('inP'),Object.entries(POS).map(([k,v])=>`<option value="${k}">${k==='all'?'Cualquier posición':k==='mis'?'Mis posiciones':v[0]}</option>`).join(''));$('inP').value=String(pos);
-  const B=H.length&&!n?banList():{l:[],n:0};
-  pinta($('inB'),n?`<p class="note">Ya hay un draft con ${n} de 10 héroes.</p>`:B.l.length?B.l.slice(0,3).map(x=>`<button class="cara3" data-he="${x.h.id}">${foto(x.h)}<b>${esc(x.h.localized_name)}</b><span class="x">te quita ${dec(x.baja*100)} puntos</span></button>`).join(''):'<p class="note">Elige tres héroes tuyos y te digo cuáles les ganan.</p><button data-dpool>Elegir mis héroes</button>');
-  const compras=()=>{const r=h&&tiempos[h.id]&&Object.keys(IT).length?ruta(h.id):null;if(APP.matches&&h)return pinta($('inC'),`<div class="tira">${tira(h,r)}</div>`);pinta($('inC'),!r?'<p class="note">Cargando…</p>':r.slice(0,3).map(x=>`<div class="cara3 it1"><img src="${esc(pic(x.it.img,x.it.dname||x.key))}" alt=""><b>${esc(x.it.dname||x.key)}</b><strong>${cuando(x)}</strong></div>`).join('')||'<p class="note">OpenDota no tiene tiempos para este héroe todavía.</p>')};
-  compras();if(h&&!(tiempos[h.id]&&Object.keys(IT).length))cargaRuta(h).then(()=>{if(delPlan()===h)compras()});
-  const gan=done.filter(g=>g.win).length;
-  pinta($('inR'),done.length?`<div class="rch" role="img" aria-label="Ganaste ${gan} de tus últimas ${done.length} partidas">${[...done].reverse().map(g=>`<i class="${g.win?'':'p'}"></i>`).join('')}</div><p>Ganaste ${gan} de las últimas ${done.length}.</p>`:'<p class="note">Tus partidas salen aquí después de jugar.</p>');
-  titular();
-  const k=g?g.id+br+rolDe(g):'',N=$('yoN');if(k&&k===inK)return;
-  inK=k;N.innerHTML=g?'<p>Calculando tu última nota…</p>':'';
-  if(!g)return;
-  let r=null;try{r=await nota(g)}catch(e){if(inK===k)inK=''}
-  if(k!==(inK||k))return;
-  const w=r&&[...r.m].sort((a,b)=>a.p-b.p)[0];
-  N.innerHTML=r?`<b>${r.n}</b><p>${g.win?'Ganaste':'Perdiste'} con ${esc((by[g.own]||{}).localized_name||'')}<small>Tu última nota. 50 es lo normal.</small></p>${w&&w.p<.45?`<div class="mej"><h3>Para la próxima</h3><p>${esc(w.tip)}</p><small>${esc(frase(w))}</small></div>`:''}`:'<p>La última quedó sin nota: faltan datos para comparar.</p>';
+// Tres héroes para la posición elegida: de los tuyos si hay tres o más; si no, los más fuertes de la medalla
+const MINIMO=200; // partidas en la medalla para mostrar un porcentaje de victorias
+function recomendados(){
+  const w=(POS[pos]||POS.mis)[1],c=H.filter(h=>(!w||(PO[h.id]||[]).some(p=>w.includes(p)))&&!st.b.includes(h.id)).map(h=>({h,...valor(h.id)}));
+  const mios=c.filter(x=>pool.has(x.h.id)||x.r&&x.r.g>=5),propio=mios.length>=3;
+  return {propio,l:(propio?mios:c.filter(x=>(x.h[br+'_pick']||0)>=MINIMO)).sort(propio?(a,b)=>b.s-a.s:(a,b)=>b.base-a.base).slice(0,3)};
 }
-$('vInicio').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if('voz' in b.dataset)return $('avOn').click();
-  if(b.dataset.he){scrollTo(0,0);setView('items');showItems(+b.dataset.he);return}
-  if(b.dataset.ir==='ruta'){const h=delPlan();setView('items');if(h)showItems(h.id);return}
-  if(b.dataset.ir){scrollTo(0,0);setView(b.dataset.ir)}
-});
-$('inH').addEventListener('change',e=>{planH=+e.target.value;renderInicio()});
-$('inP').addEventListener('change',e=>{pos=e.target.value;posMano=true;posAuto=false;S.set('pos',pos);render()});
-$('ajV').addEventListener('click',()=>$('avOn').click());
-
-// --- Conexión: qué está funcionando y qué falta. El programa de escritorio agrega lo suyo en window.PROGRAMA ---
-let gsiUlt=null; // lo último que respondió el receptor; false si no responde
-const HACE=t=>t<60?`Hace ${Math.round(t)} s`:t<3600?`Hace ${Math.round(t/60)} min`:'Hace más de una hora';
-function renderEstado(){
-  const s=gsiUlt||{},P=window.PROGRAMA,on=!!s.connected,pk=s.picks,l=[];
-  const falta=P&&!P.cfg?'Toca Conectar en los pasos.':P&&!P.opcion?'Falta la opción de lanzamiento: mira los pasos.':'';
-  l.push(['Dota',on?'ok':falta?'ojo':'',on?'Conectado':falta?'Sin conectar':'Esperando',on?'':falta||'Abre Dota 2 (o reinícialo) y deja esta ventana abierta.']);
-  l.push(['Último dato de Dota',on?'ok':'',typeof s.age==='number'?HACE(s.age):'Ninguno todavía','']);
-  l.push(['Partida',on&&GS[s.game_state]?'ok':'',on&&GS[s.game_state]?GS[s.game_state][0].toUpperCase()+GS[s.game_state].slice(1):'Ninguna','']);
-  l.push(['Lector de héroes',...(P&&!P.lector?['ojo','No funciona con Wayland','Entra a tu sesión con X11 o escribe los héroes a mano.']:pk&&(pk.version||1)<LECTOR?['ojo','Lector viejo','Descarga lector.py otra vez.']:pk&&pk.age<15?['ok','Leyendo la pantalla','']:['','En espera','Solo lee durante la selección de héroes.'])]);
-  l.push(['Overlay sobre el juego',...(s.overlay?['ok','Encendido','']:P&&!P.overlay?['','Solo existe en Windows','']:['','Apagado',P?'Se abre solo. Si sigue apagado en un minuto, cierra y abre el programa.':'Abre iniciar-lector.bat en tu PC.'])]);
-  l.push(['Avisos por voz',...(muda()?['ojo','En silencio','Toca cualquier parte de la página.']:av.on?['ok','Encendidos','']:['','Apagados','Se encienden en Ajustes.'])]);
-  l.push(['Tus partidas públicas',...({ok:['ok',apodo?`Cuenta de ${apodo}`:'Se ven bien',''],sin:['ojo','Sin cuenta',P?'Pon tu cuenta en los pasos.':'Pon tu ID en Ajustes.'],privada:['ojo','No se ven tus partidas','En Dota: Ajustes, Social, activa “Expose Public Match Data”.'],error:['ojo','OpenDota no respondió','Se intenta otra vez al abrir la página.']}[cuentaOk]||['','Revisando…',''])]);
-  l.push(['Modelo de tu rango',M?'ok':'',M?`Entrenado con ${num(M.matches)} partidas`:'Todavía no está',M?'':'Mientras tanto se usan los winrates de OpenDota.']);
-  pinta($('esL'),l.map(([n,c,v,h])=>`<li class="${c}"><i class="pt ${c}"></i><div><small>${n}</small><b>${esc(v)}</b>${h?`<em>${esc(h)}</em>`:''}</div></li>`).join(''));
-  const [c,t,d]=gsiUlt===false?['mal','Sin conexión','El programa que recibe los datos de Dota no responde.']:on?['ok','Funcionando','Dota está enviando tus datos.']:falta?['ojo','Falta un paso',falta]:['','Esperando a Dota',P?'Dota todavía no ha enviado nada. Ábrelo; si ya estaba abierto, ciérralo y ábrelo otra vez.':'Abre Dota 2. Si no se conecta, revisa los pasos.'];
-  $('esR').style.color=c?`var(--${{ok:'al',ojo:'acc',mal:'en'}[c]})`:'';pinta($('esR'),t);$('esD').textContent=d;
+const contraDe=(id,s)=>M?H.filter(x=>x.id!==id).map(x=>({h:x,a:sig(pw(id,x.id))-.5})).filter(x=>x.a*s>.005).sort((a,b)=>(b.a-a.a)*s).slice(0,3):[];
+const suma=l=>junta(l.map(x=>x.localized_name||x.h.localized_name));
+let cual=0,banK='',fallo='';
+function renderBanner(){
+  const B=$('inBan'),{l,propio}=recomendados();
+  if(!l.length){pinta(B,`<div class="btx"><small>Plan</small><h1 class="nom">Draftor</h1><p>${H.length?'Ningún héroe tiene datos suficientes en esta medalla y posición. Prueba con otra.':fallo?'No se pudieron cargar los héroes: OpenDota no respondió y no hay una copia guardada.':'Cargando los héroes…'}</p>${H.length?selPlan():fallo?'<button class="pri" data-otra>Probar otra vez</button>':''}</div>`);banK='';ponSel();return}
+  cual=Math.min(cual,l.length-1);
+  const x=l[cual],h=x.h,g=h[br+'_pick']||0,f=contraDe(h.id,1),d=contraDe(h.id,-1);
+  const por=[x.r?`Ganaste ${x.r.w} de ${x.r.g} con este héroe.`:'',f.length?`Fuerte contra ${suma(f.slice(0,2))}.`:'',d.length?`Cuidado con ${suma(d.slice(0,1))}.`:''].filter(Boolean).join(' ')||'Es de los que más puntos suma en tu medalla.';
+  if(!B.querySelector('.btx.ok'))B.innerHTML='<div class="escs" aria-hidden="true"></div><div class="brs" aria-hidden="true"></div><div class="btx ok"></div><div class="cambia"></div>',B._h='';
+  const T=B.querySelector('.btx'),nuevo=banK&&banK!==String(h.id);
+  pintaFoco(T,`<small>${propio?`De los tuyos en ${esc(med())}`:`Datos globales de ${esc(med())}`}</small><h1 class="nom">${esc(h.localized_name)}</h1>${selPlan()}<p>${esc(por)}</p><p class="cifra">${g>=MINIMO?`<b class="${wr(h)>=.5?'w':'x'}">${dec(wr(h)*100)}% de victorias</b> en ${num(g)} partidas de ${esc(med())}`:`OpenDota no tiene partidas suficientes de ${esc(med())} para dar un porcentaje.`}</p><div class="ctl"><button class="pri" data-abre="${h.id}">Abrir draft${I('sigue')}</button><button class="fant" data-he="${h.id}">Ver ficha</button></div>`);ponSel();
+  pintaFoco(B.querySelector('.cambia'),`<span aria-live="polite"><b>0${cual+1}</b> / 0${l.length}</span><button class="fant" data-pasa="-1" aria-label="Héroe anterior">${I('antes')}</button><button class="fant" data-pasa="1" aria-label="Héroe siguiente">${I('despues')}</button>`);
+  if(banK===String(h.id))return;banK=String(h.id);
+  const E=B.querySelector('.escs'),viejas=[...E.children];
+  if(arte){const im=new Image();im.alt='';im.className=ESCENAS.has(h.id)&&RET?'esc':'esc cov';im.onerror=()=>im.remove();im.src=escena(h);E.append(im);if(nuevo&&mueveOk())im.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'})}
+  if(nuevo&&mueveOk()){T.querySelector('h1').animate([{opacity:0,transform:'translateX(-10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});setTimeout(()=>viejas.forEach(v=>v.remove()),330)}else viejas.forEach(v=>v.remove());
 }
-addEventListener('programa',()=>{if(view==='estado')renderEstado()});
-$('esV').addEventListener('click',()=>$('avP').click());
-$('esO').addEventListener('click',async()=>{const b=$('esO');b.textContent='Revisando…';if(cuentaOk!=='ok')loadMe();await pollGsi();b.textContent='Revisar otra vez'});
-
-// --- Dota (GSI) envía tu héroe, tu lado y la fase; el lector de pantalla, las 10 casillas y los bans ---
-const LECTOR=2,LECTOR_NUEVO=3,SEL='DOTA_GAMERULES_STATE_HERO_SELECTION',DRAFT=[SEL,'DOTA_GAMERULES_STATE_STRATEGY_TIME'];
-let gsiLast=S.get('gs',''),gsiTimer=0,visto=false;const conHash=location.hash.length>1;
-const GS={[SEL]:'selección de héroes',DOTA_GAMERULES_STATE_STRATEGY_TIME:'estrategia',DOTA_GAMERULES_STATE_PRE_GAME:'pre-partida',DOTA_GAMERULES_STATE_GAME_IN_PROGRESS:'en partida',DOTA_GAMERULES_STATE_POST_GAME:'post-partida',DOTA_GAMERULES_STATE_WAIT_FOR_PLAYERS_TO_LOAD:'cargando'};
-const pill=(t,on)=>{$('gsi').textContent=t;$('gsi').className='pill'+(on?' on':'')};
-function syncReader(pk,team){
-  const other=team==='radiant'?'dire':'radiant',want={};
-  for(const id of pk.bans||[])want[id]='b';
-  for(const id of pk[team]||[])if(id>0)want[id]='a';
-  for(const id of pk[other]||[])if(id>0)want[id]='e';
+const selPlan=()=>`<div class="ctl"><select data-pp aria-label="Posición">${opcionesPos()}</select><select data-pb aria-label="Medalla">${$('br').innerHTML}</select></div>`;
+function ponSel(){const a=$('inBan').querySelector('[data-pp]'),b=$('inBan').querySelector('[data-pb]');if(a){a.value=String(pos);b.value=br}}
+$('inBan').addEventListener('change',e=>{cual=0;if('pp' in e.target.dataset)ponPos(e.target.value);else ponBr(e.target.value)});
+$('inBan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('otra' in b.dataset)return init();if(b.dataset.pasa){const n=recomendados().l.length;cual=(cual+ +b.dataset.pasa+n)%n;renderBanner()}else if(b.dataset.abre)verEnDraft(+b.dataset.abre)});
+// Profundidad del fondo y brasas: solo con el Plan a la vista y el movimiento encendido
+let pxT=0;
+$('inBan').addEventListener('pointermove',e=>{if(pxT||!mueveOk())return;pxT=requestAnimationFrame(()=>{pxT=0;const r=$('inBan').getBoundingClientRect(),f=(v,a,b)=>((v-a)/b*-14+7).toFixed(1)+'px';$('inBan').style.setProperty('--mx',f(e.clientX,r.left,r.width));$('inBan').style.setProperty('--my',f(e.clientY,r.top,r.height))})});
+function brasas(){
+  const c=$('inBan').querySelector('.brs');if(!c)return;
+  if(view!=='inicio'||!mueveOk()){c.textContent='';return}
+  if(!c.firstChild)c.innerHTML=Array.from({length:22},(_,i)=>`<i style="left:${(30+(i*37)%69)}%;top:${45+(i*23)%55}%;animation-delay:${-(i*.7%6).toFixed(1)}s;animation-duration:${5+i%4}s"></i>`).join('');
+}
+document.addEventListener('visibilitychange',brasas);
+const fila=(h,v,c,t='')=>`<button class="fil" data-he="${h.id}">${foto(h)}<span>${esc(h.localized_name)}${t?`<small>${t}</small>`:''}</span><b class="${c}">${v}</b></button>`;
+function renderInicio(){
+  renderAhora();renderBanner();brasas();if(!H.length)return;
+  const B=banList(),re=recomendados().l[cual],dif=re?contraDe(re.h.id,-1):[];
+  pinta($('inB'),B.l.length?`<p class="note">Los que más bajan tus probabilidades con ${pool.size?'tu pool':'los héroes que más juegas'} (${B.n})</p>${B.l.slice(0,3).map(x=>fila(x.h,`−${dec(x.baja*100)}`,'x',enCien(x.sale))).join('')}<p class="note">Puntos de probabilidad, según ${M?'el modelo de':'los winrates de'} ${esc(med())}.</p>`
+    :dif.length?`<p class="note">Rivales difíciles para ${esc(re.h.localized_name)}</p>${dif.map(x=>fila(x.h,`−${dec(-x.a*100)}`,'x')).join('')}<p class="note">Con 3 héroes en tu pool se calcula para ti. <button class="lnk" data-dpool>Editar mi pool</button></p>`
+    :'<div class="vacia"><p>Marca 3 héroes tuyos para saber a quién banear.</p><button data-dpool>Editar mi pool</button></div>');
+  const w=(POS[pos]||POS.mis)[1],F=H.filter(h=>(!w||(PO[h.id]||[]).some(p=>w.includes(p)))&&(h[br+'_pick']||0)>=MINIMO).sort((a,b)=>wr(b)-wr(a)).slice(0,3);
+  pinta($('inF'),F.length?`<p class="note">Más victorias en ${esc(med())} · ${NUMP[pos]||NUMP.all}</p>${F.map(h=>fila(h,dec(wr(h)*100)+'%','w',num(h[br+'_pick'])+' partidas')).join('')}<p class="note">Fuente: OpenDota.</p>`:'<div class="vacia"><p>OpenDota no tiene partidas suficientes en esta medalla.</p></div>');
+  rendimiento();
+}
+// Tus últimas notas. Para no agotar las consultas de OpenDota, aquí solo se piden unas pocas; el resto sale de Progreso
+let rendK='';
+async function rendimiento(){
+  const done=(HG||[]).filter(g=>g.win!==null),v=done.slice(0,20),gan=v.filter(g=>g.win).length,box=$('inR');
+  const l=(HG||[]).filter(conNota).slice(0,20),k=[br,done.length,v.map(g=>g.id+g.win).join(),l.map(g=>rolDe(g)).join(),H.length].join('|');
+  if(k===rendK)return;rendK=k;
+  const ult=done.length?`<p class="note">Ganaste ${gan} de tus últimas ${v.length} partidas.</p>`:'';
+  if(!done.length)return pinta(box,`<div class="vacia"><p>${HG===null?'No se pudo leer tu historial.':'Tus partidas salen aquí después de jugar con Dota conectado.'}</p><button data-ir="estado">Ver la conexión</button></div>`);
+  if(!l.length)return pinta(box,ult+'<p class="note">Ninguna tiene los datos que hacen falta para darle nota.</p>');
+  pinta(box,ult+'<p class="note">Calculando tu nota…</p>');
+  const ll=new Set(),pide=[];for(const g of l){const q=`bm${g.own}_${br}_${rolDe(g)}`;if(S.get(q)||ll.has(q)||ll.size<8){if(!S.get(q))ll.add(q);pide.push(g)}}
+  const r=await cadaNota(pide,()=>{});if(rendK!==k)return;
+  if(!r.l.length){rendK='';return pinta(box,ult+'<p class="note">OpenDota no respondió con los datos para comparar. Se intenta otra vez al volver aquí.</p>')}
+  const ns=r.l.map(x=>x.n),m=Math.round(media(ns)),u=r.l[0];
+  pinta(box,`<p class="note">Nota media de ${ns.length} ${ns.length===1?'partida':'partidas'} · 50 es lo normal en ${esc(med())}</p><div class="cifras"><strong>${m}</strong><span>de 100</span><div class="aire"></div><span>Última: <b>${u.n}</b></span></div>${ns.length>=3?grafNotas(r.l,'Nota de tus últimas partidas',110):''}${ult}`);
+}
+$('inH').addEventListener('change',e=>{planH=+e.target.value;renderPlan()});
+__DOTA_ARCHIVO_12__
+cat > "$TMP/web/js/progreso.js" <<'__DOTA_ARCHIVO_13__'
+// --- Historial: lo guarda el LXC; aquí se muestra y se completa ---
+const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+let savedDraft='';
+function saveDraft(s){ // cada cambio del draft de la partida en curso, con el porcentaje que mostró la página
+  if(!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
+  const [r,d]=s.team==='radiant'?[st.a,st.e]:[st.e,st.a];
+  const b={match_id:s.match_id,team:s.team,own:own||0,pos:st.a.includes(own)&&+pos||0,radiant:r,dire:d,p:st.a.length===5&&st.e.length===5?predict():null},k=JSON.stringify(b);
+  if(k===savedDraft)return;
+  savedDraft=k;post('gsi/draft',b).then(r=>{if(!r.ok)savedDraft=''}).catch(()=>{savedDraft=''});
+}
+// Tus partidas del último año en OpenDota: una llamada, como mucho cada hora
+const CAMPOS=['heroes','start_time','hero_id','kills','deaths','assists','gold_per_min','xp_per_min','last_hits','denies','hero_damage','tower_damage'];
+async function traerOD(){
+  const get=async u=>{const r=await fetch(`${API}/players/${acc}/${u}`);if(!r.ok)throw new Error('OpenDota '+r.status);return r.json()};
+  const l=await get('matches?date=365&'+CAMPOS.map(c=>'project='+c).join('&'));
+  if(!l.length||(l[0].start_time&&l[0].heroes&&l[0].hero_id))return l;
+  // OpenDota no aceptó pedir varios campos juntos: se piden por partes y se unen
+  const [base,he,rec]=[await get('matches?date=365'),await get('matches?date=365&project=heroes'),await get('recentMatches').catch(()=>[])];
+  const x={};for(const p of [base,he,rec])for(const m of p)if(p!==rec||x[m.match_id])x[m.match_id]={...x[m.match_id],...m};
+  return Object.values(x);
+}
+async function importOD(force){
+  const k='impt'+acc;
+  if(!acc||(!force&&Date.now()-S.get(k,0)<36e5))return false;
+  try{
+    const matches=(await traerOD()).filter(m=>m.start_time).map(m=>({...m,heroes:Object.fromEntries(Object.entries(m.heroes||{}).map(([i,p])=>[i,{hero_id:p&&p.hero_id}]))}));
+    if(!matches.length)return false;
+    if(!(await post('gsi/import',{matches})).ok)return false;
+    S.set(k,Date.now());return true;
+  }catch(e){return false}
+}
+async function loadHist(){
+  try{const r=await fetch('gsi/history',{cache:'no-store'});if(!r.ok)throw 0;HG=await r.json()}catch(e){HG=null}
+  hist2mine={};
+  for(const g of HG||[])if(g.own&&g.win!==null){const m=hist2mine[g.own]=hist2mine[g.own]||{g:0,w:0};m.g++;m.w+=g.win}
+  if((HG||[]).some(g=>(g.items||[]).length))await loadItemsMeta().catch(()=>{});
+  if(view==='historial'&&H.length)renderHist();
+  if(view==='inicio')renderInicio();
+  // Si saliste antes de que Dota anunciara el ganador, se le pregunta a OpenDota
+  const pend=(HG||[]).filter(g=>g.win===null&&Date.now()/1000-g.t>5400&&!S.get('sin'+g.id)).slice(0,3);
   let ch=false;
-  for(const id of Object.keys(auto).map(Number))if(want[id]!==auto[id]){drop(id);ch=true} // el lector se corrigió
-  for(const [i,k] of Object.entries(want)){
-    const id=+i;if(!by[id]||ign.has(id))continue;
-    if(k!=='b'&&st.b.includes(id)){drop(id);ch=true}
-    if([...st.a,...st.e,...st.b].includes(id)||(k!=='b'&&st[k].length>=5))continue;
-    st[k].push(id);auto[id]=k;ch=true;
+  for(const g of pend){
+    try{
+      const r=await fetch(`${API}/matches/${g.id}`);
+      if(r.status===404){if(Date.now()/1000-g.t>172800)S.set('sin'+g.id,1);continue}
+      if(!r.ok)break;
+      const m=await r.json();
+      if(typeof m.radiant_win==='boolean'){await post('gsi/result',{match_id:g.id,win:m.radiant_win===(g.team==='radiant')});ch=true}
+    }catch(e){break}
   }
-  return ch;
+  if(ch)return loadHist();
 }
-function applyState(s){
-  const gs=s.game_state||'',team=s.team,drafting=DRAFT.includes(gs);
-  let ch=false,extra='';
-  // partida nueva → draft limpio, aunque la página estuviera cerrada cuando empezó
-  if(drafting&&(s.match_id?s.match_id!==lastMatch:gs===SEL&&gsiLast!==SEL)){
-    if(st.a.length+st.e.length+st.b.length)hist.push({op:'reset',st,own,auto});
-    clearDraft();ch=true;if(view!=='draft')setView('draft');
+// --- Nota de la partida: tu rendimiento frente a lo normal con ese héroe (OpenDota, por medalla y core/support) ---
+// campo, nombre, dato de OpenDota, por minuto, [peso core, peso support], qué decir si quedó flojo
+const MET=[
+  ['deaths','Muertes','deaths_per_min',1,[3,3],'Antes de avanzar, cuenta cuántos rivales no ves en el mapa.'],
+  ['assists','Asistencias','assists_per_min',1,[1,3],'Acércate a donde esté peleando tu equipo y lleva siempre un TP.'],
+  ['kills','Kills','kills_per_min',1,[1,1],'Busca pelear cuando tus habilidades fuertes estén listas.'],
+  ['gpm','Oro / min','gold_per_min',0,[3,1],'Entre pelea y pelea, limpia una oleada o un campamento.'],
+  ['xpm','XP / min','xp_per_min',0,[2,2],'Quédate cerca de las oleadas y no dejes pasar la sabiduría cada 7 minutos.'],
+  ['lh','Last hits','last_hits_per_min',1,[2,0],'Recoge las oleadas que nadie está tomando.'],
+  ['hd','Daño a héroes','hero_damage_per_min',1,[2,2],'Entra a la pelea a tiempo de usar todas tus habilidades.'],
+  ['td','Daño a torres','tower_damage',0,[1,0],'Después de ganar una pelea, pega a una torre.']];
+function percentil(l,v){ // l: [percentil, valor] de menor a mayor
+  let p0=0,v0=0;
+  for(const {percentile:p,value:x} of l){
+    if(v<x)return p0+(p-p0)*(v-v0)/(x-v0||1);
+    if(v===x){const u=l.filter(r=>r.value===x);return (u[0].percentile+u[u.length-1].percentile)/2}
+    p0=p;v0=x;
   }
-  if(drafting&&s.match_id)S.set('match',lastMatch=s.match_id);
-  // la pantalla sigue a la partida; si tú cambias de pestaña, se respeta hasta el próximo momento
-  const jugando=x=>x==='DOTA_GAMERULES_STATE_PRE_GAME'||x==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS';
-  if(jugando(gs)&&(!jugando(gsiLast)||(!visto&&!conHash))&&view!=='avisos')setView('avisos');
-  if(drafting&&!visto&&!conHash&&view==='inicio')setView('draft');
-  visto=true;
-  if(gs!==gsiLast){S.set('gs',gsiLast=gs);if(gs==='DOTA_GAMERULES_STATE_POST_GAME'){notaId='';setTimeout(()=>setView('historial'),3000);setTimeout(()=>importOD(true).then(ok=>{if(ok)loadHist()}),9e5)}}
-  const sd=team==='radiant'?'1':team==='dire'?'-1':'';
-  if(sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
-  const h=H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
-  if(h&&drafting&&own!==h.id&&!ign.has(h.id)){
-    if(!st.a.includes(h.id)){drop(h.id);if(st.a.length<5)st.a.push(h.id)}
-    if(st.a.includes(h.id)){own=h.id;ch=true}
+  return .99;
+}
+// Tu rol: lo que marcaste, la posición que leyó el lector o, si no, tus last hits. El héroe solo desempata
+function rolPor(g){
+  const mano=S.get('rol'+g.id,null);if(mano)return [mano,'mano'];
+  if(g.pos)return [g.pos<4?'core':'support','pos'];
+  const ps=PO[g.own]||[],l=g.dur&&g.lh!==null&&g.lh!==undefined?g.lh/(g.dur/60):null;
+  if(l!==null&&l>3.2)return ['core','lh'];
+  if(l!==null&&l<2.2&&!(ps.length&&ps.every(p=>p<3)))return ['support','lh'];
+  return [ps.length?ps.every(p=>p>3)?'support':ps.every(p=>p<4)?'core':'':'','heroe'];
+}
+const rolDe=g=>rolPor(g)[0];
+const conNota=g=>g.own&&g.win!==null&&g.mode!==23&&g.dur>=900&&g.gpm!==null&&g.gpm!==undefined&&g.deaths!==null;
+async function nota(g){
+  const rol=rolDe(g),u=`${API}/benchmarks?hero_id=${g.own}&bracket=${br}`+(rol?'&role='+rol:'');
+  const d=(await cached(`bm${g.own}_${br}_${rol}`,u,2592e5)).result||{},min=g.dur/60,m=[];
+  for(const [k,name,key,per,w,tip] of MET){
+    const l=(d[key]||[]).filter(x=>typeof x.value==='number'),v=g[k];
+    if(v===null||v===undefined||l.length<8)continue;
+    const p=percentil(l,per?v/min:v),n=l.find(x=>x.percentile===.5);
+    m.push({k,name,v,tip,w:rol?w[rol==='support'?1:0]:['gpm','lh','td'].includes(k)?0:1, // sin saber el rol, el oro no se compara
+      p:k==='deaths'?1-p:p,n:Math.round((n?n.value:0)*(per?min:1))});
   }
-  // Demo Hero, página abierta a mitad de partida o cambio de héroe con un aliado: en partida manda el que dice Dota
-  if(h&&jugando(gs)&&own!==h.id&&!ign.has(h.id)){
-    if(!st.a.includes(h.id)){
-      if(!s.match_id||s.match_id!==lastMatch){clearDraft();if(st.a.length+st.e.length)st={...st,a:[],e:[]}}
-      drop(h.id);const i=st.a.indexOf(own);
-      if(i>=0)st.a[i]=h.id;else if(st.a.length<5)st.a.push(h.id);
-    }
-    if(st.a.includes(h.id)){own=h.id;ch=true}
+  const c=m.filter(x=>x.w),t=c.reduce((s,x)=>s+x.w,0);
+  if(c.length<4)return null;
+  return {rol,m:c,n:Math.round(c.reduce((s,x)=>s+x.w*x.p,0)/t*100)};
+}
+const num=x=>x.toLocaleString('es',{useGrouping:'always'});
+const frase=x=>({deaths:`Moriste ${num(x.v)} ${x.v===1?'vez':'veces'}; lo normal eran ${num(x.n)}.`}[x.k]||`${x.name}: ${num(x.v)}; lo normal eran ${num(x.n)}.`);
+let notaId='';
+const marcaG=()=>document.querySelectorAll('#lista .g').forEach(x=>{const y=x.dataset.m===String(notaId);y?x.setAttribute('aria-current','true'):x.removeAttribute('aria-current')});
+async function verNota(g){
+  if(!g)return;
+  if(view!=='historial')setView('historial');if(subH!=='part')verSub('part');
+  const box=$('notaBox');if(!box)return;
+  notaId=g.id;
+  let r;try{r=conNota(g)?await nota(g):null}catch(e){r=undefined}
+  if(notaId!==g.id||!$('notaBox'))return;
+  const nom=(by[g.own]||{}).localized_name||'';
+  marcaG();
+  const cab=`<div class="ncab">${foto(by[g.own]||{})}<div><small>${g.id===(HG.find(conNota)||{}).id?'Tu última partida':new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'long'})}</small><h2 class="nom">${esc(nom)}</h2><span>${[g.win===null?'Sin resultado':g.win?'<b class="w">Ganaste</b>':'<b class="x">Perdiste</b>',g.kills!==null&&g.kills!==undefined?`${g.kills}/${g.deaths}/${g.assists}`:'',g.dur?Math.round(g.dur/60)+' min':''].filter(Boolean).join(' · ')}</span></div></div>`;
+  if(!r){$('notaBox').innerHTML=`${cab}<div class="note">${!conNota(g)?'Esta partida no lleva nota: le faltan datos, duró menos de 15 minutos o fue Turbo.':r===null?'OpenDota todavía no tiene suficientes partidas de este héroe en tu medalla para comparar.':'No se pudo pedir la comparación a OpenDota. Prueba en un minuto.'}</div>`;return}
+  const o=[...r.m].sort((a,b)=>b.p-a.p),b=o[0],w=o[o.length-1];
+  const t=r.n>=65?'Muy por encima de lo normal':r.n>=55?'Mejor que lo normal':r.n>=45?'Una partida normal':r.n>=35?'Por debajo de lo normal':'Una partida difícil';
+  const eq=[g.radiant,g.dire].sort(a=>a.includes(g.own)?-1:1).map((t,i)=>`<div style="--c:var(--${i?'en':'al'})"><small>${i?'Enemigos':'Tu equipo'}</small><span>${t.map(id=>picH(id,id===g.own?'yo':'')).join('')}</span></div>`).join('');
+  $('notaBox').innerHTML=`${cab}<div class="cifras"><strong>${r.n}</strong><span>de 100</span><div class="aire"></div><b>${t}</b></div>
+    <p class="note">50 es lo normal para ${esc(nom)}${r.rol?' de '+r.rol:''} en ${esc(med())}.</p>
+    ${b.p>=.55?`<p><b class="w">Lo mejor.</b> ${esc(frase(b))}</p>`:''}${w.p<.45?`<p><b class="o">Para mejorar.</b> ${esc(frase(w))} ${esc(w.tip)}</p>`:'<p>Nada quedó por debajo de lo normal.</p>'}
+    <div class="mt">${r.m.map(x=>`<span>${x.name}</span><div class="bar"><i style="width:${Math.round(x.p*100)}%;--b:${x.p>=.45?'var(--al)':'var(--acc)'}"></i></div><span>${num(x.v)} <em>/ ${num(x.n)}</em></span>`).join('')}</div>
+    <div class="note">A la derecha: lo tuyo / lo normal en ese tiempo, ganes o pierdas. Fuente: OpenDota.${g.hd===null?' El daño se suma cuando OpenDota procese la partida.':''}${g.mode===null?' Si fue Turbo, no la tengas en cuenta.':''}</div>
+    <div class="eqs">${eq}</div>
+    <p>${!r.rol?'No sé si fuiste core o support, así que no comparé tu oro. ¿Qué jugaste?':`Te comparé como ${r.rol}${{pos:', por tu posición en el draft',lh:', por tus last hits',heroe:', por lo usual en este héroe',mano:''}[rolPor(g)[1]]}. Si no fue así, cámbialo:`}</p>
+    <div class="ctl" data-rol="${esc(g.id)}">${['core','support'].map(x=>`<button data-r="${x}" aria-pressed="${r.rol===x}">Jugué de ${x}</button>`).join('')}<button data-he="${g.own}">Ver ficha</button></div>`;
+}
+// --- Tu progreso: la nota de tus partidas recientes, semana a semana, y lo que se repite ---
+const PG=100; // partidas que mira
+let prog=null,progK='',progN=0;
+async function cadaNota(l,avisa){ // una consulta por héroe y rol, con pausa: OpenDota admite unas 60 por minuto
+  const out=[],falla=new Set();let malas=0;
+  for(let i=0;i<l.length&&malas<3;i++){
+    const g=l[i],k=`bm${g.own}_${br}_${rolDe(g)}`,nueva=!S.get(k);
+    if(falla.has(k))continue;
+    try{const r=await nota(g);malas=0;if(r)out.push({g,...r})}catch(e){falla.add(k);malas++}
+    if(nueva){avisa(i);await new Promise(r=>setTimeout(r,350))}
   }
-  const pk=s.picks;
-  if(pk&&drafting){
-    if((pk.version||1)<LECTOR)extra=' · lector viejo: descarga lector.py otra vez';
-    else if(pk.age>15)extra=' · lector detenido';
-    else if(!team)extra=' · esperando a saber tu lado';
-    else{
-      ch=syncReader(pk,team)||ch;
-      const ro=pk.roles||[],mi=ro[s.slot];
-      if(mi&&!posMano&&String(pos)!==String(mi)){pos=String(mi);posAuto=true;S.set('pos',pos);ch=true}
-      const lb=ro.length===5?ro.filter((r,i)=>r&&i!==s.slot&&!(pk[team]||[])[i]):[];
-      if(String(lb)!==String(libres)){libres=lb;ch=true}
-      const v=[...(pk.radiant||[]),...(pk.dire||[])],faltan=v.filter(x=>x!==0).length-st.a.length-st.e.length;
-      extra=`${faltan>0?` · ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}: toca su casilla`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
-    }
-  }else if(drafting)extra=' · lector apagado';
-  reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
-  const tarde=!!reloj&&s.age>25;document.body.classList.toggle('viejo',tarde);if(tarde)extra+=` · último dato hace ${Math.round(s.age)} s`;
-  habs=reloj?s.habs||null:null;tals=s.tals;est={vida:s.vida,mana:s.mana,muertes:s.muertes,inseguro:s.inseguro,ok:s.ulti_ok,vivo:s.vivo};cosasDe(s);nuevasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
-  const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
-  if(muda())extra+=' · voz en silencio';avisoMuda();
-  // en partida: tu oro y tus items
-  const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
-  if(JSON.stringify(lv)!==JSON.stringify(live)){live=lv;if(!ch)renderVs()}
-  if(lv&&!lv.items)extra+=' · para ver tus compras, renueva el .cfg de Dota';
-  pill('Dota: conectado'+extra,true);
-  if(ch){render();ensure()}
-  if(drafting||gs==='DOTA_GAMERULES_STATE_PRE_GAME'||gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS')saveDraft(s);
-  return drafting;
+  return {l:out,corto:malas>=3};
 }
-// Tu próximo item. Primero el que ya empezaste a armar; si no, lo que sigue en la ruta de tu héroe (o el
-// que le sigue, si sirve contra ellos y ya es hora de comprarlo); y si no hay ruta, lo mejor contra estos enemigos.
-function proximo(){
-  if(!Object.keys(IT).length||(own&&!pop[own])||!live||!live.items)return null;
-  const c=hora(),falta=x=>!CHEAP.includes(x.key)&&x.key!=='aghanims_shard'&&!tiene(x.key)&&!progress(x.key).have;
-  const contra=(st.e.length?counters(own).slice(0,6):[]).filter(falta),r=ruta(own).filter(falta);
-  const armando=[...r,...contra].map(x=>({x,p:progress(x.key).pieces/(x.it.cost||1)})).filter(y=>y.p>=.3).sort((a,b)=>b.p-a.p)[0];
-  if(armando)return armando.x;
-  const sig=r.filter(x=>c===null||c<x.hi+480).slice(0,2); // lo que ya casi nadie compra a esta altura, se salta
-  const urge=sig[1]&&c!==null&&c>=sig[1].lo&&contra.some(y=>y.key===sig[1].key)&&!contra.some(y=>y.key===sig[0].key);
-  return (urge?sig[1]:sig[0])||contra[0]||null;
+const media=l=>l.reduce((a,b)=>a+b,0)/l.length;
+function lunes(t){const d=new Date(t*1000);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()}
+// Compara las 20 más recientes con las anteriores. Solo dice que cambió si la diferencia supera el ruido normal entre partidas
+function tendencia(l){
+  const a=l.slice(0,20).map(x=>x.n),b=l.slice(20,60).map(x=>x.n);
+  if(a.length<15||b.length<15)return null;
+  const v=x=>{const m=media(x);return x.reduce((t,y)=>t+(y-m)**2,0)/(x.length-1)/x.length},d=media(a)-media(b);
+  return {a:media(a),b:media(b),n:b.length,d,claro:Math.abs(d)>2*Math.sqrt(v(a)+v(b))};
 }
-// --- Overlay: la página calcula y overlay.py solo dibuja ---
-let ovOn=false,ovK='',ovT=0,ovCarga=false;
-const ico=p=>((p||'').match(/dota_react\/((?:heroes|items|abilities)\/[a-z0-9_]+)\.png/)||[])[1]||''; // imagen que dibuja el overlay
-// Panel para la tienda: lo que sigue en tu ruta y qué comprar contra cada amenaza de los rivales
-function tienda(buy){
-  const f=x=>{const g=progress(x.key);return [x.it.dname||x.key,!g?'':g.left?`Faltan ${num(g.left)}`:'Ya te alcanza',ico(x.it.img)]};
-  const r=ruta(own).filter(x=>!tiene(x.key)).slice(0,4),sug=r.map(x=>{const y=f(x);y[1]+=(y[1]?', ':'')+cuando(x);return y}),ya=new Set(r.map(x=>x.key)),g={};
-  for(const x of buy)if(!tiene(x.key)&&!ya.has(x.key))(g[x.tag]=g[x.tag]||[]).push(x);
-  return {sug,contra:Object.entries(g).slice(0,3).map(([t,l])=>({t:'Contra '+NEED[t][0],h:st.e.map(e=>[e,Math.max(0,...(TH[e]||[]).filter(z=>z[0]===t).map(z=>z[1]))]).filter(z=>z[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,3).map(z=>ico(by[z[0]].img)),its:l.slice(0,2).map(x=>[x.it.dname||x.key,x.why,ico(x.it.img)])}))};
-}
-function publicar(s){
-  ovOn=!!s.overlay;
-  const drafting=DRAFT.includes(s.game_state);
-  if(!ovOn||(!drafting&&s.game_state!=='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'))return;
-  if((st.e.length||own)&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
-    ovCarga=true;Promise.all([loadItemsMeta(),own?loadPop(own).catch(()=>{pop[own]={}}):0]).catch(()=>{}).then(()=>setTimeout(()=>{ovCarga=false},2e4));
+// Lo que se repite: cuántas veces quedaste por debajo (o por encima) de lo normal. Pide más de lo que daría la suerte
+function repetido(l){
+  const cu=(l,k)=>{const p=l.map(r=>r.m.find(m=>m.k===k)).filter(Boolean).map(m=>m.p);return {n:p.length,mal:p.filter(x=>x<.5).length}};
+  const raro=(x,n,z)=>n&&(x-n/2)/Math.sqrt(n/4)>=z,mal=[],bien=[],ya=new Set();
+  for(const [k,name,,,,tip] of MET){
+    const c=cu(l,k);if(c.n<15)continue;
+    if(raro(c.mal,c.n,2.5)){mal.push({k,name,tip,n:c.n,x:c.mal,s:(c.mal/c.n-.5)*Math.sqrt(c.n)});ya.add(k)}
+    else if(raro(c.n-c.mal,c.n,2.5))bien.push({k,name,n:c.n,x:c.n-c.mal,s:(.5-c.mal/c.n)*Math.sqrt(c.n)});
   }
-  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:[...AV.filter(avVe).map(x=>x[0]),...['tp','rosh','alijo','vari'].filter(k=>!av.no[k]),...(conWards()?['wards']:[])],recarga:av.no.cds?[]:recargando(),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null,voz:muda()?'toca':'',flecha:!!av.flecha};
-  if(drafting){
-    if(!n){const l=banList().l.slice(0,3);if(l.length){d.title='Qué banear';d.rows=l.map(x=>[x.h.localized_name,'']);d.icos=l.map(x=>ico(x.h.img))}}
-    if(!d.rows.length){
-      if(st.a.length>=5){d.title='Qué comprar contra ellos';d.rows=buy.slice(0,3).map(x=>[x.it.dname||x.key,'']);d.icos=buy.slice(0,3).map(x=>ico(x.it.img))}
-      else{d.title=st.a.includes(own)?'Para tu equipo':'Qué pickear'+(pos==='mis'||pos==='all'?'':', '+POS[pos][0].toLowerCase());const l=suggest().slice(0,3);d.rows=l.map(x=>[x.h.localized_name,pct(x.s)]);d.icos=l.map(x=>ico(x.h.img))}
-    }
-  }else{
-    const x=proximo(),h=own?toca(own):null;
-    if(h&&h.nuevo){d.sube=h.nom[0].toUpperCase()+h.nom.slice(1);d.nivel=h.n;d.sube_ico=ico(h.img)}
-    if(x){d.item=[x.it.dname||x.key,progress(x.key).left];d.item_ico=ico(x.it.img)}
-    if(tip)d.tip=[tip.t,tip.d,tip.i];
-    if(listos&&own)d.tienda=tienda(st.e.length?counters(own).slice(0,8):[]);
+  const hs={};for(const r of l)(hs[r.g.own]=hs[r.g.own]||[]).push(r);
+  const por=[];
+  for(const [id,x] of Object.entries(hs))if(x.length>=9&&by[id])for(const [k,name,,,,tip] of MET){
+    if(ya.has(k))continue;const c=cu(x,k);
+    if(c.n>=9&&raro(c.mal,c.n,3))por.push({id:+id,k,name,tip,n:c.n,x:c.mal,s:(c.mal/c.n-.5)*Math.sqrt(c.n)});
   }
-  const k=JSON.stringify(d);
-  if(k===ovK&&Date.now()-ovT<8000)return;
-  ovK=k;ovT=Date.now();post('gsi/vista',d).catch(()=>{ovK=''});
+  const o=(a,b)=>b.s-a.s;
+  return {mal:[...mal.sort(o).slice(0,3),...por.sort(o).slice(0,2)],bien:bien.sort(o).slice(0,1)};
 }
-async function pollGsi(atras){
-  clearTimeout(gsiTimer);
-  if(document.hidden&&!atras)return; // al volver a la página se consulta de inmediato
-  let wait=2500;
-  try{
-    const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
-    const s=await r.json();
-    gsiUlt=s;if(window.DOTA_OK!==!!s.connected){window.DOTA_OK=!!s.connected;dispatchEvent(new Event('dota'))}
-    if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
-    else if(H.length){if(applyState(s))wait=800;else if(reloj)wait=1000;publicar(s)}
-    ovOn=!!s.overlay;
-  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){gsiUlt=false;pill('Sin conexión con el receptor')}else console.error(e)}
-  if(view==='estado')renderEstado();
-  if(view==='inicio'&&H.length)renderAhora();
-  if(!document.hidden)gsiTimer=setTimeout(pollGsi,wait); // en segundo plano lo llama el worker
+const enFrase=k=>{const n=MET.find(m=>m[0]===k)[1];return n.startsWith('XP')?n:n.toLowerCase()};
+const menos=k=>k==='deaths'?'moriste más de lo normal':`tuviste menos ${enFrase(k)} de lo normal`;
+const mas=k=>k==='deaths'?'moriste menos de lo normal':`tuviste más ${enFrase(k)} de lo normal`;
+// Una nota por partida, de la más vieja a la más nueva. Con el ratón o las flechas se lee cada valor
+function grafNotas(l,titulo,alto=190){
+  const x=[...l].reverse(),n=x.map(p=>p.n),W=600,T=14,B=10,lo=Math.min(25,...n)-3,hi=Math.max(75,...n)+3,X=i=>x.length<2?W/2:i/(x.length-1)*W,Y=v=>T+(hi-v)/(hi-lo)*(alto-T-B);
+  const pts=n.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)),tip=p=>`${(by[p.g.own]||{}).localized_name||'Partida'}, ${new Date(p.g.t*1000).toLocaleDateString('es',{day:'numeric',month:'short'})}: ${p.n} de 100, ${p.g.win?'ganada':'perdida'}`;
+  return `<div class="gr" tabindex="0" role="img" aria-label="${esc(titulo)}: de ${n[0]} a ${n[n.length-1]} en ${n.length} partidas. Flechas izquierda y derecha para leer cada una." data-p="${esc(JSON.stringify(x.map((p,i)=>[+(X(i)/W*100).toFixed(2),+(Y(p.n)/alto*100).toFixed(2),tip(p)])))}">
+    <svg viewBox="0 0 ${W} ${alto}" preserveAspectRatio="none" style="height:${alto}px" aria-hidden="true"><path class="gar" d="M${pts[0]} L${pts.join(' L')} L${W},${alto} L${x.length<2?W/2:0},${alto}Z"/><line x1="0" x2="${W}" y1="${Y(50)}" y2="${Y(50)}"/><polyline points="${pts.join(' ')}"/></svg>
+    <i class="g50" style="top:${(Y(50)/alto*100).toFixed(1)}%">50</i><i class="gp" style="left:${X(n.length-1)/W*100}%;top:${(Y(n[n.length-1])/alto*100).toFixed(1)}%"></i><div class="tip" aria-live="polite" hidden></div></div><div class="gpie"><span>Hace ${n.length} partidas</span><span>La última</span></div>`;
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollGsi()});
-
-async function init(){
-  msg('Cargando héroes…');
-  try{
-    H=(await cached('hs2',`${API}/heroStats`,864e5,slimHeroes)).sort((a,b)=>a.localized_name.localeCompare(b.localized_name));
-    by={};for(const h of H)by[h.id]=h;
-    for(const k of ['a','e','b'])st[k]=(st[k]||[]).filter(id=>by[id]);
-    if(acc===null){try{acc=(await(await fetch('config.json',{cache:'no-cache'})).json()).account||''}catch(e){acc=''}$('acc').value=acc}
-    await Promise.all([loadModel(),loadThreats()]);loadHist().then(()=>{if(H.length)render()});importOD(fresh).then(ok=>{if(ok)loadHist().then(render)});
-    if(['#draft','#estado','#items','#historial','#avisos','#ajustes'].includes(location.hash))setView(location.hash.slice(1));
-    msg(status());render();await loadMe();await ensure();
-  }catch(e){msg('No se pudo cargar OpenDota: '+e.message+' — revisa la conexión a internet del servidor y del navegador.');render()}
+const tablaNotas=l=>`<details class="tabla"><summary>Ver en tabla</summary><div><table class="tb"><thead><tr><th>Fecha</th><th>Héroe</th><th>Resultado</th><th>Nota</th></tr></thead><tbody>${l.map(p=>`<tr><td>${new Date(p.g.t*1000).toLocaleDateString('es',{day:'numeric',month:'short'})}</td><td>${esc((by[p.g.own]||{}).localized_name||'')}</td><td class="${p.g.win?'w':'x'}">${p.g.win?'Ganada':'Perdida'}</td><td>${p.n}</td></tr>`).join('')}</tbody></table></div></details>`;
+function leeG(g,i){ // muestra un punto de la gráfica
+  const p=JSON.parse(g.dataset.p),t=g.querySelector('.tip'),d=g.querySelector('.gp');
+  if(i===null){t.hidden=true;i=p.length-1}else{t.hidden=false;t.textContent=p[i][2];const m=t.offsetWidth/2,w=g.clientWidth,x=p[i][0]/100*w;t.style.left=Math.max(m,Math.min(w-m,x))+'px';t.style.top=p[i][1]+'%';t.classList.toggle('bajo',p[i][1]<45)}
+  d.style.left=p[i][0]+'%';d.style.top=p[i][1]+'%';g._i=i;
 }
-init().then(()=>{pollGsi();});
+document.addEventListener('pointermove',e=>{const g=e.target.closest&&e.target.closest('.gr');document.querySelectorAll('.gr').forEach(x=>{if(x!==g&&x._on){x._on=0;leeG(x,null)}});if(!g)return;const r=g.getBoundingClientRect(),n=JSON.parse(g.dataset.p).length;g._on=1;leeG(g,Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left)/r.width*(n-1)))))});
+document.addEventListener('focusin',e=>{if(e.target.matches('.gr')&&!e.target._on)leeG(e.target,JSON.parse(e.target.dataset.p).length-1)});
+document.addEventListener('focusout',e=>{if(e.target.matches('.gr'))leeG(e.target,null)});
+document.addEventListener('keydown',e=>{const g=e.target.matches&&e.target.matches('.gr')&&e.target;if(!g||!['ArrowLeft','ArrowRight','Escape'].includes(e.key))return;e.preventDefault();if(e.key==='Escape')return leeG(g,null);const n=JSON.parse(g.dataset.p).length;leeG(g,Math.max(0,Math.min(n-1,(g._i??n-1)+(e.key==='ArrowRight'?1:-1))))});
+// --- Tu pool ideal ---
+// Puntos sobre 50% que te da un héroe: su fuerza en tu rango, cómo le va contra lo que más sale, y tu historial con él
+function valor(id){
+  const h=by[id],tot=H.reduce((t,x)=>t+(x[br+'_pick']||0),0)||1;let L;
+  if(M)L=hw(id)+H.reduce((t,x)=>t+(x[br+'_pick']||0)/tot*pw(id,x.id),0)*5;
+  else{const p=Math.min(.7,Math.max(.3,wr(h)));L=Math.log(p/(1-p))}
+  const g=myGames(),all=Object.values(g),n=all.reduce((t,r)=>t+r.g,0),p0=n?(all.reduce((t,r)=>t+r.w,0)+25)/(n+50):.5,r=g[id],lg=p=>Math.log(p/(1-p));
+  return {base:sig(L)-.5,s:sig(L+(r?lg((r.w+100*p0)/(r.g+100))-lg(p0):0))-.5,r};
 }
-</script>
-</body>
-</html>
-__DOTA_ARCHIVO_0__
-cat > "$TMP/web/amenazas.json" <<'__DOTA_ARCHIVO_1__'
+function poolIdeal(notas){
+  const usados=new Set(),nt={};for(const x of notas)(nt[x.g.own]=nt[x.g.own]||[]).push(x.n);
+  const grupo=(t,ps,n)=>{
+    const c=H.filter(h=>(PO[h.id]||[]).some(p=>ps.includes(p))&&!usados.has(h.id)).map(h=>({h,...valor(h.id),nt:nt[h.id]&&nt[h.id].length>=3?Math.round(media(nt[h.id])):null}));
+    const conoce=c.filter(x=>x.r&&x.r.g>=5),juega=conoce.filter(x=>x.s>-.005).sort((a,b)=>b.s-a.s).slice(0,n),nuevo=c.filter(x=>!x.r||x.r.g<5).sort((a,b)=>b.base-a.base)[0];
+    juega.forEach(x=>usados.add(x.h.id));if(nuevo)usados.add(nuevo.h.id);
+    return {t,juega,resta:conoce.length-conoce.filter(x=>x.s>-.005).length,nuevo:nuevo&&nuevo.base>0?nuevo:null};
+  };
+  return [grupo('Offlane',[3],2),grupo('Support y hard support',[4,5],3)];
+}
+let poolIds=[];
+function poolHtml(notas){
+  const gs=poolIdeal(notas);poolIds=gs.flatMap(g=>g.juega.map(x=>x.h.id));
+  const f=(x,n)=>`<button class="fil" data-he="${x.h.id}">${foto(x.h)}<span>${esc(x.h.localized_name)}<small>${n===true?'<b class="o">Para aprender</b> · ':''}${[x.r?`ganaste ${x.r.w} de ${x.r.g}`:'no lo has jugado este año',`en tu rango ${pct(x.base)}`,x.nt!==null?`nota media ${x.nt}`:''].filter(Boolean).join(' · ')}</small></span><b class="${x.s>=0?'w':'x'}">${pct(x.s)}</b></button>`;
+  return `<div class="tit"><h2>Tu pool ideal</h2>${poolIds.length?`<button data-pl>${poolIds.every(i=>pool.has(i))&&pool.size===poolIds.length?'Este ya es tu pool':'Usar como mi pool'}</button>`:''}</div><div class="dos pl">${gs.map(g=>`<div><h3>${g.t}</h3>${g.juega.map(x=>f(x)).join('')||`<div class="note">${g.resta?'Ninguno de los que juegas aquí te suma puntos hoy.':'Aún no tienes un héroe con 5 partidas en esta posición.'}</div>`}${g.nuevo?f(g.nuevo,true):''}</div>`).join('')}</div>
+    <div class="note">El número son los puntos que suma el héroe a tu probabilidad de ganar: su fuerza en tu rango en este parche, más tu historial con él. Con pocas partidas, tu historial pesa poco. “Para aprender” es el más fuerte de los que casi no juegas.</div>`;
+}
+async function progreso(){
+  if(!$('prNota'))return;
+  const tope=Math.max(PG,2*ven),l=(HG||[]).filter(conNota).slice(0,tope),k=[br,l.map(g=>g.id+rolDe(g)+(g.hd||'')).join()].join('|');
+  const pon=()=>{if(!$('prNota')||!prog)return;pintaProg(prog)};
+  if(k===progK&&prog)return pon();
+  const yo=++progN;
+  if(!prog)$('prNota').innerHTML='<h2>Nota media</h2><p class="note" id="progT">Comparando tus partidas…</p>';
+  const r=await cadaNota(l,i=>{const t=$('progT');if(t&&yo===progN)t.textContent=`Comparando tus partidas con OpenDota: ${i+1} de ${l.length}. Solo tarda la primera vez.`});
+  if(yo!==progN)return;
+  prog={...r,total:l.length};progK=r.corto?'':k;pon();
+}
+function pintaProg({l,corto,total}){
+  const a=l.slice(0,ven),b=l.slice(ven,2*ven),box=$('prNota');
+  if(l.length<5){box.innerHTML=`<h2>Nota media</h2><div class="vacia"><p>${corto?'OpenDota no respondió. Vuelve a abrir Progreso en un minuto.':`Hacen falta al menos 5 partidas con datos para ver tu progreso; hay ${l.length}.`}</p></div>`;$('prPri').hidden=$('prRep').hidden=true;$('poolBox').innerHTML=poolHtml(l);return}
+  const m=media(a.map(x=>x.n)),d=a.length>=10&&b.length===a.length?Math.round(m)-Math.round(media(b.map(x=>x.n))):null,t=tendencia(l),{mal,bien}=repetido(l.slice(0,PG)),n=l.slice(0,PG).length;
+  box.innerHTML=`<div class="tit"><h2>Nota media</h2>${d===null?'':`<span class="${d>0?'w':d<0?'x':''}">${d?I(d>0?'sube':'baja'):''}${d>0?'+':d<0?'−':''}${Math.abs(d)} frente a las ${b.length} anteriores</span>`}</div>
+    <div class="cifras"><strong>${Math.round(m)}</strong><span>de 100, en ${a.length} ${a.length===1?'partida':'partidas'}</span></div>${grafNotas(a,'Nota de cada partida')}
+    <p class="note">50 es lo normal en ${esc(med())} con tu mismo héroe y tu rol. Sin Turbo ni partidas de menos de 15 minutos. Fuente: OpenDota.${d===null?' Para comparar hacen falta otras tantas partidas anteriores.':''}${corto?` OpenDota cortó la consulta: se compararon ${l.length} de ${total}. Vuelve a abrir Progreso en un minuto.`:''}</p>${tablaNotas(a)}`;
+  const p=mal[0],li=(x,c,tx)=>`<li style="--b:${c}">${x.id?`Con <b>${esc(by[x.id].localized_name)}</b>, en`:'En'} <b>${x.x} de ${x.n}</b> partidas ${tx(x.k)}.${x.tip?` <small>${esc(x.tip)}</small>`:''}</li>`;
+  $('prPri').hidden=$('prRep').hidden=false;
+  $('prPri').innerHTML=`<div class="rank"><small>Tu prioridad en las próximas partidas</small>${p?`<h2>En ${p.x} de ${p.n} partidas ${menos(p.k)}</h2><p>${p.tip?esc(p.tip)+' ':''}La meta: que te pase en la mitad o menos.</p>`:'<h2>Sin un patrón claro que corregir</h2><p>Ninguna falla se repite más de lo que daría la suerte. Sigue jugando igual y vuelve a mirar.</p>'}</div>`;
+  const sr=l.slice(0,PG).filter(x=>!x.rol).length;
+  $('prRep').innerHTML=`<h2>Lo que se repite</h2><ul class="hz">${mal.slice(1).map(x=>li(x,'var(--acc)',menos)).join('')||(p?'<li style="--b:var(--line)">Aparte de tu prioridad, no hay otra falla que se repita más de lo que daría la suerte.</li>':'<li style="--b:var(--line)">No hay una falla que se repita más de lo que daría la suerte.</li>')}${bien.map(x=>li(x,'var(--al)',mas)).join('')}</ul>
+    <p>${t?(t.claro?`En las últimas 20 ${t.d>0?'subiste':'bajaste'} de ${Math.round(t.b)} a ${Math.round(t.a)}.`:`En las últimas 20 no hay un cambio claro: ${Math.round(t.a)}, y antes ${Math.round(t.b)}.`):'Con unas 35 partidas ya se puede decir si vas subiendo.'}</p>
+    <div class="note">Mira tus ${n} partidas más recientes con datos.${sr?` En ${sr} no sé si fuiste core o support, así que ahí no comparo oro ni last hits. Puedes marcarlo en la partida.`:''}</div>`;
+  $('poolBox').innerHTML=poolHtml(l.slice(0,PG));
+}
+let ven=S.get('ven',50),fil={own:'',win:'',rol:''};
+const picH=(id,c='')=>by[id]?`<img class="${c}" src="${esc(img(by[id]))}" alt="${esc(by[id].localized_name)}" title="${esc(by[id].localized_name)}" data-n="${esc(by[id].localized_name)}" ${SIN}>`:'';
+function lista(){ // las partidas, con los filtros puestos
+  const l=HG.filter(g=>(!fil.own||String(g.own)===fil.own)&&(!fil.win||String(g.win)===fil.win)&&(!fil.rol||rolDe(g)===fil.rol));
+  $('lista').innerHTML=(l.length>50?`<div class="note">Las 50 más recientes de ${l.length}.</div>`:'')+(l.slice(0,50).map(g=>{
+    const [a,e]=g.team==='radiant'?[g.radiant,g.dire]:[g.dire,g.radiant],caros=(g.items||[]).filter(k=>IT[k]&&IT[k].cost>=1000);
+    return `<div class="g" data-m="${esc(g.id)}" tabindex="0">${picH(g.own)}<div class="l"><b class="${g.win===null?'':g.win?'w':'x'}">${g.win===null?'Sin resultado':g.win?'Ganada':'Perdida'}</b><span>${new Date(g.t*1000).toLocaleDateString('es',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>${g.p!==null?`<span class="pd">Te daba ${Math.round(g.p*100)}%</span>`:''}${g.kills!==null?`<span>${g.kills}/${g.deaths}/${g.assists}</span>`:''}${g.dur>0?`<span>${Math.round(g.dur/60)} min</span>`:''}${g.mode===23?'<span>Turbo</span>':''}</div>
+      <div class="r"><span style="--c:var(--al)">${a.map(id=>picH(id,id===g.own?'yo':'')).join('')||'sin draft'}</span><span style="--c:var(--en)">${e.map(id=>picH(id)).join('')||'sin draft'}</span></div>
+      ${caros.length?`<div class="r"><span style="--c:transparent">${caros.map(k=>`<img src="${esc(pic(IT[k].img,IT[k].dname||k))}" alt="${esc(IT[k].dname||k)}" title="${esc(IT[k].dname||k)}" data-n="${esc(IT[k].dname||k)}" ${SIN}>`).join('')}</span></div>`:''}
+      <div class="l">${g.win===null?'<button data-w="1">La gané</button><button data-w="0">La perdí</button>':''}<button class="llano" data-del>Borrar</button></div></div>`}).join('')||'<div class="note">Ninguna partida con esos filtros.</div>');
+  marcaG();
+}
+$('vHist').addEventListener('change',e=>{const k=e.target.dataset.f;if(k){fil[k]=e.target.value;lista()}});
+const share=(w,g)=>Math.round(w/g*100)+'%';
+const SUBS=[['res','Resumen'],['part','Partidas']];let subH='res';
+function verSub(k=subH){subH=k;document.querySelectorAll('#vHist .sub').forEach(x=>{x.hidden=x.dataset.s!==k});document.querySelectorAll('#vHist [data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===k));document.querySelectorAll('#vHist .vens').forEach(x=>{x.hidden=k!=='res'})}
+function renderHist(){
+  const box=$('vHist');
+  if(!HG){box.innerHTML='<section class="panel vacia"><h2>No se pudo leer tu historial</h2><p>El programa que lo guarda no respondió.</p><button data-otra>Probar otra vez</button></section>';return}
+  if(!HG.length){box.innerHTML='<section class="panel vacia"><h2>Todavía no hay partidas</h2><p>Se guardan solas desde la próxima que juegues con Dota conectado. Si tu perfil de OpenDota es público, también se traen las del último año.</p><button data-ir="estado">Ver la conexión</button></section>';return}
+  const done=HG.filter(g=>g.win!==null),w=done.reduce((t,g)=>t+g.win,0);
+  const pr=done.filter(g=>g.p!==null),hit=pr.filter(g=>(g.p>=.5)===!!g.win).length;
+  // Partidas de antes: qué habría dicho el modelo de hoy, sin usar tu historial (sería hacer trampa)
+  const old=M?done.filter(g=>g.p===null&&g.mode===22&&g.radiant.length===5&&g.dire.length===5).map(g=>({...g,q:sig(M.intercept+g.radiant.reduce((t,x)=>t+hw(x),0)-g.dire.reduce((t,x)=>t+hw(x),0)+g.radiant.reduce((t,x)=>t+g.dire.reduce((u,z)=>u+pw(x,z),0),0)+juntos(g.radiant)-juntos(g.dire))})).map(g=>({win:g.win,q:g.team==='radiant'?g.q:1-g.q})):[];
+  const oh=old.filter(g=>(g.q>=.5)===!!g.win).length,of=old.filter(g=>g.q>=.5),oc=old.filter(g=>g.q<.5);
+  const fav=pr.filter(g=>g.p>=.5),con=pr.filter(g=>g.p<.5),sum=l=>l.reduce((t,g)=>t+g.win,0);
+  const agg=pick=>{const m={};for(const g of done)for(const id of pick(g)){const x=m[id]=m[id]||{id,g:0,w:0};x.g++;x.w+=g.win}return Object.values(m).filter(x=>by[x.id])};
+  const mis=agg(g=>g.own?[g.own]:[]).sort((a,b)=>b.g-a.g||b.w-a.w).slice(0,6);
+  const riv=agg(g=>g.team==='radiant'?g.dire:g.radiant).filter(x=>x.g>=(done.length>=100?8:3)&&x.w/x.g<.5).sort((a,b)=>a.w/a.g-b.w/b.g||b.g-a.g).slice(0,6);
+  const row=x=>fila(by[x.id],share(x.w,x.g),x.w/x.g>=.5?'w':'x',`Ganaste ${x.w} de ${x.g}`);
+  const vl=done.slice(0,ven),vw=sum(vl),va=done.slice(ven,2*ven),vp=vl.length?vw/vl.length:0,vd=va.length===vl.length&&vl.length>=10?Math.round(vp*100)-Math.round(sum(va)/va.length*100):null;
+  box.innerHTML=`<div class="fila"><div class="seg" role="group" aria-label="Qué mirar">${SUBS.map(([k,n])=>`<button data-sub="${k}">${n}</button>`).join('')}</div><div class="aire"></div><div class="ctl vens" role="group" aria-label="Cuántas partidas mirar">${[20,50,100].map(n=>`<button data-ven="${n}" aria-pressed="${ven===n}">Últimas ${n}</button>`).join('')}</div></div>
+  <div class="sub" data-s="res">
+    <div class="p21"><section class="panel" id="prNota"></section>
+    <section class="panel vic"><div class="tit"><h2>Victorias</h2>${vd===null?'':`<span class="${vd>0?'w':vd<0?'x':''}">${vd>0?'+':vd<0?'−':''}${Math.abs(vd)} puntos</span>`}</div><div class="aro" role="img" aria-label="${vw} ganadas de ${vl.length}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="v" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${(vp*100).toFixed(1)} 100"/></svg><strong>${vl.length?share(vw,vl.length):'–'}</strong></div><div class="fila"><span class="w">${vw} ganadas</span><div class="aire"></div><span class="x">${vl.length-vw} perdidas</span></div><p class="note">${vl.length<ven?`Solo hay ${vl.length} con resultado.`:`En tus últimas ${vl.length} con resultado.`}${done.length>vl.length?` En total, ${w} de ${done.length}.`:''}</p></section></div>
+    <section class="panel" id="prPri" hidden></section>
+    <div class="dos"><section class="panel"><h2>Tus héroes</h2><p class="note">Los que más juegas, en ${done.length} partidas con resultado.</p>${mis.map(row).join('')||'<p class="note">Aún sin datos.</p>'}</section>
+    <section class="panel"><h2>Rivales que más te ganan</h2><p class="note">Tus victorias cuando están en el otro equipo.</p>${riv.map(row).join('')||'<p class="note">Aparecen cuando te hayas cruzado varias veces con un héroe.</p>'}</section></div>
+    <section class="panel" id="prRep" hidden></section>
+    <section class="panel" id="poolBox"></section>
+    <section class="panel"><h2>¿Acierta el modelo contigo?</h2>${pr.length?`<div class="nums"><div><b>${share(hit,pr.length)}</b><small>acertó: ${hit} de ${pr.length} partidas</small></div><div><b>${fav.length?`${sum(fav)} de ${fav.length}`:'–'}</b><small>ganadas cuando te daba ventaja</small></div><div><b>${con.length?`${sum(con)} de ${con.length}`:'–'}</b><small>ganadas cuando te daba desventaja</small></div></div>${pr.length<30?`<p class="note">Con ${pr.length} ${pr.length===1?'partida':'partidas'}, el acierto todavía es casi suerte: desde unas 30 empieza a decir algo.</p>`:''}`:'<p>Desde tu próxima partida con Draftor abierto, aquí verás cuántas veces acierta.</p>'}
+    ${old.length?`<p>En tus ${old.length} partidas All Pick de antes, el modelo de hoy habría acertado <b>${oh}</b> (${share(oh,old.length)}). Ganaste ${of.length?`${share(sum(of),of.length)} de las ${of.length} donde te veía con ventaja`:'0 con ventaja'} y ${oc.length?`${share(sum(oc),oc.length)} de las ${oc.length} donde te veía en desventaja`:'0 en desventaja'}.</p><p class="note">Es un cálculo hacia atrás, no lo que te dijo Draftor antes de jugar. Si los dos últimos porcentajes son parecidos, el draft no está decidiendo tus partidas.</p>`:''}</section>
+  </div>
+  <div class="sub p12" data-s="part">
+    <section class="panel" id="partidas"><div class="ctl">
+      <select data-f="own" aria-label="Héroe"><option value="">Héroe: todos</option>${[...new Set(HG.map(g=>g.own).filter(i=>by[i]))].sort((a,b)=>by[a].localized_name.localeCompare(by[b].localized_name)).map(i=>`<option value="${i}" ${fil.own===String(i)?'selected':''}>${esc(by[i].localized_name)}</option>`).join('')}</select>
+      <select data-f="win" aria-label="Resultado"><option value="">Resultado</option><option value="1" ${fil.win==='1'?'selected':''}>Ganadas</option><option value="0" ${fil.win==='0'?'selected':''}>Perdidas</option></select>
+      <select data-f="rol" aria-label="Rol"><option value="">Rol</option>${['core','support'].map(x=>`<option ${fil.rol===x?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div id="lista"></div><div class="note"><a href="gsi/history" download="historial-dota.json">Descargar una copia del historial</a></div></section>
+    <section class="panel" id="notaBox"></section></div>`;
+  verSub();lista();progreso();if(subH==='part')muestraPart();
+}
+const muestraPart=()=>{const p=HG.find(g=>g.id===notaId)||HG.find(conNota);if(p)verNota(p);else $('notaBox').innerHTML='<div class="vacia"><h2>Aquí sale tu nota</h2><p>Termina una partida con Dota conectado y Draftor la compara con lo normal para tu héroe y tu medalla.</p></div>'};
+$('vHist').addEventListener('click',async e=>{
+  const b=e.target.closest('button');
+  if(!b){const g=e.target.closest('.g');if(g){verNota(HG.find(x=>x.id===g.dataset.m));if(matchMedia('(max-width:900px)').matches)MAIN.scrollTop=0}return}
+  if('otra' in b.dataset)return loadHist();if(b.dataset.he||b.dataset.ir)return;
+  if(b.dataset.sub){verSub(b.dataset.sub);if(subH==='part')muestraPart();return}
+  if(b.dataset.ven){ven=+b.dataset.ven;S.set('ven',ven);return renderHist()}
+  if('pl' in b.dataset){
+    if(pool.size&&!b.dataset.ok&&!(poolIds.every(i=>pool.has(i))&&pool.size===poolIds.length)){b.dataset.ok=1;b.textContent=`Reemplaza tus ${pool.size} actuales. Pulsa otra vez`;return}
+    pool=new Set(poolIds);S.set('pool',[...pool]);b.textContent='Listo: ya es tu pool';render();return}
+  if(b.dataset.r){const id=b.closest('[data-rol]').dataset.rol;S.set('rol'+id,b.dataset.r);await verNota(HG.find(g=>g.id===id));return progreso()}
+  if(!b.closest('.g'))return;const id=b.closest('.g').dataset.m;
+  if('del' in b.dataset&&!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Borrar? Pulsa otra vez';return}
+  try{await ('del' in b.dataset?post('gsi/forget',{match_id:id}):post('gsi/result',{match_id:id,win:b.dataset.w==='1'}))}catch(x){}
+  loadHist();
+});
+__DOTA_ARCHIVO_13__
+cat > "$TMP/web/amenazas.json" <<'__DOTA_ARCHIVO_14__'
 {"102":[["cura",1,"Borrowed Time"]],"73":[["ctrl",2,"Unstable Concoction"],["fis",3,"Chemical Rage"],["cura",3,"Chemical Rage"]],"68":[["ctrl",1,"Cold Feet"],["magia",3,"Ice Blast"]],"1":[["fis",2,"Mana Break"],["esc",3,"Blink"]],"113":[["fis",2,"Tempest Double"],["magia",1,"Spark Wraith"]],"2":[["pas",1,"Counter Helix"],["unit",1,"Battle Hunger"]],"3":[["ctrl",2,"Nightmare"],["unit",3,"Fiend's Grip"]],"65":[["unit",3,"Flaming Lasso"],["magia",2,"Firefly"]],"38":[["unit",3,"Primal Roar"],["ilu",2,"Summon Raptors"]],"150":[["magia",2,"The Howling Mass"]],"4":[["unit",2,"Rupture"],["dis",2,"Blood Rite"],["cura",2,"Thirst"],["fis",2,"Thirst"]],"62":[["inv",3,"Shadow Walk"],["fis",1,"Jinada"],["unit",1,"Track"]],"78":[["eva",2,"Drunken Brawler"],["magia",1,"Thunder Clap"]],"99":[["fis",2,"Quill Spray"],["pas",3,"Bristleback"]],"61":[["ilu",3,"Spawn Spiderlings"],["fis",2,"Insatiable Hunger"]],"96":[["ctrl",2,"Hoof Stomp"],["magia",2,"Double Edge"]],"81":[["ctrl",2,"Chaos Bolt"],["ilu",3,"Phantasm"],["fis",2,"Chaos Strike"],["cura",1,"Chaos Strike"]],"66":[["ilu",2,"Holy Persuasion"],["cura",3,"Hand of God"]],"56":[["inv",3,"Skeleton Walk"],["fis",3,"Searing Arrows"]],"51":[["ctrl",2,"Battery Assault"],["magia",1,"Rocket Flare"]],"5":[["dis",2,"Frostbite"],["magia",2,"Freezing Field"]],"55":[["magia",2,"Ion Shell"],["esc",1,"Surge"]],"119":[["ctrl",2,"Cursed Crown"],["dis",2,"Bramble Maze"],["magia",2,"Bedlam"]],"135":[["cura",2,"Solar Guardian"],["fis",1,"Starbreaker"]],"50":[["unit",1,"Poison Touch"],["cura",3,"Shadow Wave"]],"43":[["dis",2,"Silence"],["fis",2,"Exorcism"],["cura",1,"Spirit Siphon"]],"87":[["ctrl",2,"Static Storm"],["magia",1,"Thunder Strike"]],"69":[["unit",3,"Doom"],["ctrl",1,"Infernal Blade"]],"49":[["ctrl",2,"Dragon Tail"],["fis",2,"Elder Dragon Form"],["cura",1,"Dragon Blood"],["pas",1,"Dragon Blood"]],"6":[["fis",3,"Marksmanship"],["dis",2,"Gust"],["pas",2,"Marksmanship"]],"107":[["ctrl",2,"Rolling Boulder"],["dis",2,"Geomagnetic Grip"],["magia",1,"Magnetize"]],"7":[["ctrl",3,"Fissure"],["magia",3,"Echo Slam"]],"103":[["ctrl",2,"Echo Stomp"]],"106":[["magia",2,"Flame Guard"],["esc",3,"Fire Remnant"],["dis",1,"Searing Chains"]],"58":[["cura",2,"Nature's Attendants"],["pas",2,"Untouchable"],["ilu",1,"Enchant"]],"33":[["ctrl",2,"Malefice"],["ilu",1,"Demonic Summoning"]],"41":[["fis",3,"Time Lock"],["esc",2,"Time Walk"],["pas",1,"Time Lock"]],"121":[["ctrl",2,"Ink Swell"],["magia",1,"Stroke of Fate"]],"72":[["magia",2,"Rocket Barrage"],["fis",2,"Flak Cannon"],["ctrl",1,"Homing Missile"]],"123":[["ctrl",2,"Bushwhack"],["magia",2,"Sharpshooter"]],"59":[["magia",2,"Burning Spear"],["cura",2,"Berserker's Blood"],["pas",2,"Berserker's Blood"],["dis",1,"Inner Fire"]],"74":[["ctrl",2,"Tornado"],["magia",3,"Chaos Meteor"],["inv",1,"Ghost Walk"]],"91":[["cura",2,"Tether"]],"64":[["ctrl",2,"Ice Path"],["magia",2,"Macropyre"]],"8":[["fis",3,"Omnislash"],["cura",2,"Healing Ward"]],"90":[["magia",2,"Illuminate"]],"145":[["fis",3,"Echo Slash"],["inv",1,"Raven's Veil"],["esc",2,"Grappling Claw"],["cura",1,"Raptor Dance"]],"23":[["ctrl",2,"Torrent"],["fis",2,"Tidebringer"],["magia",1,"Ghostship"]],"155":[["ctrl",1,"Frogstomp"],["cura",2,"Island Elixir"]],"104":[["unit",3,"Duel"],["cura",1,"Press The Attack"],["fis",2,"Duel"]],"52":[["ctrl",2,"Split Earth"],["magia",3,"Pulse Nova"]],"31":[["magia",3,"Chain Frost"],["ctrl",1,"Sinister Gaze"],["unit",1,"Sinister Gaze"]],"54":[["fis",3,"Feast"],["cura",3,"Feast"]],"25":[["ctrl",2,"Light Strike Array"],["magia",3,"Laguna Blade"],["unit",2,"Laguna Blade"]],"26":[["ctrl",3,"Hex"],["magia",2,"Finger of Death"],["unit",2,"Finger of Death"]],"80":[["ilu",1,"Summon Spirit Bear"],["fis",2,"Summon Spirit Bear"]],"48":[["fis",3,"Moon Glaives"],["magia",2,"Eclipse"]],"77":[["ilu",2,"Summon Wolves"],["fis",3,"Shapeshift"]],"97":[["ctrl",1,"Horn Toss"],["magia",1,"Shockwave"],["fis",1,"Empower"]],"136":[["ctrl",2,"Rebound"],["fis",2,"Unleash"]],"129":[["ctrl",3,"Spear of Mars"],["fis",1,"God's Rebuke"]],"94":[["fis",3,"Split Shot"],["dis",1,"Gorgon's Grasp"]],"82":[["dis",2,"Earthbind"],["magia",2,"Poof"],["ilu",2,"Divided We Stand"]],"9":[["ctrl",2,"Sacred Arrow"],["inv",2,"Moonlight Shadow"],["magia",2,"Starstorm"],["esc",1,"Leap"]],"114":[["ctrl",2,"Boundless Strike"],["fis",3,"Jingu Mastery"],["cura",1,"Jingu Mastery"],["pas",1,"Jingu Mastery"],["esc",2,"Tree Dance"]],"10":[["magia",2,"Adaptive Strike"],["fis",2,"Attribute Shift (Agility Gain)"],["esc",2,"Waveform"]],"138":[["magia",2,"Pierce the Veil"],["fis",2,"Gunslinger"]],"89":[["ilu",3,"Mirror Image"],["dis",2,"Ensnare"],["eva",1,"Eelskin"]],"53":[["ilu",2,"Nature's Call"],["esc",2,"Teleportation"]],"36":[["magia",2,"Reaper's Scythe"],["cura",3,"Death Pulse"],["unit",3,"Reaper's Scythe"]],"60":[["ctrl",2,"Crippling Fear"],["fis",2,"Hunter in the Night"]],"88":[["ctrl",2,"Impale"],["inv",3,"Vendetta"],["magia",2,"Mind Flare"]],"84":[["ctrl",2,"Fireblast"],["magia",2,"Ignite"]],"57":[["cura",3,"Purification"]],"111":[["cura",3,"Purifying Flames"],["dis",1,"Fortune's End"]],"76":[["unit",1,"Astral Imprisonment"],["magia",2,"Sanity's Eclipse"]],"120":[["ctrl",2,"Rolling Thunder"],["fis",1,"Swashbuckle"]],"44":[["fis",3,"Coup de Grace"],["eva",3,"Immaterial"],["pas",2,"Immaterial"]],"12":[["ilu",3,"Juxtapose"],["fis",2,"Phantom Rush"]],"110":[["magia",3,"Fire Spirits"],["cura",1,"Sun Ray"]],"137":[["ctrl",2,"Onslaught"],["unit",2,"Pulverize"]],"13":[["dis",2,"Waning Rift"],["magia",2,"Dream Coil"],["esc",3,"Phase Shift"]],"14":[["magia",2,"Rot"],["cura",1,"Dismember"],["unit",2,"Dismember"]],"45":[["magia",3,"Nether Blast"],["cura",2,"Life Drain"]],"39":[["magia",3,"Scream Of Pain"],["esc",3,"Blink"]],"15":[["fis",2,"Static Link"],["magia",1,"Plasma Field"]],"32":[["inv",3,"Cloak and Dagger"],["fis",2,"Backstab"],["pas",2,"Cloak and Dagger"]],"131":[["ctrl",2,"Tame the Beasts"],["magia",2,"Impalement Arts"]],"86":[["ctrl",2,"Telekinesis"],["magia",1,"Fade Bolt"]],"16":[["ctrl",2,"Burrowstrike"],["magia",3,"Epicenter"],["inv",1,"Sand Storm"]],"79":[["magia",1,"Shadow Poison"],["unit",2,"Disruption"],["ilu",1,"Disruption"]],"11":[["magia",3,"Shadowraze"],["fis",2,"Necromastery"],["ctrl",1,"Requiem of Souls"]],"27":[["ctrl",3,"Shackles"],["unit",2,"Shackles"],["ilu",1,"Mass Serpent Ward"]],"75":[["dis",2,"Last Word"],["magia",1,"Arcane Curse"]],"101":[["magia",3,"Mystic Flare"],["dis",2,"Ancient Seal"]],"28":[["ctrl",2,"Slithereen Crush"],["fis",2,"Bash of the Deep"],["pas",1,"Bash of the Deep"]],"93":[["fis",3,"Essence Shift"],["pas",2,"Essence Shift"],["esc",2,"Pounce"],["cura",1,"Shadow Dance"]],"128":[["magia",3,"Mortimer Kisses"],["ctrl",1,"Firesnap Cookie"]],"35":[["fis",3,"Headshot"],["magia",1,"Shrapnel"]],"67":[["pas",3,"Dispersion"],["ilu",2,"Haunt"],["fis",2,"Desolate"]],"71":[["ctrl",2,"Charge of Darkness"],["pas",2,"Greater Bash"],["fis",1,"Greater Bash"]],"17":[["esc",3,"Ball Lightning"],["magia",2,"Static Remnant"],["unit",1,"Electric Vortex"]],"18":[["ctrl",2,"Storm Hammer"],["fis",3,"God's Strength"]],"105":[["magia",3,"Proximity Mines"],["ctrl",1,"Blast Off!"]],"46":[["fis",3,"Psi Blades"],["inv",2,"Meld"]],"109":[["ilu",3,"Conjure Image"],["fis",3,"Metamorphosis"]],"29":[["ctrl",3,"Ravage"]],"98":[["pas",2,"Reactive Armor"],["cura",1,"Reactive Armor"]],"34":[["magia",2,"March of the Machines"]],"19":[["ctrl",2,"Avalanche"],["magia",2,"Avalanche"],["fis",2,"Grow"]],"83":[["cura",1,"Living Armor"],["inv",1,"Nature's Guise"]],"95":[["fis",3,"Fervor"],["cura",1,"Battle Trance"]],"100":[["ctrl",2,"Snowball"],["fis",1,"Walrus PUNCH!"]],"108":[["dis",2,"Pit of Malice"],["magia",2,"Firestorm"]],"85":[["magia",1,"Decay"],["cura",1,"Soul Rip"],["ilu",2,"Tombstone"]],"70":[["fis",3,"Fury Swipes"],["pas",2,"Fury Swipes"]],"20":[["ctrl",2,"Magic Missile"],["unit",1,"Magic Missile"]],"40":[["magia",3,"Noxious Plague"],["ilu",1,"Plague Ward"]],"47":[["magia",3,"Viper Strike"],["pas",1,"Corrosive Skin"]],"92":[["ctrl",1,"Stone Form"],["magia",2,"Soul Assumption"],["ilu",1,"Summon Familiars"]],"126":[["magia",2,"Resonant Pulse"],["esc",3,"Astral Step"],["ctrl",1,"Aether Remnant"]],"37":[["cura",1,"Shadow Word"],["ilu",1,"Chaotic Offering"]],"63":[["inv",3,"Shukuchi"],["fis",3,"Geminate Attack"],["esc",2,"Shukuchi"]],"21":[["ctrl",2,"Shackleshot"],["eva",3,"Windrun"],["fis",2,"Focus Fire"],["magia",1,"Powershot"]],"112":[["magia",1,"Splinter Blast"],["cura",1,"Cold Embrace"]],"30":[["ctrl",2,"Paralyzing Cask"],["magia",2,"Maledict"],["cura",1,"Voodoo Restoration"]],"42":[["ctrl",2,"Wraithfire Blast"],["fis",2,"Mortal Strike"],["cura",1,"Vampiric Spirit"],["ilu",1,"Bone Guard"]],"22":[["magia",3,"Thundergod's Wrath"]]}
-__DOTA_ARCHIVO_1__
-cat > "$TMP/web/posiciones.json" <<'__DOTA_ARCHIVO_2__'
+__DOTA_ARCHIVO_14__
+cat > "$TMP/web/posiciones.json" <<'__DOTA_ARCHIVO_15__'
 {"102":[3,5],"73":[1,2],"68":[5,4],"1":[1],"113":[2,1],"2":[3],"3":[5,4],"65":[4,2,3,5],"38":[3,2],"150":[5,4],"4":[1,2],"62":[4],"78":[3],"99":[3,1],"61":[2,3],"96":[3],"81":[1,3],"66":[5],"56":[1,4],"51":[4,5],"5":[5,4],"55":[3],"119":[4,5],"135":[3,4],"50":[5,4],"43":[3,2],"87":[5,4],"69":[3],"49":[2,3,1],"6":[1],"107":[2,4],"7":[4,5,2],"103":[4,5],"106":[2],"58":[5,4],"33":[3,4],"41":[1,3],"121":[5,4],"72":[1,4],"123":[4,5],"59":[2,1,3],"74":[2],"91":[5,4,2],"64":[5,4],"8":[1],"90":[4,5,2],"145":[1],"23":[2,3],"155":[4,3],"104":[3],"52":[2,4],"31":[5,4],"54":[1],"25":[2,4,1],"26":[4,5],"80":[1,3,2],"48":[1],"77":[3,1],"97":[3,4,2],"136":[4,2],"129":[3],"94":[1,2],"82":[2,1],"9":[4,5],"114":[1,2],"10":[1,2],"138":[1,4],"89":[1],"53":[4,3,1],"36":[3,2],"60":[3,4],"88":[4],"84":[5,4,3],"57":[3,5,4],"111":[5],"76":[2,1],"120":[2,3,4],"44":[1],"12":[1],"110":[5,4],"137":[3,2],"13":[2],"14":[4,3,5,2],"45":[5,4,2],"39":[2],"15":[3,1,2],"32":[4,2,1],"131":[5,4],"86":[4,5],"16":[3,2,4],"79":[4,5],"11":[2,1],"27":[5,4],"75":[5,4],"101":[4,5],"28":[3,2],"93":[1],"128":[4,5],"35":[2,1],"67":[1],"71":[4,3],"17":[2],"18":[1],"105":[5,4],"46":[2,1],"109":[1],"29":[3],"98":[3],"34":[2],"19":[4,2,1],"83":[5,4],"95":[1],"100":[4,5],"108":[3],"85":[5,4,3],"70":[1],"20":[5,4],"40":[5,4,3],"47":[2,3],"92":[3,2],"126":[2,1],"37":[5,4],"63":[4,1],"21":[3,4,2],"112":[5,4],"30":[5,4],"42":[1,3],"22":[2,4]}
-__DOTA_ARCHIVO_2__
-cat > "$TMP/entrenar.py" <<'__DOTA_ARCHIVO_3__'
+__DOTA_ARCHIVO_15__
+cat > "$TMP/entrenar.py" <<'__DOTA_ARCHIVO_16__'
 #!/usr/bin/env python3
 """Descarga partidas de All Pick de tu rango desde OpenDota y entrena el modelo de draft.
 
@@ -2709,8 +2605,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-__DOTA_ARCHIVO_3__
-cat > "$TMP/habilidades.py" <<'__DOTA_ARCHIVO_4__'
+__DOTA_ARCHIVO_16__
+cat > "$TMP/habilidades.py" <<'__DOTA_ARCHIVO_17__'
 #!/usr/bin/env python3
 """Aprende en qué orden sube la gente de tu rango las habilidades de cada héroe.
 
@@ -2895,8 +2791,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-__DOTA_ARCHIVO_4__
-cat > "$TMP/gsi_server.py" <<'__DOTA_ARCHIVO_5__'
+__DOTA_ARCHIVO_17__
+cat > "$TMP/gsi_server.py" <<'__DOTA_ARCHIVO_18__'
 #!/usr/bin/env python3
 """Receptor de Dota 2 (Game State Integration) y del lector de pantalla.
 
@@ -2915,7 +2811,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 16  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 17  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 ROSHAN = {}  # n: veces que murió; t: cuándo; vence: cuándo se acaba el Aegis. Todo en segundos del reloj de la partida
 VISTOS = set()  # eventos de Dota ya contados: llegan repetidos, y deshacer no debe revivirlos
@@ -3328,7 +3224,7 @@ def on_vista(d, now):
                      tienda=panel if panel["sug"] or panel["contra"] else None,
                      item_ico=ico(d.get("item_ico")), tip=tip,
                      voz="toca" if d.get("voz") == "toca" else "",
-                     flecha=d.get("flecha") is True,
+                     flecha=d.get("flecha") is True, arte=d.get("arte") is not False,
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
                      recarga=[x for x in d["recarga"][:6] if isinstance(x, str) and NOMBRE.fullmatch(x)] if isinstance(d.get("recarga"), list) else [],
                      avisos=[txt(x) for x in d["avisos"][:40]] if isinstance(d.get("avisos"), list) else [], t=now)
@@ -3478,8 +3374,8 @@ def main():
 
 if __name__ == "__main__":
     main()
-__DOTA_ARCHIVO_5__
-cat > "$TMP/lector.py" <<'__DOTA_ARCHIVO_6__'
+__DOTA_ARCHIVO_18__
+cat > "$TMP/lector.py" <<'__DOTA_ARCHIVO_19__'
 #!/usr/bin/env python3
 """Lector de pantalla para el asistente de draft de Dota 2 (corre en tu PC con Windows).
 
@@ -3988,10 +3884,10 @@ if __name__ == "__main__":
     except Exception as e:
         log("Error:", repr(e))
         raise
-__DOTA_ARCHIVO_6__
-cat > "$TMP/overlay.py" <<'__DOTA_ARCHIVO_7__'
+__DOTA_ARCHIVO_19__
+cat > "$TMP/overlay.py" <<'__DOTA_ARCHIVO_20__'
 #!/usr/bin/env python3
-"""Overlay para Dota 2 en Windows: una franja pequeña encima del juego.
+"""Overlay para Dota 2 en Windows: un recuadro pequeño encima del juego.
 
 Muestra lo que dice tu servidor: en el draft, tu probabilidad y las sugerencias que calcula la página;
 en partida, el reloj, tu recompra y tu próximo item. No mira la pantalla ni toca el juego: solo dibuja
@@ -4000,7 +3896,8 @@ una ventana que deja pasar los clics. Dota debe estar en ventana sin bordes.
   Ctrl+Alt+O  ocultar o mostrar
   Ctrl+Alt+P  mover: arrastra, usa la rueda para el tamaño, y otra vez Ctrl+Alt+P para fijarlo
 
-Los retratos e iconos se descargan una vez de los servidores de Steam y quedan guardados. Si falta OpenCV
+Los retratos son los de Draftor si vienen con el programa; si no, los de Dota. Los iconos de items y habilidades se
+descargan una vez de los servidores de Steam y quedan guardados. Si falta OpenCV
 (lo instala iniciar-lector.bat), sale solo el texto.
 """
 import argparse, json, math, os, re, sys, threading, time, urllib.request
@@ -4015,16 +3912,17 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 16
+VERSION = 17
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
+WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")  # donde están los retratos propios, si los hay
 CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/"
 E = "DOTA_GAMERULES_STATE_"
 DRAFT, LIVE = (E + "HERO_SELECTION", E + "STRATEGY_TIME"), E + "GAME_IN_PROGRESS"
-BG, LINE, INK, MUT, WARN, OK = "#1B1622", "#463B54", "#F5F0E6", "#B8ADC4", "#FFD05B", "#5FE3B5"  # los de la página
-TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
-# id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/index.html
+BG, LINE, INK, MUT, WARN, OK = "#0A0D13", "#252D39", "#F5F6FA", "#9CAABC", "#FFCE70", "#62E4C0"  # los de la página
+TEXTO, NUMERO = "Segoe UI Semibold", "Segoe UI"
+# id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/js/partida.js
 AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 36000),
           ("oro", "Runas de oro", 240, 240, 36000), ("sab", "Sabiduría", 420, 420, 36000),
           ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080),
@@ -4225,12 +4123,60 @@ def dibujo(k):
     return m
 
 
+def iniciales(k):
+    """Ficha con las iniciales, para cuando las imágenes están apagadas o falta una."""
+    p = re.split(r"[/_]", k)[1:] or ["?"]
+    if k.startswith("abilities/") and len(p) > 1:
+        p = p[1:]
+    t = ("".join(w[:1] for w in p) if len(p) > 1 else p[0])[:3].upper()
+    m = np.zeros((72, 128, 4), np.uint8)
+    m[:] = [(0x5C, 0x6B, 0x2F), (0x26, 0x55, 0x6E), (0x80, 0x45, 0x4A), (0x4A, 0x40, 0x74), (0x80, 0x5A, 0x2F)][sum(map(ord, k)) % 5] + (255,)
+    (w, h), _ = cv2.getTextSize(t, cv2.FONT_HERSHEY_DUPLEX, 1.5, 3)
+    cv2.putText(m, t, ((128 - w) // 2, (72 + h) // 2), cv2.FONT_HERSHEY_DUPLEX, 1.5, (250, 246, 245, 255), 3, cv2.LINE_AA)
+    return m
+
+
 class Iconos(threading.Thread):
-    """Retratos e iconos: los pide a Steam una sola vez, los guarda en el disco y no frena la ventana."""
+    """Imágenes del overlay. get da las de Dota, que son las que Flecha busca en la pantalla: se piden a Steam una sola
+    vez y quedan en el disco. ver da la que se dibuja: el retrato propio del héroe si viene con el programa. Cada una
+    tiene su propia memoria, para que un retrato propio nunca se use para reconocer nada."""
     def __init__(self, carpeta=None, bajar=None):
         super().__init__(daemon=True)
         self.dir, self.bajar = carpeta or os.path.join(APPDIR, "img"), bajar or self.steam
         self.im, self.falta, self.luego, self.hay = {}, [], {}, threading.Event()
+        self.propios, self.arte, self.ids = {}, True, None
+
+    def propio(self, k):
+        """El retrato de Draftor de heroes/<nombre>, sus iniciales si justo falta ese, o None si el programa no los trae."""
+        if k not in self.propios:
+            if self.ids is None:
+                try:
+                    with open(os.path.join(WEB, "heroes-id.json"), encoding="utf-8") as f:
+                        self.ids = json.load(f) if os.path.isdir(os.path.join(WEB, "assets", "draftor", "overlay")) else {}
+                except (OSError, ValueError):
+                    self.ids = {}
+            m, i = None, self.ids.get(k[7:])
+            if i:
+                try:
+                    with open(os.path.join(WEB, "assets", "draftor", "overlay", f"{int(i)}.png"), "rb") as f:
+                        m = cv2.imdecode(np.frombuffer(f.read(), np.uint8), cv2.IMREAD_UNCHANGED)
+                except (OSError, cv2.error):
+                    m = None
+                if m is not None and m.ndim == 3 and m.shape[2] == 3:
+                    m = cv2.cvtColor(m, cv2.COLOR_BGR2BGRA)
+                if m is None or m.ndim != 3:
+                    m = iniciales(k)
+            self.propios[k] = m
+        return self.propios[k]
+
+    def ver(self, k):
+        """La imagen para dibujar, o None si todavía no llega."""
+        if "/" not in k:
+            return self.get(k)
+        if not self.arte:
+            return iniciales(k)
+        p = self.propio(k) if k.startswith("heroes/") else None
+        return p if p is not None else self.get(k)
 
     @staticmethod
     def steam(k):
@@ -4509,7 +4455,7 @@ class Compras:
             self.win.place(self.t.winfo_id(), *self.sitio)
 
     def imagen(self, k, w, h):
-        m = self.ic.get(k) if self.ic and k else None
+        m = self.ic.ver(k) if self.ic and k else None
         if m is None:
             return None
         if (k, w, h) not in self.fotos:
@@ -4710,6 +4656,11 @@ class Overlay:
         if self.flecha:
             self.flecha.paso(self.d.s, front if not self.hidden and self.d.vivo() else None)
         ls = self.d.lineas()
+        arte = ((self.d.s.get("vista") or {}).get("arte")) is not False
+        if self.ic and arte != self.ic.arte:  # imágenes encendidas o apagadas en Ajustes
+            self.ic.arte, self.drawn, self.compras.hecho = arte, None, None
+            self.fotos.clear()
+            self.compras.fotos.clear()
         self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
             ls = (ls or EJEMPLO) + \
@@ -4735,7 +4686,7 @@ class Overlay:
 
     def icono(self, k, w, h):
         if (k, w, h) not in self.fotos:
-            self.fotos[k, w, h] = self.foto(master=self.tk, data=self.ic.celda(self.ic.get(k), w, h), format="png")
+            self.fotos[k, w, h] = self.foto(master=self.tk, data=self.ic.celda(self.ic.ver(k), w, h), format="png")
         return self.fotos[k, w, h]
 
     def draw(self, ls):
@@ -4746,7 +4697,7 @@ class Overlay:
         iw, ih = self.ICONO[self.m] if self.ic else (0, 27)
         alto = [px(24 if v is None else ih if i else 27) for _, v, _, i in ls]
         W, H = px(wide + iw - (20 if iw else 0)), px(16) + sum(alto)
-        pics = [self.ic.get(i) is not None if self.ic and i else False for *_, i in ls]
+        pics = [self.ic.ver(i) is not None if self.ic and i else False for *_, i in ls]
         # dentro de la pantalla y debajo de la barra de héroes, que es lo que lee lector.py
         self.cfg[self.m + "x"] = min(max(self.cfg[self.m + "x"], 0), 1 - W / w)
         self.cfg[self.m + "y"] = min(max(self.cfg[self.m + "y"], .14), 1 - H / h)
@@ -4813,8 +4764,8 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         pass
-__DOTA_ARCHIVO_7__
-cat > "$TMP/iniciar-lector.bat" <<'__DOTA_ARCHIVO_8__'
+__DOTA_ARCHIVO_20__
+cat > "$TMP/iniciar-lector.bat" <<'__DOTA_ARCHIVO_21__'
 @echo off
 title Lector y overlay de Dota 2 (cierra esta ventana para detenerlo)
 cd /d "%~dp0"
@@ -4823,13 +4774,13 @@ py -3 -c "import mss, cv2, numpy" 2>nul || py -3 -m pip install --user mss openc
 if exist overlay.py start "" /b py -3 overlay.py --server __SERVER__
 py -3 lector.py --server __SERVER__ --token __TOKEN__ %*
 pause
-__DOTA_ARCHIVO_8__
-cat > "$TMP/requirements.txt" <<'__DOTA_ARCHIVO_9__'
+__DOTA_ARCHIVO_21__
+cat > "$TMP/requirements.txt" <<'__DOTA_ARCHIVO_22__'
 numpy
 scipy
 scikit-learn
-__DOTA_ARCHIVO_9__
-cat > "$TMP/actualizar.sh" <<'__DOTA_ARCHIVO_10__'
+__DOTA_ARCHIVO_22__
+cat > "$TMP/actualizar.sh" <<'__DOTA_ARCHIVO_23__'
 #!/usr/bin/env bash
 # Mantiene este servidor al día con el repositorio. Si es público entra directo; si es privado, con una llave.
 # El instalador lo deja como el comando:  dota-draft-actualizar
@@ -4915,8 +4866,8 @@ if [ -n "$installed" ] && git -C "$REPO" cat-file -e "$installed" 2>/dev/null; t
   fi
 fi
 exec bash "$REPO/instalar.sh"
-__DOTA_ARCHIVO_10__
-cat > "$TMP/instalar.sh" <<'__DOTA_ARCHIVO_11__'
+__DOTA_ARCHIVO_23__
+cat > "$TMP/instalar.sh" <<'__DOTA_ARCHIVO_24__'
 #!/usr/bin/env bash
 # Instala o actualiza el asistente de draft en un LXC Debian/Ubuntu (como root):
 #   bash instalar.sh
@@ -4951,8 +4902,9 @@ apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx python3 python3-venv ca-certificates curl tzdata cron >/dev/null
 
 echo "==> Archivos"
-mkdir -p "$WEB" "$APP"
-install -m 644 "$SRC/web/index.html" "$SRC/web/amenazas.json" "$SRC/web/posiciones.json" "$WEB/"
+mkdir -p "$WEB/js" "$APP"
+install -m 644 "$SRC"/web/js/*.js "$WEB/js/"
+install -m 644 "$SRC/web/index.html" "$SRC/web/estilo.css" "$SRC/web/amenazas.json" "$SRC/web/posiciones.json" "$WEB/"
 install -m 644 "$SRC/lector.py" "$SRC/overlay.py" "$WEB/"
 install -m 755 "$SRC/entrenar.py" "$SRC/habilidades.py" "$SRC/gsi_server.py" "$APP/"
 install -m 755 "$SRC/actualizar.sh" /usr/local/bin/dota-draft-actualizar
@@ -5116,5 +5068,5 @@ Registro del entrenamiento: $LOG
 Historial de tus partidas (se conserva al actualizar): /var/lib/dota-draft/historial.db
 Copias diarias del historial (las últimas 14): /var/lib/dota-draft/copias
 FIN
-__DOTA_ARCHIVO_11__
+__DOTA_ARCHIVO_24__
 bash "$TMP/instalar.sh"

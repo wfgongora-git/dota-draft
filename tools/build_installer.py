@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Genera instalar-completo.sh: un solo archivo que lleva adentro todo lo que instalar.sh necesita."""
-import os
+import glob, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-FILES = ["web/index.html", "web/amenazas.json", "web/posiciones.json", "entrenar.py", "habilidades.py", "gsi_server.py", "lector.py", "overlay.py", "iniciar-lector.bat", "requirements.txt", "actualizar.sh", "instalar.sh"]
+FILES = ["web/index.html", "web/estilo.css", *sorted(glob.glob("web/js/*.js")), "web/amenazas.json", "web/posiciones.json", "entrenar.py", "habilidades.py", "gsi_server.py", "lector.py", "overlay.py", "iniciar-lector.bat", "requirements.txt", "actualizar.sh", "instalar.sh"]
 out = ["""#!/usr/bin/env bash
 # Asistente de draft Dota 2 - instalador completo, todo en un archivo.
 # Uso, dentro del LXC como root:   bash instalar-completo.sh
@@ -10,7 +10,7 @@ out = ["""#!/usr/bin/env bash
 set -euo pipefail
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/web"
+mkdir -p "$TMP/web/js"
 """]
 for i, f in enumerate(FILES):
     with open(f, encoding="utf-8") as fh:

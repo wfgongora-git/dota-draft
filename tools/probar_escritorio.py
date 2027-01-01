@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Prueba el programa ya empaquetado, con internet:  python tools/probar_escritorio.py dist/Draftor/Draftor[.exe] [--ventana foto.png]"""
+"""Prueba el programa ya empaquetado, con internet:  python tools/probar_escritorio.py dist/Draftor/Draftor[.exe] [--ventana carpeta]
+
+Las fotos van a esa carpeta y no al registro, que en un repositorio público lo ve cualquiera."""
 import json, os, subprocess, sys, tempfile, time, urllib.request
 
 exe, URL, WIN = os.path.abspath(sys.argv[1]), "http://127.0.0.1:38570", sys.platform == "win32"
 D = tempfile.mkdtemp()
+FOTOS = os.path.abspath(sys.argv[sys.argv.index("--ventana") + 1]) if "--ventana" in sys.argv else D
+os.makedirs(FOTOS, exist_ok=True)
 env = {**os.environ, "DOTA_DRAFT_DATOS": D}
 
 
@@ -40,10 +44,16 @@ def registro(n):
 
 app = subprocess.Popen([exe, "--sin-ventana"], env=env)
 espera(lambda: "app/escritorio.js" in pide("/"), 60, "la página")
+import re
+js = pide("/app/escritorio.js")
+if "--con-retratos" in sys.argv:
+    assert len(json.loads(re.search(r"RETRATOS=(\[.*?\])", js)[1])) == 128, "faltan retratos en el paquete"
+    print("bien: trae los 128 retratos")
+assert pide("/estilo.css") and pide("/js/gsi.js") and pide("/app/overlay")["filas"]
 espera(lambda: "listo:" in registro("lector"), 240, "el lector, con los retratos descargados")
 if WIN:
     espera(lambda: "Overlay listo" in registro("overlay"), 60, "el overlay")
-    import base64, cv2, mss, numpy as np  # «Probar overlay»: tiene que verse algo nuevo en la pantalla
+    import cv2, mss, numpy as np  # «Probar overlay»: tiene que verse algo nuevo en la pantalla
     with mss.mss() as s:
         foto = lambda: np.array(s.grab(s.monitors[1]))[:, :, :3]
         antes, visto = foto(), []
@@ -57,7 +67,8 @@ if WIN:
         espera(cambio, 11, "el ejemplo del overlay se ve")
         time.sleep(1); cambio()
         x, y, w, h = visto[1]
-        print("OVERLAY:", visto[1], base64.b64encode(cv2.imencode(".jpg", visto[0][y:y + h, x:x + w])[1]).decode()[:60000], flush=True)
+        print("OVERLAY:", visto[1], flush=True)
+        cv2.imwrite(os.path.join(FOTOS, "overlay.png"), visto[0][y:y + h, x:x + w])
         assert "algo falló" not in registro("overlay"), registro("overlay")[-2000:]
 tok = json.load(open(os.path.join(D, "config.json")))["token"]
 pide("/gsi", {"auth": {"token": tok}, "map": {"game_state": "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", "matchid": "1", "clock_time": 60},
@@ -75,8 +86,8 @@ subprocess.run([exe, "habilidades", "--partidas", db, "--db", os.path.join(D, "h
 espera(lambda: json.load(open(h, encoding="utf-8"))["partidas"] >= 1, 1, "aprende el orden de habilidades")
 
 def tamanos():
-    """La ventana real en varios tamaños: que nada se salga y que se vea la barra de título. Las fotos van en el registro."""
-    import base64, ctypes, cv2, mss, numpy as np
+    """La ventana real en varios tamaños: que nada se salga y que se vea la barra de título."""
+    import ctypes, cv2, mss, numpy as np
     from ctypes import wintypes as W
     U, E = ctypes.windll.user32, W.RECT()
     lista = []
@@ -101,12 +112,10 @@ def tamanos():
             m = s.monitors[1]
             x, y, x2, y2 = max(0, E.left), max(0, E.top), min(m["width"], E.right), min(m["height"], E.bottom)
             f = np.array(s.grab({"left": x, "top": y, "width": x2 - x, "height": y2 - y}))[:, :, :3]
-        d = base64.b64encode(cv2.imencode(".jpg", f, [cv2.IMWRITE_JPEG_QUALITY, 55])[1]).decode()
+        cv2.imwrite(os.path.join(FOTOS, n + ".jpg"), f, [cv2.IMWRITE_JPEG_QUALITY, 85])
         c = [int(v) for v in f[16 if n != "maximizada" else 4, f.shape[1] // 2]]
         assert max(c) < 90, f"la barra de título salió clara: {c}"
-        print("TAMANO", n, c, (E.left, E.top, E.right, E.bottom))
-        for i in range(0, len(d), 20000):
-            print(f"@{n}@{d[i:i + 20000]}", flush=True)
+        print("TAMANO", n, c, (E.left, E.top, E.right, E.bottom), flush=True)
 
     def tecla(c):
         U.SetForegroundWindow(h)
@@ -140,10 +149,9 @@ if "--ventana" in sys.argv:
     import mss, mss.tools
     with mss.mss() as s:
         f = s.grab(s.monitors[1])
-        mss.tools.to_png(f.rgb, f.size, output=sys.argv[sys.argv.index("--ventana") + 1])
-    import base64, cv2, numpy as np  # la foto también va en el registro, en pequeño
-    i = cv2.resize(np.array(f)[:, :, :3], (1000, round(1000 * f.height / f.width)), interpolation=cv2.INTER_AREA)
-    print("FOTO:" + base64.b64encode(cv2.imencode(".jpg", i, [cv2.IMWRITE_JPEG_QUALITY, 60])[1]).decode(), flush=True)
+        mss.tools.to_png(f.rgb, f.size, output=os.path.join(FOTOS, "pantalla.png"))
+    import numpy as np
+    i = np.array(f)[:, :, :3]
     assert i.std() > 5, "la ventana salió en negro"
     if WIN:
         tamanos()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Overlay para Dota 2 en Windows: una franja pequeña encima del juego.
+"""Overlay para Dota 2 en Windows: un recuadro pequeño encima del juego.
 
 Muestra lo que dice tu servidor: en el draft, tu probabilidad y las sugerencias que calcula la página;
 en partida, el reloj, tu recompra y tu próximo item. No mira la pantalla ni toca el juego: solo dibuja
@@ -8,7 +8,8 @@ una ventana que deja pasar los clics. Dota debe estar en ventana sin bordes.
   Ctrl+Alt+O  ocultar o mostrar
   Ctrl+Alt+P  mover: arrastra, usa la rueda para el tamaño, y otra vez Ctrl+Alt+P para fijarlo
 
-Los retratos e iconos se descargan una vez de los servidores de Steam y quedan guardados. Si falta OpenCV
+Los retratos son los de Draftor si vienen con el programa; si no, los de Dota. Los iconos de items y habilidades se
+descargan una vez de los servidores de Steam y quedan guardados. Si falta OpenCV
 (lo instala iniciar-lector.bat), sale solo el texto.
 """
 import argparse, json, math, os, re, sys, threading, time, urllib.request
@@ -23,16 +24,17 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 16
+VERSION = 17
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
+WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")  # donde están los retratos propios, si los hay
 CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/"
 E = "DOTA_GAMERULES_STATE_"
 DRAFT, LIVE = (E + "HERO_SELECTION", E + "STRATEGY_TIME"), E + "GAME_IN_PROGRESS"
-BG, LINE, INK, MUT, WARN, OK = "#1B1622", "#463B54", "#F5F0E6", "#B8ADC4", "#FFD05B", "#5FE3B5"  # los de la página
-TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
-# id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/index.html
+BG, LINE, INK, MUT, WARN, OK = "#0A0D13", "#252D39", "#F5F6FA", "#9CAABC", "#FFCE70", "#62E4C0"  # los de la página
+TEXTO, NUMERO = "Segoe UI Semibold", "Segoe UI"
+# id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/js/partida.js
 AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 36000),
           ("oro", "Runas de oro", 240, 240, 36000), ("sab", "Sabiduría", 420, 420, 36000),
           ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080),
@@ -233,12 +235,60 @@ def dibujo(k):
     return m
 
 
+def iniciales(k):
+    """Ficha con las iniciales, para cuando las imágenes están apagadas o falta una."""
+    p = re.split(r"[/_]", k)[1:] or ["?"]
+    if k.startswith("abilities/") and len(p) > 1:
+        p = p[1:]
+    t = ("".join(w[:1] for w in p) if len(p) > 1 else p[0])[:3].upper()
+    m = np.zeros((72, 128, 4), np.uint8)
+    m[:] = [(0x5C, 0x6B, 0x2F), (0x26, 0x55, 0x6E), (0x80, 0x45, 0x4A), (0x4A, 0x40, 0x74), (0x80, 0x5A, 0x2F)][sum(map(ord, k)) % 5] + (255,)
+    (w, h), _ = cv2.getTextSize(t, cv2.FONT_HERSHEY_DUPLEX, 1.5, 3)
+    cv2.putText(m, t, ((128 - w) // 2, (72 + h) // 2), cv2.FONT_HERSHEY_DUPLEX, 1.5, (250, 246, 245, 255), 3, cv2.LINE_AA)
+    return m
+
+
 class Iconos(threading.Thread):
-    """Retratos e iconos: los pide a Steam una sola vez, los guarda en el disco y no frena la ventana."""
+    """Imágenes del overlay. get da las de Dota, que son las que Flecha busca en la pantalla: se piden a Steam una sola
+    vez y quedan en el disco. ver da la que se dibuja: el retrato propio del héroe si viene con el programa. Cada una
+    tiene su propia memoria, para que un retrato propio nunca se use para reconocer nada."""
     def __init__(self, carpeta=None, bajar=None):
         super().__init__(daemon=True)
         self.dir, self.bajar = carpeta or os.path.join(APPDIR, "img"), bajar or self.steam
         self.im, self.falta, self.luego, self.hay = {}, [], {}, threading.Event()
+        self.propios, self.arte, self.ids = {}, True, None
+
+    def propio(self, k):
+        """El retrato de Draftor de heroes/<nombre>, sus iniciales si justo falta ese, o None si el programa no los trae."""
+        if k not in self.propios:
+            if self.ids is None:
+                try:
+                    with open(os.path.join(WEB, "heroes-id.json"), encoding="utf-8") as f:
+                        self.ids = json.load(f) if os.path.isdir(os.path.join(WEB, "assets", "draftor", "overlay")) else {}
+                except (OSError, ValueError):
+                    self.ids = {}
+            m, i = None, self.ids.get(k[7:])
+            if i:
+                try:
+                    with open(os.path.join(WEB, "assets", "draftor", "overlay", f"{int(i)}.png"), "rb") as f:
+                        m = cv2.imdecode(np.frombuffer(f.read(), np.uint8), cv2.IMREAD_UNCHANGED)
+                except (OSError, cv2.error):
+                    m = None
+                if m is not None and m.ndim == 3 and m.shape[2] == 3:
+                    m = cv2.cvtColor(m, cv2.COLOR_BGR2BGRA)
+                if m is None or m.ndim != 3:
+                    m = iniciales(k)
+            self.propios[k] = m
+        return self.propios[k]
+
+    def ver(self, k):
+        """La imagen para dibujar, o None si todavía no llega."""
+        if "/" not in k:
+            return self.get(k)
+        if not self.arte:
+            return iniciales(k)
+        p = self.propio(k) if k.startswith("heroes/") else None
+        return p if p is not None else self.get(k)
 
     @staticmethod
     def steam(k):
@@ -517,7 +567,7 @@ class Compras:
             self.win.place(self.t.winfo_id(), *self.sitio)
 
     def imagen(self, k, w, h):
-        m = self.ic.get(k) if self.ic and k else None
+        m = self.ic.ver(k) if self.ic and k else None
         if m is None:
             return None
         if (k, w, h) not in self.fotos:
@@ -718,6 +768,11 @@ class Overlay:
         if self.flecha:
             self.flecha.paso(self.d.s, front if not self.hidden and self.d.vivo() else None)
         ls = self.d.lineas()
+        arte = ((self.d.s.get("vista") or {}).get("arte")) is not False
+        if self.ic and arte != self.ic.arte:  # imágenes encendidas o apagadas en Ajustes
+            self.ic.arte, self.drawn, self.compras.hecho = arte, None, None
+            self.fotos.clear()
+            self.compras.fotos.clear()
         self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
             ls = (ls or EJEMPLO) + \
@@ -743,7 +798,7 @@ class Overlay:
 
     def icono(self, k, w, h):
         if (k, w, h) not in self.fotos:
-            self.fotos[k, w, h] = self.foto(master=self.tk, data=self.ic.celda(self.ic.get(k), w, h), format="png")
+            self.fotos[k, w, h] = self.foto(master=self.tk, data=self.ic.celda(self.ic.ver(k), w, h), format="png")
         return self.fotos[k, w, h]
 
     def draw(self, ls):
@@ -754,7 +809,7 @@ class Overlay:
         iw, ih = self.ICONO[self.m] if self.ic else (0, 27)
         alto = [px(24 if v is None else ih if i else 27) for _, v, _, i in ls]
         W, H = px(wide + iw - (20 if iw else 0)), px(16) + sum(alto)
-        pics = [self.ic.get(i) is not None if self.ic and i else False for *_, i in ls]
+        pics = [self.ic.ver(i) is not None if self.ic and i else False for *_, i in ls]
         # dentro de la pantalla y debajo de la barra de héroes, que es lo que lee lector.py
         self.cfg[self.m + "x"] = min(max(self.cfg[self.m + "x"], 0), 1 - W / w)
         self.cfg[self.m + "y"] = min(max(self.cfg[self.m + "y"], .14), 1 - H / h)

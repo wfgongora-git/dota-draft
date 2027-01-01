@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 16  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 17  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 ROSHAN = {}  # n: veces que murió; t: cuándo; vence: cuándo se acaba el Aegis. Todo en segundos del reloj de la partida
 VISTOS = set()  # eventos de Dota ya contados: llegan repetidos, y deshacer no debe revivirlos
@@ -429,7 +429,7 @@ def on_vista(d, now):
                      tienda=panel if panel["sug"] or panel["contra"] else None,
                      item_ico=ico(d.get("item_ico")), tip=tip,
                      voz="toca" if d.get("voz") == "toca" else "",
-                     flecha=d.get("flecha") is True,
+                     flecha=d.get("flecha") is True, arte=d.get("arte") is not False,
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
                      recarga=[x for x in d["recarga"][:6] if isinstance(x, str) and NOMBRE.fullmatch(x)] if isinstance(d.get("recarga"), list) else [],
                      avisos=[txt(x) for x in d["avisos"][:40]] if isinstance(d.get("avisos"), list) else [], t=now)

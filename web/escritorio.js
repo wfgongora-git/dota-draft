@@ -7,8 +7,8 @@ const manda=async(que,d)=>{const r=await fetch('app/'+que,{method:'POST',headers
 let E=null,modelo,error='',dibujado='',verCuenta=false,version='',sigue=false;
 addEventListener('pagehide',()=>navigator.sendBeacon('app/cierra'));
 
-const CSS=`#guia ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px;max-width:820px}
-#guia li{padding:9px 0;color:var(--mut)}#guia li.ahora{color:var(--ink);background:var(--hondo);border-left:4px solid var(--acc);padding:16px 18px;margin:4px 0}#guia li.ahora b:first-child{font-size:18px}#guia li.ahora>i{background:var(--acc);color:var(--osc)}#guia li.ok{color:var(--ink)}#guia li .lnk{min-height:0}
+const CSS=`#guia ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px}
+#guia li{padding:9px 0;color:var(--mut)}#guia li.ahora{color:var(--ink);background:var(--hondo);border:1px solid #FFCE7040;border-radius:8px;padding:14px;margin:4px 0}#guia li.ahora b:first-child{font-size:16px}#guia li.ahora>i{background:var(--acc);color:var(--osc)}#guia li.ok{color:var(--ink)}#guia li .lnk{min-height:0}
 #guia li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px}
 #guia li>i{font-style:normal;font-weight:700;width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:var(--line);font-size:14px}
 #guia li.ok>i{background:var(--al);color:var(--osc)}

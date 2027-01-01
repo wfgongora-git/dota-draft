@@ -90,7 +90,7 @@ def pide(ruta, d=None, **h):
 
 
 def test_servidor(app, tmp_path):
-    assert pide("/")[1].index("app/escritorio.js") < pide("/")[1].index("<script>")
+    assert pide("/")[1].index("app/escritorio.js") < pide("/")[1].index("<script src=\"js/")
     assert pide("/amenazas.json")[0] == 200 and pide("/model.json")[0] == 404
     for r in ("/config.json.tmp", "/../escritorio.py", "/historial.db"):
         assert pide(r)[0] == 404
@@ -153,3 +153,41 @@ def test_color_de_la_barra(tmp_path):
     escribe(f, "{roto")
     E.pinta_barra(str(tmp_path))  # no se cae ni lo pisa
     assert f.read_text() == "{roto"
+
+
+def test_pagina_en_partes(app):
+    """Los archivos de la página salen, y nada más que ellos."""
+    import re
+    h = pide("/")[1]
+    js = re.findall(r'src="(js/[a-z]+\.js)"', h)
+    assert len(js) == 12 and all(pide("/" + j)[0] == 200 for j in js) and pide("/estilo.css")[0] == 200
+    for r in ("/js/../escritorio.js", "/js/nada.js", "/assets/draftor/heroes/../18.webp", "/assets/draftor/heroes/99999.webp",
+              "/assets/draftor/overlay/18.png", "/assets/draftor/heroes/%2e%2e/18.webp"):
+        assert pide(r)[0] == 404
+    assert "window.RETRATOS=[" in pide("/app/escritorio.js")[1]
+
+
+def test_overlay_desde_ajustes(app, monkeypatch, tmp_path):
+    e = json.loads(pide("/app/overlay")[1])
+    assert e["opacidad"] == 85 and e["filas"][0][0] == "Ejemplo de Draftor" and len(e["filas"]) > 2
+    for mala in (10, 101, "50", True, None):
+        assert pide("/app/overlay", {"opacidad": mala})[0] == 400
+    vistas = []
+    monkeypatch.setattr(app, "piezas_vivas", lambda: ["overlay"])
+    monkeypatch.setattr(E, "lanza", lambda *a, **k: vistas.append((a, (tmp_path / "overlay.json").exists())) or FalsoProceso())
+    monkeypatch.setattr(E, "en_datos", lambda *p: str(tmp_path.joinpath(*p)))
+    (tmp_path / "overlay.json").write_text("{}")
+    assert pide("/app/overlay", {"opacidad": 60})[0] == 200 and vistas[-1][0][-1] == "0.6" and vistas[-1][1]
+    assert pide("/app/overlay", {"restaurar": True})[0] == 200 and vistas[-1] == (vistas[-1][0], False) and vistas[-1][0][-1] == "0.85"
+    assert json.loads(pide("/app/estado?p=1")[1])["vivas"] == {"overlay": True}
+    assert pide("/app/abrir", {"pieza": "entrenar"})[0] == 400
+
+
+class FalsoProceso:
+    def poll(self):
+        return None
+
+    def terminate(self):
+        pass
+
+    wait = lambda self, s=None: 0

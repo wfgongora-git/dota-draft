@@ -32,8 +32,9 @@ apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx python3 python3-venv ca-certificates curl tzdata cron >/dev/null
 
 echo "==> Archivos"
-mkdir -p "$WEB" "$APP"
-install -m 644 "$SRC/web/index.html" "$SRC/web/amenazas.json" "$SRC/web/posiciones.json" "$WEB/"
+mkdir -p "$WEB/js" "$APP"
+install -m 644 "$SRC"/web/js/*.js "$WEB/js/"
+install -m 644 "$SRC/web/index.html" "$SRC/web/estilo.css" "$SRC/web/amenazas.json" "$SRC/web/posiciones.json" "$WEB/"
 install -m 644 "$SRC/lector.py" "$SRC/overlay.py" "$WEB/"
 install -m 755 "$SRC/entrenar.py" "$SRC/habilidades.py" "$SRC/gsi_server.py" "$APP/"
 install -m 755 "$SRC/actualizar.sh" /usr/local/bin/dota-draft-actualizar

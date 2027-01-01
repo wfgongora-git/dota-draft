@@ -1,5 +1,5 @@
 """Lógica del lector (con imágenes sintéticas) y del receptor."""
-import os, sys, time
+import json, os, sys, time
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import gsi_server as G
@@ -211,7 +211,7 @@ def test_overlay():
     G.VISTA.clear()
     for bad in ({}, {"match_id": "10", "rows": 5, "item": "x", "pct": "a", "avisos": 3}):
         G.on_web("/gsi/vista", bad, 107); O.lineas(G.snapshot(108))
-    html = open(os.path.join(os.path.dirname(__file__), "..", "web", "index.html"), encoding="utf-8").read()
+    html = open(os.path.join(os.path.dirname(__file__), "..", "web", "js", "partida.js"), encoding="utf-8").read()
     for k, _, first, every, last in O.AVISOS:                                   # mismos tiempos que la página
         row = next(x for x in html.splitlines() if x.strip().startswith(f"['{k}',"))
         assert f",{first},{every}," in row and (k in O.RUNAS or f",{last}," in row)
@@ -485,3 +485,33 @@ def test_horas_de_neutrales_y_catapulta():
     f = lambda c, k: [r[1] for r in O.lineas({"connected": True, "game_state": O.LIVE, "clock": c, "age": 0, "vista": {"avisos": [k]}}) if r[3] == k]
     assert f(779, "neu") == [] and f(780, "neu") == ["2:00"] and f(2879, "neu4") == [] and f(2880, "neu4") == ["2:00"]
     assert f(254, "cata") == [] and f(255, "cata") == ["0:45"] and f(1755, "cata2") == ["0:45"] and f(1501, "cata") == []
+
+
+def test_retratos_propios_solo_para_dibujar(tmp_path, monkeypatch):
+    """El overlay dibuja el retrato de Draftor; lo que se compara con la pantalla sigue siendo la imagen de Valve."""
+    import cv2, numpy as np
+    valve, mio = (cv2.imencode(".png", np.full((72, 128, 4), v, np.uint8))[1].tobytes() for v in (40, 220))
+    d = tmp_path / "web" / "assets" / "draftor" / "overlay"
+    d.mkdir(parents=True)
+    (tmp_path / "web" / "heroes-id.json").write_text('{"sven": 18, "luna": 48}')
+    (d / "18.png").write_bytes(mio)
+    monkeypatch.setattr(O, "WEB", str(tmp_path / "web"))
+    ic = O.Iconos(str(tmp_path / "img"), lambda k: valve)
+    ic.im["heroes/sven"] = ic.im["abilities/x_y"] = ic.traer("heroes/sven")
+    assert ic.ver("heroes/sven")[0, 0, 0] == 220 and ic.get("heroes/sven")[0, 0, 0] == 40
+    assert ic.ver("heroes/luna").std() > 0 and "heroes/luna" not in ic.falta       # falta ese retrato: iniciales
+    assert ic.ver("abilities/x_y")[0, 0, 0] == 40
+    ic.arte = False
+    assert ic.ver("heroes/sven")[0, 0, 0] != 220 and ic.get("abilities/x_y")[0, 0, 0] == 40
+    monkeypatch.setattr(O, "WEB", str(tmp_path / "nada"))                          # en el servidor no vienen
+    ic = O.Iconos(str(tmp_path / "img"), lambda k: valve)
+    assert ic.ver("heroes/luna") is None and ic.falta == ["heroes/luna"]
+
+
+def test_128_ids_coinciden_con_la_lista():
+    ids = json.load(open(os.path.join(os.path.dirname(__file__), "..", "web", "heroes-id.json")))
+    assert len(ids) == len(set(ids.values())) == 128 and (ids["sven"], ids["axe"], ids["furion"]) == (18, 2, 53)
+    a = os.path.join(os.path.dirname(__file__), "..", "web", "assets", "draftor")
+    if os.path.isdir(a):                                                            # solo donde están los retratos
+        for c, e in (("heroes", "webp"), ("avatars", "webp"), ("covers", "webp"), ("overlay", "png")):
+            assert {f"{i}.{e}" for i in ids.values()} == set(os.listdir(os.path.join(a, c)))

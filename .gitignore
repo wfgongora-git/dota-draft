@@ -16,3 +16,6 @@ diagnostico.png
 # Programa de escritorio
 build/
 dist/
+
+# Retratos propios de Draftor: no van en el repositorio público (docs/draftor-2.md)
+web/assets/draftor/
