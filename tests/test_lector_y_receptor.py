@@ -299,6 +299,15 @@ def test_habilidades_items_tp_y_wards():
     assert ("TP", "No llevas", O.WARN, "items/tpscroll") in ls and ("Wards", "0:40", O.MUT, "items/ward_observer") in ls
 
 
+def test_overlay_de_prueba():
+    G.STATE.clear(); G.VISTA.clear()
+    assert G.on_web("/gsi/vista", {"prueba": True}, 8000) == 200
+    s = G.snapshot(8001)
+    assert O.lineas(s)[0][0] == "Ejemplo de Draftor" and O.lineas(s, 20) == [] and O.lineas(G.snapshot(8020)) == []
+    assert not O.prueba({**s, "connected": True, "game_state": O.LIVE})            # en partida ya se ve lo real
+    G.PRUEBA[0] = 0
+
+
 def test_overlay_avisa_si_la_voz_esta_muda():
     G.on_game({"map": {"game_state": G.LIVE, "matchid": "80", "clock_time": 700}, "player": {"team_name": "dire"}, "hero": {"id": 2}}, 7000)
     G.on_web("/gsi/vista", {"match_id": "80", "voz": "toca"}, 7000)

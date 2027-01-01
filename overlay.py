@@ -23,7 +23,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 15
+VERSION = 16
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -61,8 +61,18 @@ def reloj(s, passed):
     return None if c is None else c + (0 if s.get("paused") else min(15, (s.get("age") or 0) + passed))
 
 
+EJEMPLO = [("Runa de poder", "0:18", WARN, "poder"), ("Sabiduría", "2:18", INK, "sab"), ("Recompra", "Lista", OK, "rec")]
+
+
+def prueba(s, passed=0):
+    """La página pidió ver dónde sale el overlay. Durante una partida no hace falta: ya se ve."""
+    return (s.get("prueba") or 0) > passed and not (s.get("connected") and s.get("game_state") in (*DRAFT, LIVE))
+
+
 def lineas(s, passed=0):
     """Qué mostrar: lista de (texto, valor, color, icono). Valor None es un título. Vacía = no se ve nada."""
+    if prueba(s, passed):
+        return [("Ejemplo de Draftor", None, MUT, "")] + EJEMPLO
     if not s.get("connected"):
         return []
     gs, v = s.get("game_state"), s.get("vista") or {}
@@ -164,6 +174,9 @@ class Datos(threading.Thread):
 
     def vivo(self):
         return bool(self.t) and time.monotonic() - self.t < 20
+
+    def prueba(self):
+        return bool(self.t) and prueba(self.s, time.monotonic() - self.t)
 
     def lineas(self):
         passed = time.monotonic() - self.t
@@ -707,9 +720,12 @@ class Overlay:
         ls = self.d.lineas()
         self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
-            ls = (ls or [("Runa de poder", "0:18", WARN, "poder"), ("Sabiduría", "2:18", INK, "sab"), ("Recompra", "Lista", OK, "rec")]) + \
+            ls = (ls or EJEMPLO) + \
                  [("Ctrl+Alt+P para fijar", None, MUT, "")]
-        show = bool(ls) and self.rect and not self.hidden and (front or self.move)
+        ver = self.d.prueba()
+        if ver and not self.rect:  # Dota todavía no se ha visto: se usa la pantalla entera
+            self.rect = (0, 0, self.tk.winfo_screenwidth(), self.tk.winfo_screenheight())
+        show = bool(ls) and self.rect and (ver or not self.hidden and (front or self.move))
         if bool(show) != self.shown:
             self.shown, self.drawn = bool(show), None
             self.win.show(self.tk.winfo_id(), self.shown)

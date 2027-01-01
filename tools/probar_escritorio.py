@@ -43,6 +43,22 @@ espera(lambda: "app/escritorio.js" in pide("/"), 60, "la página")
 espera(lambda: "listo:" in registro("lector"), 240, "el lector, con los retratos descargados")
 if WIN:
     espera(lambda: "Overlay listo" in registro("overlay"), 60, "el overlay")
+    import base64, cv2, mss, numpy as np  # «Probar overlay»: tiene que verse algo nuevo en la pantalla
+    with mss.mss() as s:
+        foto = lambda: np.array(s.grab(s.monitors[1]))[:, :, :3]
+        antes, visto = foto(), []
+
+        def cambio():
+            f = foto()
+            m = (cv2.absdiff(f, antes).max(2) > 40).astype(np.uint8)
+            visto[:] = [f, cv2.boundingRect(m)]
+            return int(m.sum()) > 3000
+        pide("/gsi/vista", {"prueba": True})
+        espera(cambio, 11, "el ejemplo del overlay se ve")
+        time.sleep(1); cambio()
+        x, y, w, h = visto[1]
+        print("OVERLAY:", visto[1], base64.b64encode(cv2.imencode(".jpg", visto[0][y:y + h, x:x + w])[1]).decode()[:60000], flush=True)
+        assert "algo falló" not in registro("overlay"), registro("overlay")[-2000:]
 tok = json.load(open(os.path.join(D, "config.json")))["token"]
 pide("/gsi", {"auth": {"token": tok}, "map": {"game_state": "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS", "matchid": "1", "clock_time": 60},
               "player": {"team_name": "radiant"}, "hero": {"id": 1}})

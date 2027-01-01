@@ -40,14 +40,13 @@ header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 
 .cab{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between;margin:14px 0 12px}
 #titulo{font-size:38px;line-height:1.05}
 .estado{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--mut)}
-.pill{color:var(--ink)}
+.pill{color:var(--ink);background:none;border:0;min-height:32px;padding:0 8px;margin:0 -8px;font-weight:400;text-align:left}
+.pill:hover{text-decoration:underline;text-underline-offset:3px}
+#st.listo{display:none}
 .pill::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:7px}
 .pill.on::before{background:var(--al)}
 .pill.tarde::before{background:var(--acc)}
-#ajustes{flex-basis:100%;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px}
-#ajustes h3{margin:18px 0 4px}
-#ajustes ol{margin:8px 0;padding-left:24px}
-#mano[aria-expanded=true],#cfg[aria-expanded=true]{background:var(--ink);color:var(--osc)}
+#mano[aria-expanded=true],#cfg[aria-pressed=true]{background:var(--ink);color:var(--osc)}
 .ctl,.chips,.mode,.qe,.quick{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .note{color:var(--mut);font-size:13px;margin-top:8px}
 .ph,.sug{background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;margin-top:16px}
@@ -216,7 +215,6 @@ ol#sug:not(.todo) li:nth-child(n+6){display:none}
 .h img{width:100%;height:100%;object-fit:cover;display:block}
 .h span{position:absolute;inset:auto 0 0 0;font-size:12px;background:#1B1622D9;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .h.used{opacity:.25}
-body.iv .h.used{opacity:1}
 .h.star::after{content:'★';position:absolute;top:0;right:5px;color:var(--acc);text-shadow:0 0 3px #000}
 .noimg{display:grid;place-items:center;width:100%;height:100%}
 /* Héroes e items */
@@ -267,7 +265,6 @@ body.iv .h.used{opacity:1}
 .tl button span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 .tl button.star{border-color:var(--acc)}
 #tiers{margin-top:10px}
-body:not(.mano) [data-fill]{display:none}
 .gr{max-width:980px}
 /* Partida */
 .rel{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:20px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;padding-right:24px}
@@ -314,13 +311,36 @@ body:not(.mano) [data-fill]{display:none}
 body.viejo .jg,body.viejo .rel{opacity:.55}
 .op{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:4px 14px;margin-top:12px}
 .op label{display:grid;grid-template-columns:20px 32px minmax(0,1fr);gap:12px;align-items:center;min-height:48px;cursor:pointer}
-#gsiHelp .op label{grid-template-columns:20px minmax(0,1fr)}
+.aj .op label:not(:has(.sb)){grid-template-columns:20px minmax(0,1fr)}
 .op input{width:20px;height:20px;accent-color:var(--al)}
 .op small{display:block;color:var(--mut);font-size:13px}
 .vol{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .vol select{flex:1 1 200px;max-width:340px}
 .vol input{flex:1 1 140px;max-width:260px;accent-color:var(--al)}
 summary{cursor:pointer;font-weight:600;min-height:28px}
+/* Ajustes: todo en un solo lugar, con un índice al lado */
+.aj{display:grid;grid-template-columns:190px minmax(0,820px);gap:48px;border-top:1px solid var(--line);padding-top:16px;align-items:start}
+.ajn{position:sticky;top:12px;display:grid;gap:2px}
+.ajn button{min-height:38px;border:0;border-left:3px solid var(--line);border-radius:0;background:none;text-align:left;color:var(--mut)}.ajn button:hover{border-color:var(--al);color:var(--ink)}
+.aj section{padding:0 0 28px;margin:0 0 22px;border-bottom:1px solid var(--line);scroll-margin-top:12px}.aj section:last-child{border:0}
+.aj h2{font-size:26px;margin-bottom:8px}.aj h3{margin:20px 0 8px}.aj h4{margin:18px 0 0;color:var(--mut);font-weight:550}.aj p{margin:0 0 12px;max-width:62ch}
+.aj details{margin-top:14px}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tres button{text-align:left;padding:12px 14px;display:block}.tres small{display:block;font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
+.tres button[aria-pressed=true]{border-color:var(--al);box-shadow:inset 0 0 0 1px var(--al)}
+.tec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:16px 0}.tec dt{font-weight:650;white-space:nowrap}.tec dd{margin:0;color:var(--mut)}
+.dosc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dosc label{font-size:13px;color:var(--mut)}.dosc .campo,.dosc select{display:block;width:100%;margin-top:4px;font-size:15px;color:var(--ink)}
+.pila{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px}
+.busca{display:flex;flex-wrap:wrap;gap:8px}#hq{flex:0 1 300px;background:var(--hondo)}#hr:not([hidden])~*{display:none}
+#dPool{width:min(980px,calc(100vw - 28px));height:min(760px,calc(100vh - 28px));padding:18px 20px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--r)}
+#dPool[open]{display:flex;flex-direction:column;gap:12px}#dPool::backdrop{background:#0B0810B3}
+.dpc{display:flex;justify-content:space-between;align-items:center;gap:16px}#dpQ{flex:1 1 240px}
+#dpG{overflow:auto;align-content:start;flex:1;margin:0;padding:3px}#dpG .h{aspect-ratio:auto;height:62px}#dpG .h:not(.star){opacity:.6}#dpG .h:hover,#dpG .h:focus-visible{opacity:1}#dpG .star{box-shadow:0 0 0 2px var(--acc);border-color:var(--acc)}
+#tostada{position:fixed;z-index:9;left:50%;top:60px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;max-width:calc(100vw - 28px);background:var(--ink);color:var(--osc);border-radius:var(--r);padding:8px 8px 8px 18px;min-height:52px;font-weight:550}
+#tostada button{background:none;border-color:var(--osc)}#tostada:has(button[hidden]){padding-right:18px}
+.espera{display:grid;gap:10px;margin-top:16px;text-align:left}.espera>div{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:44px;border-top:1px solid var(--line);padding-top:10px}
+.espera .pt{width:16px;height:13px;transform:skewX(-20deg)}.espera span{color:var(--mut)}#avG .espera b{display:block;font:650 16px/1.3 var(--f);color:var(--ink)}
+#vAvisos.sin .jg{grid-template-columns:minmax(0,760px)}#vAvisos.sin .jb+.jb{display:none}#vAvisos.sin .rel:not(:has(>img)){display:none}#vAvisos.sin .rel .dato{display:none}#vAvisos.sin #avG{text-align:left}#vAvisos.sin #avG h2{font-size:28px}#vAvisos.sin #avG p{color:var(--mut);font-size:15px}
 /* Progreso */
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 16px}
 .nota{display:grid;grid-template-columns:320px minmax(0,1fr);background:var(--pan);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -371,7 +391,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .hz small{color:var(--mut);font-size:13px}
 body:not([data-v=draft]) .solo-draft{display:none!important}
 .pool{display:none}
-body[data-v=items] .pool,body[data-v=draft].mano .pool{display:block}
+body[data-v=draft].mano .pool{display:block}
 body:not(.mano) #aMano{display:none}
 body.baneo:not(.mano) .teams,body.baneo:not(.mano) #sugTabla{display:none}
 @media (min-width:1500px) and (min-height:900px){.slot{height:124px}#avG strong{font-size:200px}}
@@ -393,9 +413,8 @@ main{padding:0 14px 96px}
 header{gap:8px}
 .marca{margin-right:auto}
 .tabs{position:fixed;z-index:5;left:0;right:0;bottom:0;margin:0;background:var(--pan);padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.tabs button{display:grid;justify-items:center;align-content:center;gap:4px;flex:1 1 0;min-height:50px;font-size:11px;padding:4px 0}.tabs svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#ajustes{order:2;padding:14px}
 .cab{margin:12px 0 10px}#titulo{font-size:32px}
-#st.listo{display:none}
+.aj{grid-template-columns:minmax(0,1fr);gap:16px}.ajn{display:none}.tres,.dosc{grid-template-columns:minmax(0,1fr)}#tostada{top:auto;bottom:84px;width:max-content}
 .filtros{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px}.filtros>*,.filtros .chips>*,.bans>*{flex:none}.filtros .chips,.bans{flex-wrap:nowrap}
 .teams{grid-template-columns:minmax(0,1fr);gap:10px}
 .medio{order:-1;text-align:left}
@@ -441,22 +460,10 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
     <button role="tab" data-v="estado" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Conexión</button>
   </div>
   <button id="mano" class="solo-draft" aria-expanded="false" aria-controls="aMano">Corregir héroes</button>
-  <button id="cfg" aria-expanded="false" aria-controls="ajustes">Ajustes</button>
-  <div id="ajustes" hidden>
-    <div class="ctl">
-      <select id="br" aria-label="Rango">
-        <option value="1">Herald</option><option value="2">Guardian</option><option value="3">Crusader</option><option value="4">Archon</option><option value="5">Legend</option><option value="6">Ancient</option><option value="7">Divine</option><option value="8">Immortal</option>
-      </select>
-      <input id="acc" class="campo" inputmode="numeric" aria-label="ID de cuenta de Dota" placeholder="ID de cuenta" style="width:150px">
-      <button id="refresh" title="Ignora la caché y vuelve a descargar">Actualizar datos</button>
-    </div>
-    <div class="op"><label style="grid-template-columns:20px minmax(0,1fr)"><input type="checkbox" id="arte"><span>Mostrar las imágenes de Dota<small>Apagado, los héroes, items y habilidades salen con sus iniciales.</small></span></label></div>
-    <div id="me" class="note"></div>
-    <div id="how" class="note"></div>
-  </div>
+  <button id="cfg" aria-pressed="false" title="Ajustes (tecla 0)">Ajustes</button>
 </header>
 <button id="muda" hidden>La voz está en silencio. Toca aquí para que pueda sonar.</button>
-<div class="cab"><h1 id="titulo">Draftor</h1><div class="estado"><span id="gsi" class="pill" title="Game State Integration de Dota 2">Dota: sin conectar</span><span id="st" aria-live="polite">Cargando héroes…</span></div></div>
+<div class="cab"><h1 id="titulo">Draftor</h1><div class="estado"><button id="gsi" class="pill" title="Ver la conexión">Dota: sin conectar</button><span id="st" aria-live="polite">Cargando héroes…</span></div></div>
 
 <div id="vInicio">
   <div class="plan">
@@ -475,9 +482,47 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
     <section><h3>Avisos por voz</h3><button class="sw" id="inV" role="switch" aria-checked="false"></button><input id="inVol" type="range" min="10" max="100" step="5" aria-label="Volumen de la voz"><button id="inT">Probar voz</button><button class="lnk" data-ir="voz">Elegir qué avisar</button></section>
   </div>
 </div>
+<div id="vAjustes" hidden>
+  <div class="aj">
+    <nav class="ajn" aria-label="Secciones de Ajustes"><button data-sec="ajVoz">Avisos por voz</button><button data-sec="ajOv">Overlay</button><button data-sec="ajCu">Cuenta y medalla</button><button data-sec="ajHe">Mis héroes</button><button data-sec="ajIm">Imágenes y datos</button></nav>
+    <div>
+      <section id="ajVoz"><h2>Avisos por voz</h2>
+        <div class="vol"><button class="sw" id="ajV" role="switch" aria-checked="false" aria-label="Avisos por voz"></button><label for="avV">Volumen</label><input id="avV" type="range" min="10" max="100" step="5"><button id="avP">Probar voz</button></div>
+        <div class="vol" id="avZl" hidden><label for="avZ">Voz</label><select id="avZ"></select></div>
+        <div class="note" id="avZn" hidden>Este navegador solo tiene voces robóticas o básicas. Para una voz natural, abre esta página en Microsoft Edge.</div>
+        <h3>Cuánto quieres que te hable</h3>
+        <div class="tres" id="avPre" role="group" aria-label="Cuánto quieres que te hable"></div>
+        <details id="avD"><summary>Elegir uno por uno</summary><div id="avO"></div>
+          <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor, Roshan y los neutrales van más rápido.</div></details>
+        <div class="note">Deja Draftor abierto mientras juegas. Puede quedar detrás de Dota, pero no minimizado.</div>
+      </section>
+      <section id="ajOv"><h2>Overlay</h2>
+        <p>Una franja pequeña encima de Dota con lo próximo del mapa, tu recompra y qué comprar. Solo en Windows, con Dota en ventana sin bordes.</p>
+        <div class="ctl"><button class="pri" data-ovp>Ver un ejemplo en la pantalla</button></div>
+        <dl class="tec"><dt>Ctrl+Alt+O</dt><dd>Ocultar o mostrar todo</dd><dt>Ctrl+Alt+I</dt><dd>Ocultar o mostrar qué comprar</dd><dt>Ctrl+Alt+P</dt><dd>Moverla con el ratón y cambiar el tamaño con la rueda; otra vez para fijarla</dd><dt>Ctrl+Alt+R</dt><dd>Avisar que murió Roshan</dd></dl>
+        <div class="op"><label><input type="checkbox" id="avF"><span>Flecha sobre el poder que toca subir<small>Encendida, mira la barra de poderes mientras tengas un punto sin gastar. Apagada, no mira la pantalla.</small></span></label></div>
+      </section>
+      <section id="ajCu"><h2>Cuenta y medalla</h2>
+        <div class="dosc"><label>ID de cuenta de Dota<input id="acc" class="campo" inputmode="numeric" placeholder="ID de cuenta"></label>
+        <label>Medalla para comparar<select id="br">
+          <option value="1">Herald</option><option value="2">Guardian</option><option value="3">Crusader</option><option value="4">Archon</option><option value="5">Legend</option><option value="6">Ancient</option><option value="7">Divine</option><option value="8">Immortal</option>
+        </select></label></div>
+        <div id="me" class="note"></div>
+      </section>
+      <section id="ajHe"><h2>Mis héroes</h2>
+        <p>Con tu pool, Draftor te dice a quién banear y puede sugerirte solo héroes que juegas.</p>
+        <div id="ajP" class="pila"></div><div class="ctl"><button data-dpool>Elegir mis héroes</button></div>
+      </section>
+      <section id="ajIm"><h2>Imágenes y datos</h2>
+        <div class="op"><label><input type="checkbox" id="arte"><span>Mostrar las imágenes de Dota<small>Apagado, los héroes, items y habilidades salen con sus iniciales.</small></span></label></div>
+        <div class="ctl" style="margin-top:10px"><button id="refresh" title="Ignora lo guardado y vuelve a descargar">Actualizar datos</button><span class="note" id="ajD" style="margin:0"></span></div>
+        <div id="how" class="note"></div>
+      </section>
+    </div>
+  </div>
+</div>
 <div id="vEstado" hidden>
-  <div class="senal"><h2 id="esR"></h2><p id="esD"></p><div class="ctl"><button class="pri" id="esV">Probar voz</button><button id="esO">Revisar otra vez</button></div></div>
-  <ul id="esL"></ul>
+  <div class="senal"><h2 id="esR"></h2><p id="esD"></p><div class="ctl"><button id="esV">Probar voz</button><button data-ovp>Probar overlay</button><button id="esO">Revisar otra vez</button></div></div>
   <section class="ph" id="gsiHelp"><h3>Para dejarlo listo</h3>
   <ol>
     <li>Descarga <a id="cfgLink" href="gamestate_integration_draft.cfg" download>gamestate_integration_draft.cfg</a>.</li>
@@ -488,10 +533,11 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
   <div class="note">Con eso la página borra el draft al empezar la selección, pone tu lado y agrega tu héroe. Valve no envía los héroes de los demás.</div>
   <h3>Overlay: lo importante encima del juego</h3>
   <div class="note">Descarga <a href="overlay.py" download>overlay.py</a> en la misma carpeta del lector: se abre con el mismo .bat. <b>Ctrl+Alt+I</b> oculta o muestra qué comprar, <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+P</b> sirve para moverlo. Deja esta página abierta, porque es la que calcula las sugerencias.</div>
-  <div class="op"><label><input type="checkbox" id="avF"><span>Flecha sobre el poder que toca subir<small>Apagada, el overlay no mira la pantalla. Encendida, mira la barra de poderes mientras tengas un punto sin gastar.</small></span></label></div>
   <h3>Lector de pantalla: aliados, enemigos y bans</h3>
   <div class="note">En tu PC con Python 3, descarga en una misma carpeta <a href="lector.py" download>lector.py</a> e <a href="iniciar-lector.bat" download>iniciar-lector.bat</a>, y abre el .bat antes de jugar. Lee los retratos de la barra de arriba de Dota (en ventana sin bordes). Si no reconoce a alguien, casi siempre es por una skin que cambia el retrato: escríbelo a mano. Lo que corrijas a mano se respeta.</div>
 </section>
+  <h2 class="sec">Qué está funcionando</h2>
+  <ul id="esL"></ul>
 </div>
 <div id="vDraft" hidden>
   <div id="aMano">
@@ -500,7 +546,6 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
         <button data-t="e" aria-pressed="true">+ Enemigo</button>
         <button data-t="a" aria-pressed="false">+ Mi equipo</button>
         <button data-t="b" aria-pressed="false">+ Ban</button>
-        <button data-t="p" aria-pressed="false">★ Editar mi pool</button>
       </div>
       <div class="ctl">
         <select id="side" aria-label="Lado"><option value="0">Lado: no sé</option><option value="1">Radiant</option><option value="-1">Dire</option></select>
@@ -544,18 +589,12 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
   <div id="avL"></div>
   <div id="avR"></div>
   <div id="avVs" class="vsl"></div>
-  <details class="ph" id="avD"><summary>Elegir qué avisar</summary>
-    <div class="op" id="avO"></div>
-    <div class="vol" id="avZl" hidden><label for="avZ">Voz</label><select id="avZ"></select></div>
-    <div class="note" id="avZn" hidden>Este navegador solo tiene voces robóticas o básicas. Para una voz natural, abre esta página en Microsoft Edge.</div>
-    <div class="vol"><label for="avV">Volumen</label><input id="avV" type="range" min="10" max="100" step="5"><button id="avP">Probar voz</button></div>
-    <div class="note">Deja esta página abierta en el PC donde juegas, o en el celular con la pantalla encendida. Puede quedar detrás de Dota, pero no minimizada. Se activa por separado en cada dispositivo.</div>
-    <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor, Roshan y los neutrales van más rápido. En Windows, <b>Ctrl+Alt+R</b> avisa que murió Roshan sin salir del juego.</div>
-  </details>
+  <button class="lnk" data-ajv style="margin-top:14px">Elegir qué avisar</button>
 </div>
 <div id="vHist" hidden></div>
 <div id="vItems" hidden>
-  <div class="quick" id="iQuick"></div>
+  <div class="busca"><input id="hq" class="campo" type="search" placeholder="Buscar héroe: axe, cm, invo…" autocomplete="off" spellcheck="false" aria-label="Buscar héroe"><div class="quick" id="iQuick"></div></div>
+  <div class="grid" id="hr" hidden></div>
   <div id="tiers" hidden></div>
   <div class="ih" id="iHead" hidden></div>
   <div id="iVs"></div>
@@ -566,6 +605,12 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
   <div class="grid" id="grid"></div>
 </section>
 </main>
+<dialog id="dPool" aria-labelledby="dpT">
+  <div class="dpc"><div><h2 id="dpT">Mis héroes</h2><div class="note" id="dpN" style="margin:0" aria-live="polite"></div></div><button class="pri" id="dpX">Listo</button></div>
+  <div class="ctl"><input id="dpQ" class="campo" type="search" placeholder="Busca y pulsa Enter para marcarlo" autocomplete="off" spellcheck="false" aria-label="Buscar héroe"><button id="dpF">Marcar los que más juego</button><button id="dpB">Quitar todos</button></div>
+  <div class="grid" id="dpG"></div>
+</dialog>
+<div id="tostada" role="status" hidden><span></span><button hidden>Deshacer</button></div>
 
 <script>
 {
@@ -723,8 +768,13 @@ function renderBans(){
   const box=$('bans'),libre=!st.a.length&&!st.e.length&&H.length>0,{l,n}=libre?banList():{l:[],n:0};
   document.body.classList.toggle('baneo',libre&&l.length>0);
   if(!libre){box.innerHTML='';return}
-  box.innerHTML=l.length?`<div class="its">${l.slice(0,5).map(x=>`<button class="it" data-id="${x.h.id}">${foto(x.h)}<span><b>${esc(x.h.localized_name)}</b><small>Te quita ${dec(x.baja*100)} puntos</small><small>${enCien(x.sale)}</small>${x.r&&x.r.g>=5?`<small>Le has ganado ${x.r.w} de ${x.r.g}</small>`:''}</span></button>`).join('')}</div><div class="note">Calculado para ${pool.size?'tu pool':'los héroes que más juegas'} (${n}). Tócalo cuando quede baneado.</div>`:`<div class="ph">Marca al menos 3 héroes en tu pool para saber qué te conviene banear: Corregir héroes, ★ Editar mi pool.</div>`;
+  box.innerHTML=l.length?`<div class="its">${l.slice(0,5).map(x=>`<button class="it" data-id="${x.h.id}">${foto(x.h)}<span><b>${esc(x.h.localized_name)}</b><small>Te quita ${dec(x.baja*100)} puntos</small><small>${enCien(x.sale)}</small>${x.r&&x.r.g>=5?`<small>Le has ganado ${x.r.w} de ${x.r.g}</small>`:''}</span></button>`).join('')}</div><div class="note">Calculado para ${pool.size?'tu pool':'los héroes que más juegas'} (${n}). Tócalo cuando quede baneado.</div>`:`<div class="ph">Marca al menos 3 héroes en tu pool para saber qué te conviene banear. <button data-dpool>Elegir mis héroes</button></div>`;
 }
+// Aviso corto abajo; con «Deshacer» si lo que hiciste se puede deshacer
+let tosT=0,tosF=null;
+function tostada(t,f){const b=$('tostada');clearTimeout(tosT);tosF=f||null;b.firstElementChild.textContent=t;b.lastElementChild.hidden=!f;b.hidden=false;tosT=setTimeout(()=>{b.hidden=true},f?7000:4500)}
+$('tostada').lastElementChild.addEventListener('click',()=>{$('tostada').hidden=true;if(tosF)tosF()});
+const conDeshacer=t=>{const u=hist[hist.length-1];tostada(t,()=>{if(hist[hist.length-1]===u)undo()})}; // si ya pasó otra cosa, no se toca
 // Escribe solo si cambió: así las imágenes no parpadean
 const pinta=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}};
 function suggest(todos){
@@ -796,13 +846,13 @@ function render(){
   renderBans();
   $('roles').innerHTML=`<select id="rolsel" aria-label="Tipo de héroe"><option value="">Cualquier tipo</option>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${role===k?'selected':''}>${v}</option>`).join('')}</select>`+
     `<button data-pool aria-pressed="${onlyPool}">★ Solo mi pool (${pool.size})</button>`+
-    (Object.keys(myGames()).length?`<button data-fill>Llenar pool con mis héroes</button>`:'');
+    `<button data-dpool>Editar</button>`;
 
   const todos=H.length?suggest(true):[],sg=todos.slice(0,10),mg=myGames(),mira=todos.some(x=>x.h.id===insp)?insp:sg.length?sg[0].h.id:0;
   pinta($('sug'),sg.length?sg.map(x=>{
     const r=mg[x.h.id];
     return `<li data-id="${x.h.id}" tabindex="0" ${x.h.id===mira?'aria-current="true"':''}>${foto(x.h)}<div><b>${esc(x.h.localized_name)}${pool.has(x.h.id)?' <span class="estrella" title="En tu pool">★</span>':''}</b><small>${r?`Ganaste ${r.w} de ${r.g}`:Object.keys(mg).length?'No lo juegas':''}</small></div><span class="sc ${x.s<0?'n':''}">${pct(x.s)}</span></li>`;
-  }).join(''):st.a.length>=5?'':`<li class="nada">${onlyPool&&!pool.size?'Tu pool está vacío: abre Corregir héroes, toca “★ Editar mi pool” y marca tus héroes.':'Ningún héroe cumple estos filtros. Prueba con otra posición o quita “Solo mi pool”.'}</li>`);
+  }).join(''):st.a.length>=5?'':`<li class="nada">${onlyPool&&!pool.size?'Tu pool está vacío. <button data-dpool>Elegir mis héroes</button>':'Ningún héroe cumple estos filtros. Prueba con otra posición o quita “Solo mi pool”.'}</li>`);
   $('mas').hidden=sg.length<6;
   detalle(todos);
   const gana=lado?`Probabilidad de que gane ${lado}`:'Probabilidad de ganar';
@@ -815,8 +865,9 @@ function render(){
   const used=new Set([...st.a,...st.e,...st.b]);
   $('grid').innerHTML=H.filter(h=>(attr==='all'||h.primary_attr===attr||(attr==='uni'&&h.primary_attr==='all'))&&(!q||score(h,q)>0))
     .sort((x,y)=>q?score(y,q)-score(x,q):0)
-    .map(h=>`<button class="h ${used.has(h.id)?'used':''} ${pool.has(h.id)?'star':''}" data-id="${h.id}" title="${esc(h.localized_name)}">${img(h)?`<img src="${esc(img(h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="noimg">${esc(h.localized_name.slice(0,2))}</span>`}<span>${esc(h.localized_name)}</span></button>`).join('');
+    .map(h=>celda(h,used.has(h.id))).join('');
 }
+function celda(h,us){return `<button class="h ${us?'used':''} ${pool.has(h.id)?'star':''}" data-id="${h.id}" title="${esc(h.localized_name)}">${img(h)?`<img src="${esc(img(h))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="noimg">${esc(h.localized_name.slice(0,2))}</span>`}<span>${esc(h.localized_name)}</span></button>`}
 
 // Lo que cambia tu estimación si entra ese héroe: el mismo cálculo de arriba, sin el extra por roles
 const conEl=id=>predict([...st.a,id],st.e,st.a.includes(own)?own:id);
@@ -853,11 +904,12 @@ function clearDraft(){if(pos!=='mis')S.set('pos',pos='mis');posAuto=posMano=fals
 function add(id,k=tgt){
   if(k==='p'){pool.has(id)?pool.delete(id):pool.add(id);S.set('pool',[...pool]);return render()}
   if([...st.a,...st.e,...st.b].includes(id))return;
-  if(k!=='b'&&st[k].length>=5)return msg(k==='a'?'Tu equipo ya tiene 5 héroes.':'Los enemigos ya tienen 5 héroes.');
+  if(k!=='b'&&st[k].length>=5)return tostada(k==='a'?'Tu equipo ya tiene 5 héroes. Quita uno primero.':'Los rivales ya tienen 5 héroes. Quita uno primero.');
   hist.push({op:'add',id});ign.delete(id);st[k].push(id);
   $('q').value='';render();ensure();
+  conDeshacer(by[id].localized_name+{a:', a tu equipo',e:', a los rivales',b:', baneado'}[k]);
 }
-function remove(k,id){hist.push({op:'rm',id,k,own:own===id});drop(id);ign.add(id);if(own===id)own=0;render()}
+function remove(k,id){hist.push({op:'rm',id,k,own:own===id});drop(id);ign.add(id);if(own===id)own=0;render();conDeshacer(`Quitaste a ${by[id].localized_name}`)}
 function undo(){
   const h=hist.pop();if(!h)return;
   if(h.op==='add'){drop(h.id);ign.add(h.id);if(own===h.id)own=0}
@@ -870,13 +922,13 @@ function undo(){
 let manoYo=false,conectado=null;
 function verMano(v){
   if(document.body.classList.contains('mano')===v)return;
-  document.body.classList.toggle('mano',v);$('mano').setAttribute('aria-expanded',v);$('mano').textContent=v?'Listo':'Corregir héroes';
+  document.body.classList.toggle('mano',v);$('mano').setAttribute('aria-expanded',v);$('mano').textContent=v?'Cerrar corrección':'Corregir héroes';
   if(H.length)render();
 }
 function dotaConectado(v){if(conectado===v)return;conectado=v;if(!manoYo)verMano(!v)}
 function titular(){
   const n=st.a.length+st.e.length,yo=by[own],g=HG&&HG[0],puesto=POS[pos]&&POS[pos][1]&&POS[pos][1].length===1?', '+POS[pos][0].toLowerCase():'';
-  $('titulo').textContent=view==='inicio'?(H.length&&delPlan()?`Tu plan con ${delPlan().localized_name}`:'Tu plan'):view==='estado'?'Conexión':view==='items'?(ih&&by[ih]?by[ih].localized_name:'Héroes más fuertes'):view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tus partidas')
+  $('titulo').textContent=view==='inicio'?(H.length&&delPlan()?`Tu plan con ${delPlan().localized_name}`:'Tu plan'):view==='estado'?'Conexión':view==='ajustes'?'Ajustes':view==='items'?(ih&&by[ih]?by[ih].localized_name:'Héroes más fuertes'):view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tus partidas')
     :view==='avisos'?(reloj?reloj.p?'En pausa':'En partida':'Partida'):!H.length?'Draftor':document.body.classList.contains('baneo')?'Banea a uno de estos':st.a.length>=5&&st.e.length>=5?'Draft completo':st.a.includes(own)?`Ya tienes a ${yo.localized_name}`:'Te toca elegir'+puesto;
 }
 document.querySelector('.mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tgt=b.dataset.t;render()}});
@@ -885,24 +937,58 @@ document.querySelector('#vDraft').addEventListener('click',e=>{
   if(b.dataset.id)remove(b.dataset.side,+b.dataset.id);
   else{tgt=b.dataset.side;manoYo=true;verMano(true);render();$('qq').focus()}
 });
-$('grid').addEventListener('click',e=>{const b=e.target.closest('.h');if(!b)return;if(view==='items'){showItems(+b.dataset.id);window.scrollTo({top:0,behavior:'smooth'})}else add(+b.dataset.id)});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.h');if(b)add(+b.dataset.id)});
 $('sug').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('li[data-id]'))e.target.click()});
 $('mas').addEventListener('click',()=>{const t=$('sug').classList.toggle('todo');$('mas').textContent=t?'Ver menos':'Ver más';$('mas').setAttribute('aria-expanded',t)});
 $('mano').addEventListener('click',()=>{manoYo=true;verMano(!document.body.classList.contains('mano'))});
 $('sug').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)mira(+li.dataset.id)});
-$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('fill' in b.dataset){Object.entries(myGames()).filter(([,r])=>r.g>=3).sort((x,y)=>y[1].g-x[1].g).slice(0,20).forEach(([id])=>pool.add(+id));S.set('pool',[...pool]);onlyPool=true}else if('pool' in b.dataset)onlyPool=!onlyPool;render()});
+$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('pool' in b.dataset){onlyPool=!onlyPool;render()}});
 $('roles').addEventListener('change',e=>{role=e.target.value||null;render()});
 $('posc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pos=b.dataset.p;posMano=true;posAuto=false;S.set('pos',pos);render()}});
-$('bans').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(+b.dataset.id,'b')});
+$('bans').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)add(+b.dataset.id,'b')});
 $('attr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){attr=b.dataset.a;render()}});
 $('q').addEventListener('input',render);
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('grid').querySelector(view==='items'?'.h':'.h:not(.used)');if(f)view==='items'?showItems(+f.dataset.id):add(+f.dataset.id,e.shiftKey?'a':(e.ctrlKey||e.metaKey)?'b':tgt)}});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const f=$('grid').querySelector('.h:not(.used)');if(f)add(+f.dataset.id,e.shiftKey?'a':(e.ctrlKey||e.metaKey)?'b':tgt)}});
 $('br').addEventListener('change',e=>{br=e.target.value;S.set('br',br);msg(status());render();if(view==='items'&&!ih)verTiers()});
 $('side').addEventListener('change',e=>{side=e.target.value;S.set('side',side);render()});
 $('acc').addEventListener('change',e=>{acc=e.target.value.replace(/\D/g,'');S.set('acc',acc);loadMe()});
 $('undo').addEventListener('click',undo);
-$('reset').addEventListener('click',()=>{hist.push({op:'reset',st,own,auto});clearDraft();render()});
-$('cfg').addEventListener('click',()=>{const h=$('ajustes').hidden=!$('ajustes').hidden;$('cfg').setAttribute('aria-expanded',!h)});
+$('reset').addEventListener('click',()=>{hist.push({op:'reset',st,own,auto});clearDraft();render();conDeshacer('Draft borrado')});
+let antesAj='inicio';
+$('cfg').addEventListener('click',()=>{if(view==='ajustes')setView(antesAj);else{antesAj=view;scrollTo(0,0);setView('ajustes')}});
+function irAjustes(sec){if(view!=='ajustes')antesAj=view;setView('ajustes');$(sec).scrollIntoView({block:'start'})}
+document.querySelector('.ajn').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$(b.dataset.sec).scrollIntoView({block:'start',behavior:'smooth'})});
+$('gsi').addEventListener('click',()=>{scrollTo(0,0);setView('estado')});
+// --- Mis héroes: se marcan aquí, desde cualquier pantalla ---
+function dibujaPool(){
+  const q=$('dpQ').value.trim(),mg=myGames(),g=h=>(mg[h.id]||{g:0}).g;
+  $('dpN').textContent=pool.size?`${pool.size} ${pool.size===1?'elegido':'elegidos'}${pool.size<3?'. Con 3 o más sale a quién banear.':''}`:'Toca los que juegas. Con 3 o más sale a quién banear.';
+  delete $('dpB').dataset.ok;$('dpB').textContent='Quitar todos';
+  $('dpF').hidden=!Object.keys(mg).length;$('dpB').hidden=!pool.size;
+  $('dpG').innerHTML=(q?H.filter(h=>score(h,q)>0).sort((a,b)=>score(b,q)-score(a,q)):[...H].sort((a,b)=>g(b)-g(a))).map(h=>celda(h).replace('<button ',`<button aria-pressed="${pool.has(h.id)}" `)).join('')||'<div class="note">Ningún héroe con ese nombre.</div>';
+}
+function abrePool(){$('dpQ').value='';dibujaPool();$('dPool').showModal();$('dpG').scrollTop=0;$('dpQ').focus()}
+const guardaPool=()=>{S.set('pool',[...pool]);dibujaPool()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dpool],[data-ovp],[data-ajv]');if(!b)return;'dpool' in b.dataset?abrePool():'ovp' in b.dataset?pruebaOv():irAjustes('ajVoz')});
+$('dpG').addEventListener('click',e=>{const b=e.target.closest('.h');if(!b)return;const id=+b.dataset.id,y=$('dpG').scrollTop;pool.has(id)?pool.delete(id):pool.add(id);guardaPool();$('dpG').scrollTop=y;const n=$('dpG').querySelector(`[data-id="${id}"]`);if(n)n.focus({preventScroll:true})});
+$('dpQ').addEventListener('input',dibujaPool);
+$('dpQ').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const b=$('dpQ').value.trim()&&$('dpG').querySelector('.h');if(!b)return;const id=+b.dataset.id;pool.has(id)?pool.delete(id):pool.add(id);$('dpQ').value='';guardaPool()});
+$('dpF').addEventListener('click',()=>{const l=Object.entries(myGames()).filter(([id,r])=>by[id]&&r.g>=3).sort((x,y)=>y[1].g-x[1].g).slice(0,20);if(!l.length){$('dpN').textContent='Todavía no tienes héroes con 3 partidas o más.';return}l.forEach(([id])=>pool.add(+id));guardaPool()});
+$('dpB').addEventListener('click',()=>{const b=$('dpB');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Quitar todos? Toca otra vez';return}pool.clear();onlyPool=false;guardaPool()});
+$('dpX').addEventListener('click',()=>$('dPool').close());
+$('dPool').addEventListener('click',e=>{if(e.target===$('dPool'))$('dPool').close()});
+$('dPool').addEventListener('close',()=>{render();if(view==='ajustes')renderAjustes()});
+function renderAjustes(){
+  $('ajP').innerHTML=[...pool].filter(id=>by[id]).map(id=>`<span>${esc(by[id].localized_name)}</span>`).join('')||'<span class="note" style="margin:0">Todavía no elegiste ninguno.</span>';
+  $('ajD').textContent=H.length?status():'';barraVoz();pintaPre();
+}
+// Muestra la franja unos segundos, para saber dónde sale sin esperar una partida
+async function pruebaOv(){
+  const s=gsiUlt||{},P=window.PROGRAMA;
+  if(P&&!P.overlay)return tostada('El overlay solo existe en Windows.');
+  if(!s.overlay)return tostada(P?'El overlay todavía no arrancó. Espera unos segundos y prueba otra vez.':'Abre iniciar-lector.bat en tu PC y prueba otra vez.');
+  try{if(!(await post('gsi/vista',{prueba:true})).ok)throw 0;tostada('Míralo en la pantalla: sale unos segundos.')}catch(e){tostada('No se pudo mostrar. Prueba otra vez.')}
+}
 $('refresh').addEventListener('click',async()=>{fresh=true;mu={};IT={};try{await init()}finally{fresh=false}});
 
 let view='inicio',IT={},IID={},patch='',ih=null;
@@ -1449,10 +1535,12 @@ async function showItems(id){
 function setView(v){
   view=v;document.body.dataset.v=v;document.body.classList.toggle('iv',v==='items');
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
-  for(const [k,id] of [['inicio','vInicio'],['estado','vEstado'],['draft','vDraft'],['items','vItems'],['historial','vHist'],['avisos','vAvisos']])$(id).hidden=k!==v;
+  for(const [k,id] of [['inicio','vInicio'],['estado','vEstado'],['ajustes','vAjustes'],['draft','vDraft'],['items','vItems'],['historial','vHist'],['avisos','vAvisos']])$(id).hidden=k!==v;
   if(v==='historial')loadHist();
   if(v==='inicio')renderInicio();
   if(v==='estado')renderEstado();
+  if(v==='ajustes')renderAjustes();
+  $('cfg').setAttribute('aria-pressed',v==='ajustes');$('hq').value='';buscaH();
   if(v==='avisos'){renderAv();renderVs()}
   const q=[...st.a,...st.e];
   $('iQuick').innerHTML='<button data-tl>Tier list</button>'+q.map(id=>`<button data-id="${id}" style="border-bottom:3px solid var(--${st.a.includes(id)?'mio':'suyo'})">${esc(by[id].localized_name)}</button>`).join('');
@@ -1462,6 +1550,12 @@ function setView(v){
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 $('iQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.dataset.id?showItems(+b.dataset.id):verTiers()});
+
+function buscaH(){const q=$('hq').value.trim(),l=q?H.filter(h=>score(h,q)>0).sort((a,b)=>score(b,q)-score(a,q)).slice(0,24):[];$('hr').hidden=!q;$('hr').innerHTML=q?l.map(h=>celda(h)).join('')||'<div class="note">Ningún héroe con ese nombre.</div>':''}
+const abreH=id=>{$('hq').value='';buscaH();showItems(id);scrollTo(0,0)};
+$('hq').addEventListener('input',buscaH);
+$('hq').addEventListener('keydown',e=>{const f=e.key==='Enter'&&$('hr').querySelector('.h');if(f)abreH(+f.dataset.id);else if(e.key==='Escape'){$('hq').value='';buscaH()}});
+$('hr').addEventListener('click',e=>{const b=e.target.closest('.h');if(b)abreH(+b.dataset.id)});
 
 function qPreview(){
   const v=$('qq').value;if(!v.trim()){$('qp').textContent='';return}
@@ -1477,9 +1571,15 @@ $('qq').addEventListener('keydown',e=>{
   else add(h.id,e.shiftKey?'a':(e.ctrlKey||e.metaKey)?'b':tgt==='p'?'e':tgt);
   $('qq').value='';qPreview();
 });
+// Teclas: 1 a 6 cambian de pantalla, 0 abre Ajustes y / busca
 document.addEventListener('keydown',e=>{
-  if(e.key==='/'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)){e.preventDefault();if(view!=='draft')setView('draft');manoYo=true;verMano(true);$('qq').focus()}
+  if(e.ctrlKey||e.metaKey||e.altKey||$('dPool').open||/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
+  const b=document.querySelectorAll('.tabs button')[+e.key-1];
+  if(/^[1-6]$/.test(e.key)&&b){scrollTo(0,0);setView(b.dataset.v)}
+  else if(e.key==='0')$('cfg').click();
+  else if(e.key==='/'){e.preventDefault();if(view==='items')return $('hq').focus();if(view!=='draft')setView('draft');manoYo=true;verMano(true);$('qq').focus()}
 });
+document.querySelectorAll('.tabs button').forEach((b,i)=>{b.title=`${b.textContent.trim()} (tecla ${i+1})`});
 
 // --- Avisos por voz: solo el reloj de la partida y tu propio oro ---
 // id, nombre, detalle, encendido, primera vez, cada cuánto, última, segundos antes, qué dice
@@ -1731,6 +1831,11 @@ function avisar(todo=true){
   const co2=todo?consejo(c,z,!!t):'';if(co2)t=co2;
   if(t&&av.on){decir(t);$('avT').dataset.u=t}
 }
+function enEspera(){ // antes de la partida: si todo está listo, y cómo arreglar lo que no
+  const s=gsiUlt||{},P=window.PROGRAMA,f=(ok,n,d,b)=>`<div><i class="pt ${ok?'ok':''}"></i><span><b>${n}</b>${d}</span>${b}</div>`;
+  return `<h2>Esperando tu partida</h2><p>Esta pantalla se abre sola cuando empieza.</p><div class="espera">${f(s.connected,s.connected?'Dota está conectado':'Dota no está conectado',s.connected?'Listo para empezar.':'Abre Dota 2, o revisa qué falta.',s.connected?'':'<button data-ve="estado">Revisar</button>')}${f(av.on,av.on?'Avisos por voz encendidos':'Avisos por voz apagados','Runas, objetivos y recompra, en voz alta.',av.on?'<button data-ve="voz">Probar</button>':'<button class="pri" data-ve="on">Encender</button>')}${P&&!P.overlay?'':f(s.overlay,s.overlay?'Overlay listo':'Overlay apagado','Lo próximo, encima del juego.',s.overlay?'<button data-ovp>Ver ejemplo</button>':'')}</div>`;
+}
+$('avG').addEventListener('click',e=>{const b=e.target.closest('[data-ve]');if(!b)return;({estado:()=>setView('estado'),voz:()=>$('avP').click(),on:()=>$('avOn').click()})[b.dataset.ve]()});
 function renderAv(){
   const c=hora(),tk=tocada(),h=by[own],num0='<span class="note" style="margin:0">';
   if(!$('avC')||$('avH').dataset.k!==String(own)){$('avH').dataset.k=own;$('avH').innerHTML=`${h?foto(h):''}<div><h2>${h?esc(h.localized_name):'Tu partida'}</h2><small id="avNi"></small></div><div class="dato o"><b id="avOr"></b><small>Oro</small></div><div class="dato"><b id="avC"></b><small>Reloj</small></div>`}
@@ -1744,7 +1849,8 @@ function renderAv(){
   const g=l.shift();
   $('avG').className=g&&c!==null&&g[0]-Math.floor(c)<=30?'urge':'';
   $('avG').style.setProperty('--k',g&&c!==null?SIMB[g[2]][0]:'#2C7F8A');
-  $('avG').innerHTML=c===null?'<p>Aquí sale lo próximo, en grande, cuando arranque la partida.</p>':g?`${simb(g[2])}<b>${esc(g[1])}</b><strong>${mmss(g[0]-Math.floor(c))}</strong>`:'<p>Ya no quedan avisos de reloj. Cuida tu recompra.</p>';
+  $('vAvisos').classList.toggle('sin',c===null);
+  pinta($('avG'),c===null?enEspera():g?`${simb(g[2])}<b>${esc(g[1])}</b><strong>${mmss(g[0]-Math.floor(c))}</strong>`:'<p>Ya no quedan avisos de reloj. Cuida tu recompra.</p>');
   $('avN').innerHTML=l.map(([t,n,k])=>`<div class="${t-c<=30?'y':''}">${simb(k)}<span>${esc(n)}</span><b>${mmss(t-Math.floor(c))}</b></div>`).join('');
   const f=c===null?null:recFalta(),B=$('avB');
   B.hidden=c===null;B.style.setProperty('--b',f===null?'var(--line)':f>0?'var(--acc)':'var(--al)');
@@ -1771,15 +1877,24 @@ function renderAv(){
   titular();
 }
 const UNI=Object.fromEntries([['ulti','<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>'],['item','<path d="M4 8h16l-1 12H5zM8 8a4 4 0 0 1 8 0"/>'],['tips','<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z"/>']].map(([k,d])=>[k,`<svg class="sb li" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
-$('avO').innerHTML=[...AV.filter(x=>!DE[x[0]]).map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['recl','Recompra lista','Cuando termina su enfriamiento y tienes el oro',!av.no.recl],['rosh','Roshan y Aegis','Cuando vence el Aegis y cuándo puede volver Roshan',!av.no.rosh],['alijo','Alijo','Si dejas items en la base más de 45 segundos',!av.no.alijo],['vari','Varita','Con poca vida y 8 cargas o más',!av.no.vari],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}>${simb({ulti:'',cds:'items/blink',tp:'items/tpscroll',wards:'items/ward_observer',recl:'rec',vari:'items/magic_wand'}[k]||k)||UNI[k]}<span>${n}<small>${d}</small></span></label>`).join('');
-$('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
+const FILAS=[...AV.filter(x=>!DE[x[0]]).map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['recl','Recompra lista','Cuando termina su enfriamiento y tienes el oro',!av.no.recl],['rosh','Roshan y Aegis','Cuando vence el Aegis y cuándo puede volver Roshan',!av.no.rosh],['alijo','Alijo','Si dejas items en la base más de 45 segundos',!av.no.alijo],['vari','Varita','Con poca vida y 8 cargas o más',!av.no.vari],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]];
+const GRUPOS=[['En el mapa',['agua','poder','oro','sab','stack','loto','torm','rosh','neu','cata','noche']],['Tu héroe',['ulti','cds','vari','tp','alijo','wards']],['Tu oro y consejos',['item','rec','recl','tips']]];
+const avOn=k=>AV.some(x=>x[0]===k)?!!avVe(AV.find(x=>x[0]===k)):!av.no[k],ESEN=['poder','sab','torm','rosh','vari','tp','rec'];
+const PRE=[['esen','Solo lo esencial','Runas de poder, sabiduría, Tormentor, Roshan, varita, TP y oro para recompra'],['reco','Recomendado','Casi todo, menos los lotos'],['todo','Todo','También lotos y wards en cualquier posición']];
+function preDe(){const on=FILAS.map(f=>f[0]).filter(avOn);return on.length===FILAS.length?'todo':on.length===FILAS.length-1&&!on.includes('loto')?'reco':String([...on].sort())===String([...ESEN].sort())?'esen':''}
+function pintaPre(){const y=preDe();pinta($('avPre'),PRE.map(([k,n,d])=>`<button data-pre="${k}" aria-pressed="${y===k}">${n}<small>${d}</small></button>`).join(''))}
+$('avPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.pre,ks=FILAS.map(f=>f[0]),de=l=>Object.fromEntries(l.map(x=>[x,1]));
+  av.no=k==='esen'?de(ks.filter(x=>!ESEN.includes(x))):{};av.si=k==='esen'?de(ESEN):k==='todo'?de(ks):{};
+  S.set('avisos',av);$('avO').querySelectorAll('input').forEach(i=>{i.checked=avOn(i.dataset.a)});pintaPre();document.querySelector(`#avPre [data-pre=${k}]`).focus()});
+$('avO').innerHTML=GRUPOS.map(([t,l])=>`<h4>${t}</h4><div class="op">${l.map(k=>FILAS.find(f=>f[0]===k)).map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}>${simb({ulti:'',cds:'items/blink',tp:'items/tpscroll',wards:'items/ward_observer',recl:'rec',vari:'items/magic_wand'}[k]||k)||UNI[k]}<span>${n}<small>${d}</small></span></label>`).join('')}</div>`).join('');
+$('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);pintaPre()});
 $('roI').innerHTML=simb('rosh');$('roM').addEventListener('click',()=>roshan('murio'));$('roD').addEventListener('click',()=>roshan('deshacer'));
 $('avV').value=av.vol;
-$('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
+$('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av);barraVoz()});
 $('avF').checked=!!av.flecha;$('avF').addEventListener('change',e=>{av.flecha=e.target.checked;S.set('avisos',av)});
 $('avZ').addEventListener('change',e=>{av.voz=e.target.value;S.set('avisos',av);eligeVoz();if(window.speechSynthesis)speechSynthesis.cancel();decir('En 20 segundos, runas de oro')});
 $('avP').addEventListener('click',()=>decir('En 20 segundos, runa de poder y runas de oro'));
-$('avOn').addEventListener('click',()=>{av.on=!av.on;S.set('avisos',av);if(av.on)decir('Avisos activados');else if(window.speechSynthesis)speechSynthesis.cancel();renderAv()});
+$('avOn').addEventListener('click',()=>{av.on=!av.on;S.set('avisos',av);if(av.on)decir('Avisos activados');else if(window.speechSynthesis)speechSynthesis.cancel();renderAv();barraVoz()});
 // Con Dota encima, el navegador frena los temporizadores de la página; los de un worker no
 let pulso=0,segundo=null;
 function latido(){ // cuatro veces por segundo: el reloj; una vez por segundo: lo demás
@@ -1802,7 +1917,7 @@ function elenco(){
   return l.slice(0,5);
 }
 const delPlan=()=>by[st.a.includes(own)?own:planH]||elenco()[0];
-function barraVoz(){$('inV').setAttribute('aria-checked',av.on);$('inV').textContent=av.on?'Encendidos':'Apagados';$('inVol').value=$('avV').value=av.vol}
+function barraVoz(){for(const i of ['inV','ajV']){$(i).setAttribute('aria-checked',av.on);$(i).textContent=av.on?'Encendidos':'Apagados'}$('inVol').value=$('avV').value=av.vol}
 function tira(h,r){
   const X=t=>(Math.min(1800,t)/18).toFixed(2);
   const compras=r===null?'<div class="fl"><span></span><div><em style="left:8px">Cargando la ruta…</em></div></div>':r.length?r.map(x=>{
@@ -1847,16 +1962,16 @@ async function renderInicio(){
 $('vInicio').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.h){planH=+b.dataset.h;renderInicio();return}
-  if(b.id==='inE'){tgt='p';setView('draft');manoYo=true;verMano(true);render();$('grid').scrollIntoView({block:'center'});return}
+  if(b.id==='inE')return abrePool();
   const k=b.dataset.ir;if(!k)return;
   scrollTo(0,0);
   if(k==='ruta'){const h=delPlan();setView('items');if(h)showItems(h.id)}
   else if(k==='tiers'){setView('items');if(H.length)verTiers()}
-  else if(k==='voz'){setView('avisos');$('avD').open=true;$('avD').scrollIntoView({block:'start'})}
+  else if(k==='voz')irAjustes('ajVoz')
   else setView(k);
 });
 $('inP').addEventListener('change',e=>{pos=e.target.value;posMano=true;posAuto=false;S.set('pos',pos);render()});
-$('inV').addEventListener('click',()=>{$('avOn').click();renderInicio()});
+for(const i of ['inV','ajV'])$(i).addEventListener('click',()=>$('avOn').click());
 $('inVol').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av);barraVoz()});
 $('inT').addEventListener('click',()=>$('avP').click());
 
@@ -1871,7 +1986,7 @@ function renderEstado(){
   l.push(['Partida',on&&GS[s.game_state]?'ok':'',on&&GS[s.game_state]?GS[s.game_state][0].toUpperCase()+GS[s.game_state].slice(1):'Ninguna','']);
   l.push(['Lector de héroes',...(P&&!P.lector?['ojo','No funciona con Wayland','Entra a tu sesión con X11 o escribe los héroes a mano.']:pk&&(pk.version||1)<LECTOR?['ojo','Lector viejo','Descarga lector.py otra vez.']:pk&&pk.age<15?['ok','Leyendo la pantalla','']:['','En espera','Solo lee durante la selección de héroes.'])]);
   l.push(['Overlay sobre el juego',...(s.overlay?['ok','Encendido','']:P&&!P.overlay?['','Solo existe en Windows','']:['','Apagado',P?'Se abre solo. Si sigue apagado en un minuto, cierra y abre el programa.':'Abre iniciar-lector.bat en tu PC.'])]);
-  l.push(['Avisos por voz',...(muda()?['ojo','En silencio','Toca cualquier parte de la página.']:av.on?['ok','Encendidos','']:['','Apagados','Se encienden en Plan, abajo.'])]);
+  l.push(['Avisos por voz',...(muda()?['ojo','En silencio','Toca cualquier parte de la página.']:av.on?['ok','Encendidos','']:['','Apagados','Se encienden en Ajustes.'])]);
   l.push(['Tus partidas públicas',...({ok:['ok',apodo?`Cuenta de ${apodo}`:'Se ven bien',''],sin:['ojo','Sin cuenta',P?'Pon tu cuenta en los pasos.':'Pon tu ID en Ajustes.'],privada:['ojo','No se ven tus partidas','En Dota: Ajustes, Social, activa “Expose Public Match Data”.'],error:['ojo','OpenDota no respondió','Se intenta otra vez al abrir la página.']}[cuentaOk]||['','Revisando…',''])]);
   l.push(['Modelo de tu rango',M?'ok':'',M?`Entrenado con ${num(M.matches)} partidas`:'Todavía no está',M?'':'Mientras tanto se usan los winrates de OpenDota.']);
   pinta($('esL'),l.map(([n,c,v,h])=>`<li class="${c}"><i class="pt ${c}"></i><div><small>${n}</small><b>${esc(v)}</b>${h?`<em>${esc(h)}</em>`:''}</div></li>`).join(''));
@@ -1946,19 +2061,18 @@ function applyState(s){
       const lb=ro.length===5?ro.filter((r,i)=>r&&i!==s.slot&&!(pk[team]||[])[i]):[];
       if(String(lb)!==String(libres)){libres=lb;ch=true}
       const v=[...(pk.radiant||[]),...(pk.dire||[])],faltan=v.filter(x=>x!==0).length-st.a.length-st.e.length;
-      extra=` · lector activo${faltan>0?`: ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}, escríbelo a mano`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
+      extra=`${faltan>0?` · ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}, escríbelo a mano`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
     }
   }else if(drafting)extra=' · lector apagado';
   reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
   const tarde=!!reloj&&s.age>25;document.body.classList.toggle('viejo',tarde);if(tarde)extra+=` · último dato hace ${Math.round(s.age)} s`;
   habs=reloj?s.habs||null:null;tals=s.tals;est={vida:s.vida,mana:s.mana,muertes:s.muertes,inseguro:s.inseguro,ok:s.ulti_ok,vivo:s.vivo};cosasDe(s);nuevasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
   const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
-  extra+=muda()?' · voz en silencio':av.on?' · voz activada':' · voz apagada';avisoMuda();
+  if(muda())extra+=' · voz en silencio';avisoMuda();
   // en partida: tu oro y tus items
   const lv=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'||gs==='DOTA_GAMERULES_STATE_PRE_GAME'?{gold:s.gold,items:s.items}:null;
   if(JSON.stringify(lv)!==JSON.stringify(live)){live=lv;if(!ch)renderVs()}
   if(lv&&!lv.items)extra+=' · para ver tus compras, renueva el .cfg de Dota';
-  if(lv&&lv.items&&lv.gold!==null)extra+=` · ${lv.gold} de oro`;
   pill('Dota: conectado'+(GS[gs]?' · '+GS[gs]:'')+(team?' · '+(team==='radiant'?'Radiant':'Dire'):'')+extra,true);
   if(ch){render();ensure()}
   if(drafting||gs==='DOTA_GAMERULES_STATE_PRE_GAME'||gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS')saveDraft(s);
@@ -2018,7 +2132,7 @@ async function pollGsi(atras){
   try{
     const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
     const s=await r.json();
-    gsiUlt=s;dotaConectado(!!s.connected);
+    gsiUlt=s;dotaConectado(!!s.connected);if(window.DOTA_OK!==!!s.connected){window.DOTA_OK=!!s.connected;dispatchEvent(new Event('dota'))}
     if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
     else if(H.length){if(applyState(s))wait=800;else if(reloj)wait=1000;publicar(s)}
     ovOn=!!s.overlay;
@@ -2036,7 +2150,7 @@ async function init(){
     for(const k of ['a','e','b'])st[k]=(st[k]||[]).filter(id=>by[id]);
     if(acc===null){try{acc=(await(await fetch('config.json',{cache:'no-cache'})).json()).account||''}catch(e){acc=''}$('acc').value=acc}
     await Promise.all([loadModel(),loadThreats()]);loadHist().then(()=>{if(H.length)render()});importOD(fresh).then(ok=>{if(ok)loadHist().then(render)});
-    if(['#draft','#estado','#items','#historial','#avisos'].includes(location.hash))setView(location.hash.slice(1));
+    if(['#draft','#estado','#items','#historial','#avisos','#ajustes'].includes(location.hash))setView(location.hash.slice(1));
     msg(status());render();await loadMe();await ensure();
   }catch(e){msg('No se pudo cargar OpenDota: '+e.message+' — revisa la conexión a internet del servidor y del navegador.');render()}
 }
