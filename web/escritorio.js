@@ -4,7 +4,7 @@
 if(CUENTA!==null)try{localStorage.setItem('acc',JSON.stringify(CUENTA))}catch(e){}
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const manda=async(que,d)=>{const r=await fetch('app/'+que,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j};
-let E=null,modelo,error='',dibujado='',verCuenta=false,sigue=false;
+let E=null,modelo,error='',dibujado='',verCuenta=false,version='',sigue=false;
 addEventListener('pagehide',()=>navigator.sendBeacon('app/cierra'));
 
 const CSS=`#guia ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px;max-width:820px}
@@ -42,7 +42,8 @@ function dibuja(){
 }
 async function mira(){
   try{
-    const r=await fetch('app/estado',{cache:'no-store'});E=await r.json();
+    const r=await fetch('app/estado?p=1',{cache:'no-store'});E=await r.json();
+    if(!version)version=E.version;else if(version!==E.version){location.reload();return} // se instaló otra versión con esta ventana abierta
     if(modelo===undefined)modelo=E.modelo;
     else if(E.modelo!==modelo&&!E.partida&&!document.querySelector('dialog[open]')&&!/^(INPUT|SELECT)$/.test(document.activeElement.tagName)){location.reload();return} // modelo nuevo: se usa desde ya
     dibuja();
@@ -63,7 +64,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const av=document.createElement('div');av.id='faltan';av.className='ph fila';av.hidden=true;
   av.innerHTML='<span></span><div class="ctl"><button class="pri" data-ir>Continuar</button><button data-oculta>Ocultar</button></div>';
   document.querySelector('main>.cab').before(av);
-  av.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('oculta' in b.dataset)hace(()=>manda('guia',{ver:false}));else document.querySelector('.tabs [data-v=estado]').click()});
+  av.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('oculta' in b.dataset)hace(()=>manda('guia',{ver:false}));else $('gsi').click()});
   g.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if('otra' in b.dataset){verCuenta=true;dibuja();$('gId').focus()}

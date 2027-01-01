@@ -94,6 +94,7 @@ def test_servidor(app, tmp_path):
     assert pide("/amenazas.json")[0] == 200 and pide("/model.json")[0] == 404
     for r in ("/config.json.tmp", "/../escritorio.py", "/historial.db"):
         assert pide(r)[0] == 404
+    assert json.loads(pide("/app/estado")[1])["modelo"] == -1 and json.loads(pide("/app/estado?p=1")[1])["modelo"] is None  # ventana vieja
     assert app.cfg["token"] not in pide("/app/estado")[1]
     # ni otra web ni un nombre que apunte a este equipo
     assert pide("/app/cuenta", {"id": "5"}, Origin="https://malo.com")[0] == 403

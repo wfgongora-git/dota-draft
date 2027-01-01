@@ -13,7 +13,7 @@ import json, os, re, secrets, shutil, subprocess, sys, threading, time, webbrows
 
 import gsi_server as G
 
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 NOMBRE = "DotaDraft"  # carpeta de los datos: se queda con el nombre viejo para no perder la cuenta ni el historial
 PUERTO = 38570  # fijo: Dota y lo que guarda la página dependen de esta dirección
 URL = f"http://127.0.0.1:{PUERTO}"
@@ -431,7 +431,10 @@ class Manejador(G.Handler):
             return super().do_GET()
         if ruta == "/app/estado":
             a.vista = time.time()
-            return self.reply(200, a.estado())
+            e = a.estado()
+            if "?" not in self.path:
+                e["modelo"] = -1  # una ventana de la 1.6.0 o anterior que quedó abierta al actualizar: con esto se recarga sola
+            return self.reply(200, e)
         if ruta in ("/", "/index.html"):
             a.vista = time.time()
             with open(os.path.join(RES, "web", "index.html"), encoding="utf-8") as f:

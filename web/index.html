@@ -40,8 +40,10 @@ header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 
 .cab{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between;margin:14px 0 12px}
 #titulo{font-size:38px;line-height:1.05}
 .estado{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--mut)}
-.pill{color:var(--ink);background:none;border:0;min-height:32px;padding:0 8px;margin:0 -8px;font-weight:400;text-align:left}
-.pill:hover{text-decoration:underline;text-underline-offset:3px}
+.pill{color:var(--ink);background:none;border:0;min-height:32px;padding:0 14px;min-height:40px;border:1px solid var(--line);font-weight:550;text-align:left;max-width:560px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill.on{border-color:var(--al)}
+body[data-v=inicio] #titulo{display:none}body[data-v=inicio] .cab{margin:0}
+.pill:hover,.pill[aria-pressed=true]{border-color:var(--ink)}
 #st.listo{display:none}
 .pill::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mut);margin-right:7px}
 .pill.on::before{background:var(--al)}
@@ -61,20 +63,30 @@ header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 
 #muda{display:block;width:100%;margin-top:12px;min-height:52px;background:var(--acc);border-color:var(--acc);color:var(--osc);font-size:17px;font-weight:650}
 .pri{background:var(--acc);border-color:var(--acc);color:var(--osc);font-weight:650}
 /* Plan: los primeros 30 minutos de tu próxima partida, y debajo cuatro columnas de texto */
-.plan{display:grid;grid-template-columns:210px minmax(0,1fr);gap:36px;border-top:1px solid var(--line);padding-top:16px}
-.plan h3,.cuatro h3{font-size:20px}
-.quien{display:flex;flex-direction:column;gap:14px}
-#inHs{display:grid;gap:2px}
-#inHs button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:36px;padding:0 10px;border:0;border-left:3px solid var(--line);border-radius:0;background:none;text-align:left}
-#inHs button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#inHs button small{color:var(--mut);font-weight:400;white-space:nowrap}
-#inHs button[aria-pressed=true]{border-color:var(--al);background:var(--hondo);font-weight:650}
-.quien label,.quien .d{font-size:13px;color:var(--mut)}
-.quien .d b{display:block;font-size:16px;color:var(--ink)}
-.quien select{display:block;width:100%;margin-top:4px;color:var(--ink);font-size:15px}
+.frase{margin:18px 0 20px;font:700 50px/1.2 var(--d)}
+.frase select{appearance:none;font:inherit;min-height:0;padding:0 40px 2px 4px;max-width:100%;border:0;border-bottom:4px solid var(--al);border-radius:0;color:var(--al);cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235FE3B5' stroke-width='2'/%3E%3C/svg%3E") right 8px center/20px no-repeat;field-sizing:content}
+.frase option{font:400 16px var(--f);background:var(--pan);color:var(--ink)}
+/* Las tres fases de una partida. Una abierta; las otras, cerradas y a un toque */
+.fases{display:flex;gap:10px;min-height:520px}
+.fase{flex:0 0 168px;display:flex;flex-direction:column;background:var(--pan)}
+.fase.ab{flex:1 1 0}
+.fcab{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;padding:20px 18px;border:0;border-top:6px solid var(--t);border-radius:0;background:var(--pan);text-align:left;font-weight:400}
+.fcab:hover{background:var(--hondo)}
+.fcab i{font:700 92px/.9 var(--d);color:var(--t)}.fcab b{font:700 30px/1.1 var(--d);margin-top:10px}.fcab span{color:var(--mut);font-size:14px;margin-top:6px}
+.ab .fcab{flex:none;flex-direction:row;align-items:center;gap:16px;min-height:84px;padding:0 64px 0 22px;background:var(--t);color:var(--osc);cursor:default;clip-path:polygon(0 0,100% 0,calc(100% - 36px) 100%,0 100%)}
+.ab .fcab i{font-size:64px;color:var(--osc)}.ab .fcab b{font-size:42px;margin:0}.ab .fcab span{margin:0 0 0 auto;color:var(--osc);font-size:16px;font-weight:600;text-align:right}
+.fcu{display:none}.ab .fcu{flex:1;display:flex;flex-direction:column;gap:18px;padding:22px}
+.fpie{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto}.fpie .pri{min-height:48px;padding:0 24px;font-size:17px;background:var(--t);border-color:var(--t)}
+.fvoz{display:flex;gap:10px;align-items:center;margin:0 8px 0 14px}
+.dosf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}.dosf h3{font-size:24px;margin-bottom:10px}.dosf p{margin:0;color:var(--mut)}
+.cara3{display:grid;grid-template-columns:148px minmax(0,1fr) auto;gap:16px;align-items:center;width:100%;height:84px;min-height:0;padding:0 16px 0 0;margin-bottom:8px;text-align:left;overflow:hidden;font-weight:400}
+.cara3 img{width:148px;height:84px;object-fit:cover;object-position:50% 25%;clip-path:polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%)}
+.cara3 b{display:block;font:700 23px/1.1 var(--d)}.cara3 small{color:var(--mut);font-size:13px}.cara3 strong{font:700 30px/1 var(--d)}
+#yoN{display:flex;gap:26px;align-items:center}#yoN b{font:700 150px/.85 var(--d);color:var(--t)}#yoN p,#inR p{margin:0;font-size:19px}#yoN small{display:block;color:var(--mut);font-size:15px}
+#fd1:empty,#fd2:empty,#fd3:empty{display:none}
 .tira{position:relative;--n:170px}
 .noches,.noches i{position:absolute;top:0;bottom:0}.noches{left:var(--n);right:0}
-.noches i{width:16.667%;background:var(--pan)}
+.noches i{width:16.667%;background:var(--hondo)}
 .noches i::after{content:'Noche';position:absolute;left:8px;bottom:4px;font-size:12px;font-style:normal;color:var(--mut)}
 .fl{position:relative;display:grid;grid-template-columns:var(--n) minmax(0,1fr);align-items:center;min-height:29px}
 .fl>span{padding-right:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -90,17 +102,8 @@ header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 
 .lnk{min-height:32px;padding:0;border:0;background:none;color:var(--al);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .lnk:hover{color:var(--ink)}
 .tira .lnk{position:absolute;right:0;bottom:0;z-index:1}
-.cuatro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 36px;margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-.cuatro section{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.cuatro .lnk{margin-top:auto}
-.cuatro ol{list-style:none;margin:0;padding:0;width:100%}
-.cuatro li{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
-.cuatro li b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cuatro li span{color:var(--mut);white-space:nowrap}
-.cuatro p{margin:0;color:var(--mut)}
-.rch{display:flex;gap:3px;width:100%;height:40px}
-.rch i{flex:1;max-width:14px;height:50%;background:var(--al);transform:skewX(-12deg)}.rch i.p{background:var(--en);align-self:flex-end}
-.ult{display:flex;gap:12px;align-items:center}.ult b{font:700 40px/1 var(--d);color:var(--ink)}
-.cuatro input[type=range]{width:100%;max-width:220px;accent-color:var(--al)}
+.rch{display:flex;gap:6px;width:100%;height:84px;margin-bottom:12px}
+.rch i{flex:1;max-width:34px;height:50%;background:var(--al);transform:skewX(-12deg)}.rch i.p{background:var(--en);align-self:flex-end}
 .sw{display:flex;gap:10px;align-items:center;background:none;border-color:transparent;padding:0}
 .sw::before{content:'';width:42px;height:24px;border-radius:4px;background:linear-gradient(var(--ink),var(--ink)) 4px 50%/16px 16px no-repeat,var(--line)}
 .sw[aria-checked=true]::before{background:linear-gradient(var(--osc),var(--osc)) 22px 50%/16px 16px no-repeat,var(--al)}
@@ -405,10 +408,10 @@ body.baneo:not(.mano) .teams,body.baneo:not(.mano) #sugTabla{display:none}
 .hb{grid-template-columns:repeat(9,minmax(0,1fr))}
 .nota{grid-template-columns:240px minmax(0,1fr)}
 }
-@media (max-width:1180px){.tabs button{padding:0 14px}.plan{grid-template-columns:170px minmax(0,1fr);gap:24px}.tira{--n:130px}.cuatro{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px}}
+@media (max-width:1180px){.tabs button{padding:0 14px}.tira{--n:130px}.fase{flex-basis:130px}.fcab b{font-size:25px}.dosf{gap:18px}.cara3{grid-template-columns:100px minmax(0,1fr) auto;gap:10px}.cara3 img{width:100px}}
 @media (max-width:760px){
 #esL{grid-template-columns:repeat(2,minmax(0,1fr))}#esD{flex-basis:100%}
-.plan{grid-template-columns:minmax(0,1fr)}.tira{--n:96px}.fl>span{font-size:13px}.fl em{display:none}.fl .sb{width:15px;height:15px;margin:-8px 0 0 -8px}.noches i::after{content:''}.cuatro{grid-template-columns:minmax(0,1fr)}
+.tira{--n:96px}.fl>span{font-size:13px}.fl em{display:none}.fl .sb{width:15px;height:15px;margin:-8px 0 0 -8px}.noches i::after{content:''}.frase{font-size:34px;margin:10px 0 14px}.fases{flex-direction:column;min-height:0;gap:8px}.fase,.fase.ab{flex:none}.fcab,.ab .fcab{flex:none;flex-direction:row;align-items:center;gap:14px;min-height:64px;padding:0 16px}.ab .fcab{padding-right:44px}.fcab i,.ab .fcab i{font-size:42px}.fcab b,.ab .fcab b{font-size:27px;margin:0}.fcab span,.ab .fcab span{margin:0 0 0 auto;font-size:13px;text-align:right}.ab .fcu{padding:16px 14px}.dosf{grid-template-columns:minmax(0,1fr)}#yoN b{font-size:96px}.rch{gap:3px;height:60px}.pill{max-width:128px;padding:0 10px;font-size:12px}#cfg{padding:0 10px}.marca{font-size:23px}
 main{padding:0 14px 96px}
 header{gap:8px}
 .marca{margin-right:auto}
@@ -452,34 +455,37 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
 <header>
   <span class="marca"><svg viewBox="8 6 88 88" aria-hidden="true"><path fill="#5FE3B5" d="M12 8H46C57 8 66.5 10.8 74 15.8L59.5 32.8C55.8 30.4 51.2 29 46 29H33V63.8L12 88.4Z"/><path fill="#FFD05B" d="M81.5 22C88.2 29.2 92 38.9 92 50C92 74 74 92 46 92H16.5L34.4 71H46C60.5 71 70 62.5 70 50C70 45.6 68.8 41.7 66.7 38.5Z"/></svg>Draftor</span>
   <div class="tabs" role="tablist">
-    <button role="tab" data-v="inicio" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M7 12h12M5 18h8"/></svg>Plan</button>
+    <button role="tab" data-v="inicio" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M7 12h12M5 18h8"/></svg>Inicio</button>
     <button role="tab" data-v="draft" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l12 12M4 4v4M4 4h4M20 4L8 16M20 4v4M20 4h-4M5 14l5 5M19 14l-5 5M4 20l3-3M20 20l-3-3"/></svg>Draft</button>
     <button role="tab" data-v="avisos" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Partida</button>
     <button role="tab" data-v="historial" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7"/></svg>Progreso</button>
     <button role="tab" data-v="items" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v7M9 11h6"/></svg>Héroes</button>
-    <button role="tab" data-v="estado" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Conexión</button>
   </div>
   <button id="mano" class="solo-draft" aria-expanded="false" aria-controls="aMano">Corregir héroes</button>
+  <button id="gsi" class="pill" title="Ver la conexión">Dota: sin conectar</button>
   <button id="cfg" aria-pressed="false" title="Ajustes (tecla 0)">Ajustes</button>
 </header>
 <button id="muda" hidden>La voz está en silencio. Toca aquí para que pueda sonar.</button>
-<div class="cab"><h1 id="titulo">Draftor</h1><div class="estado"><button id="gsi" class="pill" title="Ver la conexión">Dota: sin conectar</button><span id="st" aria-live="polite">Cargando héroes…</span></div></div>
+<div class="cab"><h1 id="titulo">Draftor</h1><div class="estado"><span id="st" aria-live="polite">Cargando héroes…</span></div></div>
 
 <div id="vInicio">
-  <div class="plan">
-    <div class="quien">
-      <div id="inHs" role="group" aria-label="Héroe del plan"></div>
-      <label>Posición<select id="inP"></select></label>
-      <div class="d">Medalla<b id="inM"></b></div>
-      <button class="lnk" id="inE" style="align-self:flex-start"></button>
-    </div>
-    <div class="tira" id="inL"></div>
-  </div>
-  <div class="cuatro">
-    <section><h3>Para banear</h3><div id="inB" style="width:100%"></div><button class="lnk" data-ir="draft">Abrir el draft</button></section>
-    <section><h3 id="inFt">Fuertes ahora</h3><ol id="inF"></ol><button class="lnk" data-ir="tiers">Ver la tier list</button></section>
-    <section><h3>Cómo vienes</h3><div id="inR" style="width:100%"></div><div class="ult" id="yoN"></div><button class="lnk" data-ir="historial">Ver tu progreso</button></section>
-    <section><h3>Avisos por voz</h3><button class="sw" id="inV" role="switch" aria-checked="false"></button><input id="inVol" type="range" min="10" max="100" step="5" aria-label="Volumen de la voz"><button id="inT">Probar voz</button><button class="lnk" data-ir="voz">Elegir qué avisar</button></section>
+  <p class="frase">Voy a jugar <select id="inH" aria-label="Héroe"></select> en <select id="inP" aria-label="Posición"></select></p>
+  <div class="fases">
+    <section class="fase" data-f="antes" style="--t:var(--al)">
+      <button class="fcab"><i>1</i><b>Antes</b><span id="fd1"></span></button>
+      <div class="fcu"><div class="dosf"><div><h3>Banea a uno de estos</h3><div id="inB"></div></div><div><h3 id="inFt">Elige uno de estos</h3><div id="inF"></div></div></div>
+        <div class="fpie"><button class="pri" data-ir="draft">Abrir el draft</button><button id="inE"></button><button data-ir="tiers">Ver todos los héroes</button></div></div>
+    </section>
+    <section class="fase" data-f="durante" style="--t:var(--acc)">
+      <button class="fcab"><i>2</i><b>En partida</b><span id="fd2"></span></button>
+      <div class="fcu"><div class="tira" id="inL"></div>
+        <div class="fpie"><button class="pri" data-ir="avisos">Abrir Partida</button><span class="fvoz">Avisos por voz <button class="sw" id="inV" role="switch" aria-checked="false"></button></span><button id="inT">Probar voz</button><button data-ir="voz">Elegir qué avisar</button></div></div>
+    </section>
+    <section class="fase" data-f="despues" style="--t:var(--neu)">
+      <button class="fcab"><i>3</i><b>Después</b><span id="fd3"></span></button>
+      <div class="fcu"><div id="yoN"></div><div id="inR"></div>
+        <div class="fpie"><button class="pri" data-ir="historial">Ver mi progreso</button></div></div>
+    </section>
   </div>
 </div>
 <div id="vAjustes" hidden>
@@ -900,7 +906,7 @@ function porque(x){
   return t.length?t.join(' '):`${n} es de los más fuertes de tu rango ahora.`;
 }
 const drop=id=>{for(const k of ['a','e','b'])st[k]=st[k].filter(x=>x!==id);delete auto[id]};
-function clearDraft(){if(pos!=='mis')S.set('pos',pos='mis');posAuto=posMano=false;libres=[];st={a:[],e:[],b:[]};own=0;insp=0;auto={};ign.clear();tgt='e'}
+function clearDraft(){if(pos!=='mis')S.set('pos',pos='mis');posAuto=posMano=false;libres=[];st={a:[],e:[],b:[]};own=0;insp=0;planH=0;faseMano='';auto={};ign.clear();tgt='e'}
 function add(id,k=tgt){
   if(k==='p'){pool.has(id)?pool.delete(id):pool.add(id);S.set('pool',[...pool]);return render()}
   if([...st.a,...st.e,...st.b].includes(id))return;
@@ -928,7 +934,7 @@ function verMano(v){
 function dotaConectado(v){if(conectado===v)return;conectado=v;if(!manoYo)verMano(!v)}
 function titular(){
   const n=st.a.length+st.e.length,yo=by[own],g=HG&&HG[0],puesto=POS[pos]&&POS[pos][1]&&POS[pos][1].length===1?', '+POS[pos][0].toLowerCase():'';
-  $('titulo').textContent=view==='inicio'?(H.length&&delPlan()?`Tu plan con ${delPlan().localized_name}`:'Tu plan'):view==='estado'?'Conexión':view==='ajustes'?'Ajustes':view==='items'?(ih&&by[ih]?by[ih].localized_name:'Héroes más fuertes'):view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tus partidas')
+  $('titulo').textContent=view==='inicio'?'Inicio':view==='estado'?'Conexión':view==='ajustes'?'Ajustes':view==='items'?(ih&&by[ih]?by[ih].localized_name:'Héroes más fuertes'):view==='historial'?(g&&g.win!==null&&by[g.own]&&Date.now()/1000-g.t<14400?`${g.win?'Ganaron':'Perdieron'} con ${by[g.own].localized_name}`:'Tus partidas')
     :view==='avisos'?(reloj?reloj.p?'En pausa':'En partida':'Partida'):!H.length?'Draftor':document.body.classList.contains('baneo')?'Banea a uno de estos':st.a.length>=5&&st.e.length>=5?'Draft completo':st.a.includes(own)?`Ya tienes a ${yo.localized_name}`:'Te toca elegir'+puesto;
 }
 document.querySelector('.mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tgt=b.dataset.t;render()}});
@@ -980,7 +986,7 @@ $('dPool').addEventListener('click',e=>{if(e.target===$('dPool'))$('dPool').clos
 $('dPool').addEventListener('close',()=>{render();if(view==='ajustes')renderAjustes()});
 function renderAjustes(){
   $('ajP').innerHTML=[...pool].filter(id=>by[id]).map(id=>`<span>${esc(by[id].localized_name)}</span>`).join('')||'<span class="note" style="margin:0">Todavía no elegiste ninguno.</span>';
-  $('ajD').textContent=H.length?status():'';barraVoz();pintaPre();
+  $('ajD').textContent=(window.PROGRAMA?`Draftor ${PROGRAMA.version} · `:'')+(H.length?status():'');barraVoz();pintaPre();
 }
 // Muestra la franja unos segundos, para saber dónde sale sin esperar una partida
 async function pruebaOv(){
@@ -1540,7 +1546,7 @@ function setView(v){
   if(v==='inicio')renderInicio();
   if(v==='estado')renderEstado();
   if(v==='ajustes')renderAjustes();
-  $('cfg').setAttribute('aria-pressed',v==='ajustes');$('hq').value='';buscaH();
+  $('cfg').setAttribute('aria-pressed',v==='ajustes');$('gsi').setAttribute('aria-pressed',v==='estado');$('hq').value='';buscaH();
   if(v==='avisos'){renderAv();renderVs()}
   const q=[...st.a,...st.e];
   $('iQuick').innerHTML='<button data-tl>Tier list</button>'+q.map(id=>`<button data-id="${id}" style="border-bottom:3px solid var(--${st.a.includes(id)?'mio':'suyo'})">${esc(by[id].localized_name)}</button>`).join('');
@@ -1575,7 +1581,8 @@ $('qq').addEventListener('keydown',e=>{
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||$('dPool').open||/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
   const b=document.querySelectorAll('.tabs button')[+e.key-1];
-  if(/^[1-6]$/.test(e.key)&&b){scrollTo(0,0);setView(b.dataset.v)}
+  if(e.key==='6')$('gsi').click();
+  else if(/^[1-5]$/.test(e.key)&&b){scrollTo(0,0);setView(b.dataset.v)}
   else if(e.key==='0')$('cfg').click();
   else if(e.key==='/'){e.preventDefault();if(view==='items')return $('hq').focus();if(view!=='draft')setView('draft');manoYo=true;verMano(true);$('qq').focus()}
 });
@@ -1916,8 +1923,10 @@ function elenco(){
   for(const n of ELENCO){if(l.length>=5)break;const h=H.find(h=>corto(h)===n);if(h&&!l.includes(h))l.push(h)}
   return l.slice(0,5);
 }
-const delPlan=()=>by[st.a.includes(own)?own:planH]||elenco()[0];
-function barraVoz(){for(const i of ['inV','ajV']){$(i).setAttribute('aria-checked',av.on);$(i).textContent=av.on?'Encendidos':'Apagados'}$('inVol').value=$('avV').value=av.vol}
+const delPlan=()=>by[planH]||by[st.a.includes(own)?own:0]||elenco()[0];
+let faseMano='';
+const fase=()=>faseMano||(reloj?'durante':HG&&HG[0]&&HG[0].win!==null&&Date.now()/1000-HG[0].t<7200?'despues':'antes');
+function barraVoz(){for(const i of ['inV','ajV']){$(i).setAttribute('aria-checked',av.on);$(i).textContent=av.on?'Encendidos':'Apagados'}$('avV').value=av.vol}
 function tira(h,r){
   const X=t=>(Math.min(1800,t)/18).toFixed(2);
   const compras=r===null?'<div class="fl"><span></span><div><em style="left:8px">Cargando la ruta…</em></div></div>':r.length?r.map(x=>{
@@ -1929,24 +1938,29 @@ function tira(h,r){
     return `<div class="fl"><span>${n}</span><div role="img" aria-label="${esc(m.map(([t])=>mmss(t)).join(', '))}">${m.map(([t,k])=>`<span title="${mmss(t)}" style="position:absolute;top:0;bottom:0;left:${t>=1800?'calc(100% - 10px)':X(t)+'%'}">${simb(k)}</span>`).join('')}</div></div>`}).join('');
   return `<div class="noches" aria-hidden="true">${[5,15,25].map(m=>`<i style="left:${m/.3}%"></i>`).join('')}</div>
     <div class="fl min"><span>Minuto</span><div>${[0,5,10,15,20,25,30].map(m=>`<b style="left:${m/.3}%">${m}</b>`).join('')}</div></div>
-    <div class="fl tit"><h3>Qué comprar</h3><button class="lnk" data-ir="ruta">Ver la ruta completa</button></div>${compras}
-    <div class="fl tit"><h3>En el mapa</h3><button class="lnk" data-ir="avisos">${reloj?'Ir a tu partida':'Abrir Partida'}</button></div>${mapa}<div style="height:22px"></div>`;
+    <div class="fl tit"><h3>Qué comprar</h3><button class="lnk" data-ir="ruta">Todo sobre ${esc(h.localized_name)}</button></div>${compras}
+    <div class="fl tit"><h3>En el mapa</h3></div>${mapa}<div style="height:22px"></div>`;
 }
 async function renderInicio(){
   const l=elenco(),h=delPlan(),mg=myGames(),n=st.a.length+st.e.length,g=HG&&HG.find(conNota),done=(HG||[]).filter(g=>g.win!==null).slice(0,20);
   if(h&&!l.includes(h))l.unshift(h);
-  pinta($('inHs'),l.slice(0,5).map(x=>`<button data-h="${x.id}" aria-pressed="${x===h}"><span>${esc(x.localized_name)}</span>${mg[x.id]?`<small>${mg[x.id].w} de ${mg[x.id].g}</small>`:''}</button>`).join(''));
-  $('inM').textContent=$('br').selectedOptions[0].textContent;
-  pinta($('inP'),Object.entries(POS).map(([k,v])=>`<option value="${k}" ${String(pos)===k?'selected':''}>${v[0]}</option>`).join(''));$('inP').value=String(pos);
-  $('inE').textContent=pool.size?`Editar mi pool (${pool.size})`:'Elegir mis héroes';
+  document.querySelectorAll('.fase').forEach(f=>{const a=f.dataset.f===fase();f.classList.toggle('ab',a);f.firstElementChild.setAttribute('aria-expanded',a)});
+  const op=(x,c)=>`<option value="${x.id}" ${x===h?'selected':''}>${esc(x.localized_name)}${c&&mg[x.id]?` (ganaste ${mg[x.id].w} de ${mg[x.id].g})`:''}</option>`;
+  pinta($('inH'),h?`<option value="${h.id}" hidden selected>${esc(h.localized_name)}</option><optgroup label="Los que más juegas">${l.slice(0,5).filter(x=>x!==h).map(x=>op(x,1)).join('')}</optgroup><optgroup label="Todos">${H.filter(x=>x!==h).map(x=>op(x)).join('')}</optgroup>`:'<option>…</option>');
+  pinta($('inP'),Object.entries(POS).map(([k,v])=>`<option value="${k}" ${String(pos)===k?'selected':''}>${k==='all'?'cualquier posición':k==='mis'?'mis posiciones':v[0]}</option>`).join(''));$('inP').value=String(pos);
+  $('inE').textContent=pool.size?`Mis héroes (${pool.size})`:'Elegir mis héroes';
   barraVoz();
   const B=H.length&&!n?banList():{l:[],n:0};
-  pinta($('inB'),n?`<p>Draft en curso: ${n} de 10 héroes.</p>`:B.l.length?`<ol>${B.l.slice(0,3).map(x=>`<li><b>${esc(x.h.localized_name)}</b><span>te quita ${dec(x.baja*100)} puntos</span></li>`).join('')}</ol>`:'<p>Elige al menos tres héroes tuyos para saber cuáles les ganan.</p>');
-  const F=H.map(h=>({h,v:valor(h.id).base})).sort((a,b)=>b.v-a.v).slice(0,3);
-  $('inFt').textContent='Fuertes en '+$('br').selectedOptions[0].textContent;
-  pinta($('inF'),F.map(x=>`<li><b>${esc(x.h.localized_name)}</b><span>${pct(x.v)} puntos</span></li>`).join(''));
-  const gan=done.filter(g=>g.win).length;
-  pinta($('inR'),done.length?`<div class="rch" role="img" aria-label="Ganaste ${gan} de tus últimas ${done.length} partidas">${[...done].reverse().map(g=>`<i class="${g.win?'':'p'}"></i>`).join('')}</div><p style="margin-top:8px">Ganaste ${gan} de las últimas ${done.length}.</p>`:'<p>Tus partidas salen aquí después de jugar.</p>');
+  const cara=(x,t,v,c)=>`<button class="cara3" data-he="${x.id}">${foto(x)}<span><b>${esc(x.localized_name)}</b><small>${t}</small></span><strong class="${c}">${v}</strong></button>`;
+  pinta($('inB'),n?`<p>Draft en curso: ${n} de 10 héroes.</p>`:B.l.length?B.l.slice(0,3).map(x=>cara(x.h,enCien(x.sale),'-'+dec(x.baja*100),'x')).join(''):'<p>Elige al menos tres héroes tuyos para saber cuáles les ganan.</p>');
+  const F=H.length?suggest().filter(x=>x.h!==h&&!B.l.slice(0,3).some(y=>y.h===x.h)).slice(0,3):[];
+  $('inFt').textContent=h&&!n?`Si no sale ${h.localized_name}`:'Elige uno de estos';
+  pinta($('inF'),F.map(x=>cara(x.h,mg[x.h.id]?`Ganaste ${mg[x.h.id].w} de ${mg[x.h.id].g}`:'No lo juegas',pct(x.s),x.s<0?'x':'w')).join('')||(st.a.length>=5?'<p>Tu equipo ya está completo.</p>':''));
+  const gan=done.filter(g=>g.win).length,ab=f=>fase()===f;
+  $('fd1').textContent=ab('antes')?'Medalla '+$('br').selectedOptions[0].textContent:B.l[0]?'Banea a '+B.l[0].h.localized_name:'Bans y picks';
+  $('fd2').textContent=reloj?'Jugando ahora':ab('durante')?'Los primeros 30 minutos':'Qué comprar y cuándo';
+  $('fd3').textContent=done.length?`Ganaste ${gan} de ${done.length}`:'Tu nota y qué mejorar';
+  pinta($('inR'),done.length?`<div class="rch" role="img" aria-label="Ganaste ${gan} de tus últimas ${done.length} partidas">${[...done].reverse().map(g=>`<i class="${g.win?'':'p'}"></i>`).join('')}</div><p>Ganaste ${gan} de las últimas ${done.length}.</p>`:'<p>Tus partidas salen aquí después de jugar.</p>');
   if(h){
     const k=()=>h.id+'|'+!!(tiempos[h.id]&&Object.keys(IT).length)+!!reloj,dibuja=()=>{planK=k();$('inL').innerHTML=tira(h,tiempos[h.id]&&Object.keys(IT).length?ruta(h.id):null)};
     if(planK!==k()){dibuja();if(!tiempos[h.id]||!Object.keys(IT).length)Promise.all([loadItemsMeta(),tiempos[h.id]||loadTiempos(h.id)]).catch(()=>{}).then(()=>{if(delPlan()===h&&view==='inicio')dibuja()})}
@@ -1957,11 +1971,12 @@ async function renderInicio(){
   if(!g)return;
   let r=null;try{r=await nota(g)}catch(e){if(inK===k)inK=''}
   if(k!==(inK||k))return;
-  N.innerHTML=r?`<b>${r.n}</b><p>Nota de la última: ${g.win?'ganaste':'perdiste'} con ${esc((by[g.own]||{}).localized_name||'')}</p>`:'<p>La última quedó sin nota: faltan datos para comparar.</p>';
+  N.innerHTML=r?`<b>${r.n}</b><p>${g.win?'Ganaste':'Perdiste'} con ${esc((by[g.own]||{}).localized_name||'')}<small>La nota de tu última partida, de 0 a 100</small></p>`:'<p>La última quedó sin nota: faltan datos para comparar.</p>';
 }
 $('vInicio').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.h){planH=+b.dataset.h;renderInicio();return}
+  const fa=b.closest('.fcab');if(fa){faseMano=fa.parentElement.dataset.f;renderInicio();return}
+  if(b.dataset.he){scrollTo(0,0);setView('items');showItems(+b.dataset.he);return}
   if(b.id==='inE')return abrePool();
   const k=b.dataset.ir;if(!k)return;
   scrollTo(0,0);
@@ -1970,9 +1985,9 @@ $('vInicio').addEventListener('click',e=>{
   else if(k==='voz')irAjustes('ajVoz')
   else setView(k);
 });
+$('inH').addEventListener('change',e=>{planH=+e.target.value;renderInicio()});
 $('inP').addEventListener('change',e=>{pos=e.target.value;posMano=true;posAuto=false;S.set('pos',pos);render()});
 for(const i of ['inV','ajV'])$(i).addEventListener('click',()=>$('avOn').click());
-$('inVol').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av);barraVoz()});
 $('inT').addEventListener('click',()=>$('avP').click());
 
 // --- Conexión: qué está funcionando y qué falta. El programa de escritorio agrega lo suyo en window.PROGRAMA ---

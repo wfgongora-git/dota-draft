@@ -21,7 +21,7 @@ En **Héroes** hay además una tier list de tu medalla por posición, y la ruta 
 
 Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
 
-**Plan** muestra los primeros 30 minutos de tu próxima partida con el héroe que elijas: cuándo se compra cada item y cuándo salen las runas y los objetivos. Debajo, a quién banear, los más fuertes de tu medalla, cómo vienes y la voz. **Conexión** dice qué falta por conectar, de a un paso, y qué está funcionando. En **Ajustes** está todo lo que se puede cambiar: la voz y cuánto te habla, el overlay, tu cuenta, tus héroes y las imágenes. Las teclas **1** a **6** cambian de pantalla, **0** abre Ajustes y **/** busca un héroe.
+**Inicio** sigue las tres fases de una partida con el héroe que elijas. *Antes*: a quién banear y a quién elegir. *En partida*: cuándo se compra cada item y cuándo salen las runas y los objetivos. *Después*: tu última nota y cómo vienes. El botón de arriba a la derecha, **Dota**, abre Conexión: dice qué falta por conectar, de a un paso, y qué está funcionando. En **Ajustes** está todo lo que se puede cambiar: la voz y cuánto te habla, el overlay, tu cuenta, tus héroes y las imágenes. Las teclas **1** a **5** cambian de pantalla, **6** abre Conexión, **0** abre Ajustes y **/** busca un héroe.
 
 **La página cambia sola** con la partida: bans, draft, partida y después. La barra entre los dos equipos es tu probabilidad de ganar. Toca una sugerencia para ver por qué conviene; mirarla no la agrega al draft.
 
