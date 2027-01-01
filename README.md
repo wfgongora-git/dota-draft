@@ -142,6 +142,7 @@ Corre en una ventana visible y se detiene al cerrarla.
 Descarga también `overlay.py` en esa carpeta y el mismo `.bat` lo abre. Si no lo quieres, borra ese archivo.
 
 - **Ctrl+Alt+O** lo oculta o lo muestra.
+- **Ctrl+Alt+R** avisa que acaba de morir Roshan: cuenta el Aegis y cuándo puede volver. También está el botón *Murió* en Partida.
 - En el draft va a la derecha y en partida a la izquierda; cada posición se guarda aparte. No lo pongas sobre la cuadrícula de héroes: el lector no vería esos bans.
 - **Ctrl+Alt+P** permite arrastrarlo y cambiar su tamaño con la rueda; otra vez Ctrl+Alt+P lo fija.
 - Se ve solo con Dota al frente, en ventana sin bordes, durante el draft y la partida.

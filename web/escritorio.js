@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const h=$('gsiHelp'),flecha=$('avF').closest('.op'),g=document.createElement('section');
   g.id='guia';
   [...h.children].slice(1).forEach(x=>x.remove());
-  h.append(g);h.insertAdjacentHTML('beforeend','<h3>Overlay: lo importante encima del juego</h3><div class="note">Se abre solo en Windows. <b>Ctrl+Alt+I</b> oculta o muestra qué comprar, <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+P</b> sirve para moverlo. Deja esta ventana abierta y sin minimizar, porque es la que calcula las sugerencias.</div>');
+  h.append(g);h.insertAdjacentHTML('beforeend','<h3>Overlay: lo importante encima del juego</h3><div class="note">Se abre solo en Windows. <b>Ctrl+Alt+I</b> oculta o muestra qué comprar, <b>Ctrl+Alt+O</b> lo oculta y <b>Ctrl+Alt+P</b> sirve para moverlo. <b>Ctrl+Alt+R</b> avisa que murió Roshan. Deja esta ventana abierta y sin minimizar, porque es la que calcula las sugerencias.</div>');
   h.append(flecha);
   const av=document.createElement('div');av.id='faltan';av.className='ph fila';av.hidden=true;
   av.innerHTML='<span></span><div class="ctl"><button class="pri" data-ir>Ver los pasos</button><button data-oculta>Ocultar</button></div>';

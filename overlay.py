@@ -23,7 +23,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 14
+VERSION = 15
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -36,9 +36,12 @@ TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
 AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 36000),
           ("oro", "Runas de oro", 240, 240, 36000), ("sab", "Sabiduría", 420, 420, 36000),
           ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080),
+          ("neu", "Neutrales nuevos", 900, 900, 1800), ("neu4", "Neutrales nuevos", 3000, 3000, 3000),
+          ("cata", "Catapulta", 300, 300, 1500), ("cata2", "Catapulta", 1800, 150, 36000),
           ("noche", "Noche", 300, 600, 36000), ("dia", "Día", 600, 600, 36000)]
-NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm", "noche", "dia"]  # encendidos si la página no dice otra cosa
+NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm", "neu", "neu4", "cata", "cata2", "noche", "dia", "rosh", "alijo", "vari"]  # encendidos si la página no dice otra cosa
 
+CERCA = {"stack": 20, "cata": 45, "cata2": 45, "neu": 120, "neu4": 120}  # estos solo salen cuando ya casi tocan
 RUNAS = ("agua", "poder", "oro", "sab")  # estas salen siempre, aunque les quites la voz
 
 
@@ -84,14 +87,26 @@ def lineas(s, passed=0):
     on = v["avisos"] if "avisos" in v else NORMAL
     # recién subiste de nivel: qué habilidad subir. La página la quita sola a los pocos segundos
     sube = [(v["sube"], f"Nivel {v['nivel']}", WARN, v.get("sube_ico") or "talento")] if v.get("sube") and v.get("nivel") else []
+    if "vari" in on and s.get("vivo", True) and (s.get("varita") or 0) >= 8 and s.get("vida") is not None and s["vida"] <= 35:
+        sube.insert(0, ("Usa la varita", f"{s['varita']} cargas", WARN, "items/magic_wand"))
     c, nxt = math.floor(c), []  # como el reloj del juego: si marca 1:40, para las 2:00 faltan 20
     for k, name, first, every, last in AVISOS:
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
-        if t is not None and (k in on or k in RUNAS) and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
+        if t is not None and (k in on or k in RUNAS) and t - c <= CERCA.get(k, 1e9):
             nxt.append((t - c, name, k))
     if len(cielo := [x for x in nxt if x[2] in ("noche", "dia")]) == 2:
         nxt.remove(max(cielo))  # solo el cambio que sigue
     out = callada + sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
+    ro = s.get("roshan") if "rosh" in on else None
+    if ro:
+        if ro.get("vence") and c < ro["vence"]:
+            out.append(("Aegis", mmss(ro["vence"] - c), WARN if ro["vence"] - c <= 60 else MUT, "items/aegis"))
+        if c < ro["desde"]:
+            out.append(("Roshan", mmss(ro["desde"] - c), WARN if ro["desde"] - c <= 30 else INK, "rosh"))
+        else:
+            out.append(("Roshan quizá vivo", mmss(ro["hasta"] - c), INK, "rosh") if c < ro["hasta"] else ("Roshan", "Vivo", OK, "rosh"))
+    if "alijo" in on and s.get("alijo") and (s.get("alijo_s") or 0) >= 45 and s.get("vivo", True):
+        out.append(("En el alijo", f"{len(s['alijo'])} item" + ("s" if len(s["alijo"]) > 1 else ""), WARN, "items/" + s["alijo"][0]))
     if s.get("ulti"):
         name, cd = s["ulti"]
         cd = math.ceil(max(0, cd - (0 if s.get("paused") else (s.get("age") or 0) + passed)))
@@ -138,6 +153,15 @@ class Datos(threading.Thread):
                 self.off = True
             time.sleep(1 if self.s.get("game_state") in (*DRAFT, LIVE) else 3)
 
+    def roshan(self):
+        """Ctrl+Alt+R: acaba de morir Roshan. El servidor pone la hora."""
+        try:
+            d = json.dumps({"que": "murio", "match_id": self.s.get("match_id") or ""}).encode()
+            with self.open(urllib.request.Request(self.url.split("/gsi/")[0] + "/gsi/roshan", data=d, headers={"Content-Type": "application/json"}), timeout=4):
+                pass
+        except Exception as e:
+            print("Overlay: no se pudo avisar lo de Roshan:", e, flush=True)
+
     def vivo(self):
         return bool(self.t) and time.monotonic() - self.t < 20
 
@@ -148,7 +172,7 @@ class Datos(threading.Thread):
 
 def dibujo(k):
     """Símbolo propio de cada aviso, 128 x 128 con transparencia. None si no hay."""
-    m = np.zeros((128, 128, 4), np.uint8)
+    k, m = k.rstrip("24"), np.zeros((128, 128, 4), np.uint8)
     col = lambda h: (int(h[4:], 16), int(h[2:4], 16), int(h[:2], 16), 255)
     pol = lambda p, h: cv2.fillPoly(m, [np.array(p, np.int32)], col(h))
     cir = lambda x, y, r, h, g=-1: cv2.circle(m, (x, y), r, col(h), g)
@@ -177,6 +201,17 @@ def dibujo(k):
         cir(64, 64, 33, "FFDF8E")
     elif k == "rec":
         cv2.ellipse(m, (64, 66), (42, 42), 0, -50, 215, col("7ED6A2"), 17); pol([(64, 2), (110, 26), (68, 62)], "7ED6A2")
+    elif k == "neu":
+        pol([(64, 6), (114, 35), (114, 93), (64, 122), (14, 93), (14, 35)], "2F7D4F"); pol([(64, 24), (98, 62), (64, 104), (30, 62)], "9BE28A")
+        cv2.line(m, (64, 30), (64, 100), col("2F7D4F"), 7)
+    elif k == "cata":
+        cv2.line(m, (20, 96), (100, 30), col("D8A25E"), 14); cir(102, 28, 16, "C9D3DA"); pol([(14, 84), (114, 84), (106, 100), (22, 100)], "9A6A34")
+        for x in (36, 92):
+            cir(x, 104, 17, "E6BC80"); cir(x, 104, 7, "6B4720")
+    elif k == "rosh":
+        pol([(10, 10), (46, 40), (30, 62)], "E8D9B5"); pol([(118, 10), (82, 40), (98, 62)], "E8D9B5")
+        pol([(36, 34), (92, 34), (104, 72), (80, 118), (48, 118), (24, 72)], "C4573B")
+        pol([(36, 62), (58, 72), (40, 78)], "FFE08A"); pol([(92, 62), (70, 72), (88, 78)], "FFE08A"); pol([(50, 94), (78, 94), (64, 110)], "4A1A12")
     elif k == "talento":
         for a, b in (((64, 122), (64, 14)), ((64, 98), (24, 66)), ((64, 98), (104, 66)), ((64, 64), (34, 34)), ((64, 64), (94, 34))):
             cv2.line(m, a, b, col("E9C46A"), 12)
@@ -614,7 +649,7 @@ class Overlay:
         self.flecha = Flecha(r, win, iconos) if iconos and mss else None
         self.compras = Compras(r, win, iconos)
         self.caja = None
-        win.hotkeys("OPI", self.keys.append)
+        win.hotkeys("OPIR", self.keys.append)
 
     def zoom(self, d):
         if self.move:
@@ -653,6 +688,8 @@ class Overlay:
             tecla = self.keys.pop(0)
             if tecla == "O":
                 self.hidden = not self.hidden
+            elif tecla == "R":
+                threading.Thread(target=self.d.roshan, daemon=True).start()
             elif tecla == "I":
                 self.cfg["compras"] = 0.0 if self.cfg["compras"] else 1.0
                 self.save()
@@ -686,7 +723,7 @@ class Overlay:
     @staticmethod
     def destacada(ls):
         """La fila que va en dorado: tu mejor pick, la habilidad que toca o lo que falta menos de 30 segundos."""
-        return next((i for i, (_, v, col, _) in enumerate(ls) if v and (v.startswith(("+", "Nivel")) or (col == WARN and v[0].isdigit() and ":" in v))), None)
+        return next((i for i, (_, v, col, _) in enumerate(ls) if v and (v.startswith(("+", "Nivel")) or (col == WARN and v[0].isdigit() and (":" in v or v.endswith("cargas"))))), None)
 
     def icono(self, k, w, h):
         if (k, w, h) not in self.fotos:

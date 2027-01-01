@@ -13,7 +13,7 @@ import json, os, re, secrets, shutil, subprocess, sys, threading, time, webbrows
 
 import gsi_server as G
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 NOMBRE = "DotaDraft"
 PUERTO = 38570  # fijo: Dota y lo que guarda la página dependen de esta dirección
 URL = f"http://127.0.0.1:{PUERTO}"
@@ -160,7 +160,7 @@ def opcion_lanzamiento(carpetas, cuenta):
 
 
 def texto_cfg(token):
-    datos = "".join(f'        "{k}" "1"\n' for k in ("provider", "map", "player", "hero", "items", "abilities"))
+    datos = "".join(f'        "{k}" "1"\n' for k in ("provider", "map", "player", "hero", "items", "abilities", "events"))
     return (f'"dota-draft-escritorio"\n{{\n    "uri" "{URL}/gsi"\n    "timeout" "5.0"\n    "buffer" "0.1"\n    "throttle" "0.5"\n'
             f'    "heartbeat" "10.0"\n    "data"\n    {{\n{datos}    }}\n    "auth"\n    {{\n        "token" "{token}"\n    }}\n}}\n')
 

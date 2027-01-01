@@ -391,3 +391,42 @@ def test_consejos():
     b = {"connected": True, "game_state": O.LIVE, "clock": 900, "age": 0, "vista": {"avisos": []}}
     con = O.lineas({**b, "vista": {"avisos": [], "tip": ["Listo para pelear", "Tienes ulti y Blink", "items/blink"]}})
     assert [r[0] for r in con[-2:]] == ["Listo para pelear", "Tienes ulti y Blink"] and con[:-2] == O.lineas(b)
+
+
+def test_roshan_alijo_y_varita():
+    for x in (G.STATE, G.VISTA, G.ROSHAN, G.ALIJO, G.RELOJ):
+        x.clear()
+    def juego(c, now, ev=None, mid="77", **it):
+        G.on_game({"map": {"game_state": G.LIVE, "matchid": mid, "clock_time": c, "game_time": c + 90}, "player": {"team_name": "dire", "gold": 1},
+                   "hero": {"id": 2, "health_percent": 30, "alive": True}, "items": it or {"slot0": {"name": "empty"}}, **({"events": ev} if ev else {})}, now)
+        return G.snapshot(now)
+    assert [G.ventana(n) for n in (1, 2, 3, 4, 9)] == [(480, 660), (420, 600), (360, 540), (300, 480), (300, 480)]
+    assert "roshan" not in juego(1200, 0)
+    avisa = lambda que, now, mid="77": G.on_web("/gsi/roshan", {"que": que, "match_id": mid}, now)
+    assert avisa("murio", 0, "1") == 400 and avisa("otra", 0) == 400
+    assert avisa("murio", 0) == avisa("murio", 5) == 200                       # dos toques seguidos cuentan una vez
+    assert G.snapshot(5)["roshan"] == {"n": 1, "desde": 1680, "hasta": 1860, "vence": 1500}
+    filas = lambda s: {r[0]: r[1] for r in O.lineas({**s, "vista": {"avisos": ["rosh", "alijo", "vari", "cata", "neu"]}})}
+    f = filas(G.snapshot(0))
+    assert f["Aegis"] == "5:00" and f["Roshan"] == "8:00"
+    assert filas(juego(1700, 500))["Roshan quizá vivo"] == "2:40" and filas(juego(1900, 700))["Roshan"] == "Vivo"
+    # Dota lo cuenta: la segunda muerte vuelve un minuto antes, y el Aegis corre desde que se toma
+    ev = [{"game_time": 1990, "event_type": "roshan_killed"}, {"game_time": 2000, "event_type": "aegis_picked_up"}]
+    for i in range(3):
+        s = juego(1920 + i, 720 + i, ev)
+    assert s["roshan"] == {"n": 2, "desde": 2320, "hasta": 2500, "vence": 2210}
+    assert avisa("deshacer", 723) == 200 and G.snapshot(723)["roshan"]["n"] == 1
+    for malo in ("x", [1, {"event_type": "roshan_killed"}], {"a": {"game_time": "1"}}):
+        juego(1930, 730, malo)
+    # alijo y varita
+    palo = {"slot1": {"name": "item_magic_wand", "charges": 12, "cooldown": 0}, "stash0": {"name": "item_blink"}, "stash1": {"name": "empty"}}
+    juego(2000, 800, **palo); s = juego(2050, 850, **palo)
+    assert (s["alijo"], s["alijo_s"], s["varita"]) == (["blink"], 50, 12)
+    assert filas(s)["En el alijo"] == "1 item" and filas(s)["Usa la varita"] == "12 cargas"
+    palo["slot1"]["cooldown"] = 9
+    s = juego(2060, 860, slot1=palo["slot1"])
+    assert s["varita"] == 0 and s["alijo_s"] == 0
+    assert "roshan" not in juego(10, 900, mid="78")                             # partida nueva
+    f = lambda c: sorted((r[0], r[1]) for r in O.lineas({"connected": True, "game_state": O.LIVE, "clock": c, "age": 0, "vista": {"avisos": ["cata", "cata2", "neu", "neu4"]}}) if r[3][:4] in ("cata", "neu", "neu4"))
+    assert f(290) == [("Catapulta", "0:10")] and f(1940) == [("Catapulta", "0:10")] and f(2990) == [("Catapulta", "0:10"), ("Neutrales nuevos", "0:10")] and f(700) == []
+    assert all(O.dibujo(k) is not None for k in ("neu", "neu4", "cata", "cata2", "rosh"))
