@@ -139,3 +139,17 @@ def test_entrena_solo_fuera_de_partida(app, monkeypatch, tmp_path):
     app.tarea = None
     app.revisa_tareas()
     assert hechas[-1] == "entrenar"
+
+
+def test_color_de_la_barra(tmp_path):
+    f = tmp_path / "Default/Preferences"
+    E.pinta_barra(str(tmp_path))
+    assert json.loads(f.read_text())["browser"]["theme"]["color_scheme2"] == 2
+    escribe(f, '{"browser":{"theme":{"color_scheme":0,"otro":1},"ventana":{"x":5}},"voz":"Ñ"}')
+    E.pinta_barra(str(tmp_path))
+    d = json.loads(f.read_text(encoding="utf-8"))
+    assert d["voz"] == "Ñ" and d["browser"]["ventana"] == {"x": 5}
+    assert d["browser"]["theme"]["otro"] == 1 and d["browser"]["theme"]["color_scheme"] == 2
+    escribe(f, "{roto")
+    E.pinta_barra(str(tmp_path))  # no se cae ni lo pisa
+    assert f.read_text() == "{roto"

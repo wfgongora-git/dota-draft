@@ -102,7 +102,9 @@ def tamanos():
             x, y, x2, y2 = max(0, E.left), max(0, E.top), min(m["width"], E.right), min(m["height"], E.bottom)
             f = np.array(s.grab({"left": x, "top": y, "width": x2 - x, "height": y2 - y}))[:, :, :3]
         d = base64.b64encode(cv2.imencode(".jpg", f, [cv2.IMWRITE_JPEG_QUALITY, 55])[1]).decode()
-        print("TAMANO", n, (E.left, E.top, E.right, E.bottom))
+        c = [int(v) for v in f[16 if n != "maximizada" else 4, f.shape[1] // 2]]
+        assert max(c) < 90, f"la barra de título salió clara: {c}"
+        print("TAMANO", n, c, (E.left, E.top, E.right, E.bottom))
         for i in range(0, len(d), 20000):
             print(f"@{n}@{d[i:i + 20000]}", flush=True)
 
@@ -124,6 +126,14 @@ def tamanos():
 
 
 if "--ventana" in sys.argv:
+    if WIN:  # como quien ya usaba una versión anterior: la ventana ya tiene sus preferencias, con la barra clara
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import escritorio
+        subprocess.Popen([escritorio.navegador(), "--app=about:blank", "--user-data-dir=" + os.path.join(D, "ventana"), "--no-first-run"])
+        time.sleep(8)
+        subprocess.run(["taskkill", "/IM", "msedge.exe"])
+        time.sleep(5)
+        print("preferencias de antes:", os.path.getsize(os.path.join(D, "ventana", "Default", "Preferences")))
     app = subprocess.Popen([exe], env=env)
     espera(lambda: pide("/app/estado"), 60, "abre con ventana")
     time.sleep(25)

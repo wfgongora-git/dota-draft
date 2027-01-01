@@ -491,12 +491,61 @@ def navegador():
                                                 "chromium-browser", "brave-browser", "microsoft-edge"))), None)
 
 
+def medida():
+    """La ventana, centrada y sin pasarse de la pantalla: en un portátil pequeño 1440x900 no cabe."""
+    w, h = 1440, 900
+    if not WIN:
+        return [f"--window-size={w},{h}"]
+    import ctypes
+    from ctypes import wintypes
+    r = wintypes.RECT()
+    if not ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0):  # el área libre, sin la barra de tareas
+        return [f"--window-size={w},{h}"]
+    W, H = r.right - r.left, r.bottom - r.top
+    w, h = min(w, W), min(h, H)
+    return [f"--window-size={w},{h}", f"--window-position={r.left + (W - w) // 2},{r.top + (H - h) // 2}"]
+
+
+# El color ciruela de la aplicación (#1B1622) como lo guarda el navegador: un entero ARGB con signo
+TEMA = {"browser": {"theme": {"color_scheme": 2, "color_scheme2": 2, "user_color": -14936542, "user_color2": -14936542, "color_variant2": 1}},
+        "extensions": {"theme": {"system_theme": 0}}}
+
+
+def pinta_barra(carpeta):
+    """La barra de título, del color de la aplicación. Se anota en las preferencias de la ventana, sin tocar las demás."""
+    f = os.path.join(carpeta, "Default", "Preferences")
+    try:
+        d = {}
+        if os.path.exists(f):
+            with open(f, encoding="utf-8") as a:
+                d = json.load(a)
+
+        def junta(x, y):
+            for k, v in y.items():
+                if isinstance(v, dict):
+                    if not isinstance(x.get(k), dict):
+                        x[k] = {}
+                    junta(x[k], v)
+                else:
+                    x[k] = v
+        antes = json.dumps(d)
+        junta(d, TEMA)
+        if json.dumps(d) != antes:
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            with open(f + ".nuevo", "w", encoding="utf-8") as a:
+                json.dump(d, a, ensure_ascii=False)
+            os.replace(f + ".nuevo", f)
+    except (OSError, ValueError, AttributeError) as e:
+        print("barra de título:", e)  # es solo el color: la ventana abre igual
+
+
 def abre_ventana(url=URL):
     """Devuelve el proceso de la ventana, o None si la muestra un navegador que ya estaba abierto."""
     n = navegador()
     if n:
+        pinta_barra(en_datos("ventana"))
         # Sin frenar la página cuando Dota la tapa, y con la voz permitida desde el comienzo
-        p = subprocess.Popen([n, f"--app={url}", f"--user-data-dir={en_datos('ventana')}", "--window-size=1440,900", "--no-first-run",
+        p = subprocess.Popen([n, f"--app={url}", f"--user-data-dir={en_datos('ventana')}", *medida(), "--force-dark-mode", "--no-first-run",
                               "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required",
                               "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
                               "--disable-backgrounding-occluded-windows", "--disable-features=Translate"],

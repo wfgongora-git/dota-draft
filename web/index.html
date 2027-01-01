@@ -583,6 +583,8 @@ dialog.dh,#dPool,#dSlot{border:1px solid #57496A;border-radius:8px;padding:16px;
 @media (min-width:900px) and (min-height:820px){.fl{min-height:31px}.fl.tit{min-height:44px}#avPl .fl{min-height:36px}}
 @media (min-width:900px) and (max-width:1180px){#inB{grid-template-columns:minmax(0,1fr);gap:4px}#inB .cara3{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:1fr;height:40px}#inB .cara3 img{width:64px;height:40px;grid-row:auto}#inB .cara3 b,#inB .cara3 .x{align-self:center}.dcab{display:flex}.dcab .pts{margin:0;text-align:right}.dcab .pts b,.dcab .pts small{display:block}.g .l:not(:last-child) span:nth-of-type(1){width:auto}.g .l span:last-child:nth-of-type(n+3){display:none}.ahora1 .lis{font-size:13px}#buscar{min-width:0;font-size:0;gap:0}#buscar kbd{display:none}.tabs button{padding:0 12px}#vInicio .dosi{grid-template-columns:minmax(0,1fr) 290px}#vInicio{grid-template-columns:250px minmax(0,1fr)}#vAvisos{grid-template-columns:290px 320px minmax(0,1fr)}#vHist,#vItems{grid-template-columns:320px minmax(0,1fr)}#iBody{columns:1}#vDraft{grid-template-columns:160px minmax(0,1fr) 340px}.nota{grid-template-columns:200px minmax(0,1fr)}}
 @media (max-width:760px){.nota .n{margin:0 auto 12px;width:120px;height:120px;font-size:54px;box-shadow:none}}
+@media (min-width:900px) and (min-height:520px){.vacia,#bans:not(:has(.its)):not(:empty){min-height:60vh;display:grid!important;place-content:center;justify-items:center;text-align:center;gap:10px}.vacia h2{font-size:26px}.vacia p{max-width:44ch;margin:0;color:var(--mut)}#bans:not(:has(.its)) .note{font-size:16px;display:grid;justify-items:center;gap:14px}
+.g .l b:not(.w,.x){width:auto}.g .l:has(b:not(.w,.x)) span{display:none}.g .l:has([data-w]) [data-del]:not([data-ok]){display:none}.g [data-w]{min-height:28px;padding:0 8px;font-size:13px}.ih>img{height:100%;min-height:130px}}
 </style>
 </head>
 <body data-v="inicio">
@@ -1591,7 +1593,7 @@ function renderHist(){
   const ver=HG.find(g=>g.id===notaId&&conNota(g))||HG.find(conNota);
   const vl=done.slice(0,ven),vw=sum(vl);
   box.innerHTML=`<div class="seg" role="group" aria-label="Qué mirar">${SUBS.map(([k,n])=>`<button data-sub="${k}">${n}</button>`).join('')}</div>
-    <div class="sub" data-s="nota"><div id="notaBox"></div></div><div class="sub" data-s="tend">
+    <div class="sub" data-s="nota"><div id="notaBox">${ver?'':'<div class="vacia"><h2>Aquí sale tu nota</h2><p>Termina una partida con Dota conectado y Draftor la compara con lo normal para tu héroe y tu medalla.</p></div>'}</div></div><div class="sub" data-s="tend">
     <div class="fila" style="margin-bottom:16px"><h2>Cómo vas</h2><div class="chips" role="group" aria-label="Cuántas partidas mirar">${[20,50,100].map(n=>`<button data-ven="${n}" aria-pressed="${ven===n}">Últimas ${n}</button>`).join('')}</div></div>
     <div class="nums"><div><b>${vl.length?share(vw,vl.length):'–'}</b><small>de victorias: ${vw} de ${vl.length}</small></div>
     <div><b id="notaMed">–</b><small id="notaMedT">nota media</small></div>
