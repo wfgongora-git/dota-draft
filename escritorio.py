@@ -1,0 +1,574 @@
+#!/usr/bin/env python3
+"""Draftor como programa de escritorio: todo en el mismo PC, sin servidor aparte.
+
+Junta lo que instalar.sh reparte entre nginx, systemd y cron:
+  - sirve la página y recibe a Dota, solo dentro de este equipo (127.0.0.1);
+  - abre la página en su propia ventana (Edge o Chrome) y se cierra con ella;
+  - enciende el lector de pantalla y el overlay;
+  - entrena el modelo en segundo plano una vez al día, nunca durante una partida.
+
+La página, el receptor, el lector, el overlay y el entrenamiento son los mismos archivos del servidor.
+"""
+import json, os, re, secrets, shutil, subprocess, sys, threading, time, webbrowser
+
+import gsi_server as G
+
+VERSION = "1.6.1"
+NOMBRE = "DotaDraft"  # carpeta de los datos: se queda con el nombre viejo para no perder la cuenta ni el historial
+PUERTO = 38570  # fijo: Dota y lo que guarda la página dependen de esta dirección
+URL = f"http://127.0.0.1:{PUERTO}"
+WIN = sys.platform == "win32"
+RES = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+DATOS = os.environ.get("DOTA_DRAFT_DATOS") or os.path.join(
+    os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), NOMBRE)
+CFG_DOTA = "gamestate_integration_draft.cfg"
+DIA = 86400
+en_datos = lambda *p: os.path.join(DATOS, *p)
+
+
+# --- Configuración ---
+class Config:
+    """Lo que se recuerda entre una vez y otra. cuenta None = todavía no se sabe."""
+
+    def __init__(self, ruta):
+        self.ruta, self.lock = ruta, threading.Lock()
+        self.d = {"cuenta": None, "token": secrets.token_hex(18), "guia": True, "modelo_de": None, "intento": {}}
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                self.d.update(json.load(f))
+        except (OSError, ValueError):
+            pass
+        self.pon()
+
+    def __getitem__(self, k):
+        return self.d[k]
+
+    def pon(self, **nuevo):
+        with self.lock:
+            self.d.update(nuevo)
+            with open(self.ruta + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(self.d, f)
+            os.replace(self.ruta + ".tmp", self.ruta)
+
+
+def id_cuenta(v):
+    """ID de Dota a partir de lo que peguen: el ID, el SteamID64 o el enlace del perfil. None si no sirve."""
+    v = str(v or "").strip()
+    largo = re.search(r"7656\d{13}", v)
+    if largo:
+        n = int(largo[0]) - 76561197960265728
+    else:
+        m = re.fullmatch(r"\d{1,10}", v) or re.search(r"players/(\d{1,10})(?!\d)", v)
+        n = int(m[1] if m.re.groups else m[0]) if m else 0
+    return str(n) if 0 < n < 2 ** 32 else None
+
+
+# --- Steam: solo se leen archivos de este PC; no se inicia sesión ni se pide contraseña ---
+def vdf(texto):
+    """Formato de los archivos de Steam: "clave" "valor" o "clave" { ... }. Las claves quedan en minúscula."""
+    raiz = {}
+    pila, clave = [raiz], None
+    for m in re.finditer(r'"((?:\\.|[^"\\])*)"|([{}])', texto):
+        if m[2] == "{":
+            nuevo = {}
+            if clave is not None:
+                pila[-1][clave] = nuevo
+            pila.append(nuevo)
+            clave = None
+        elif m[2] == "}":
+            if len(pila) > 1:
+                pila.pop()
+            clave = None
+        else:
+            v = re.sub(r"\\(.)", r"\1", m[1])
+            if clave is None:
+                clave = v.lower()
+            else:
+                pila[-1][clave] = v
+                clave = None
+    return raiz
+
+
+def lee_vdf(*ruta):
+    try:
+        with open(os.path.join(*ruta), encoding="utf-8", errors="replace") as f:
+            return vdf(f.read())
+    except OSError:
+        return {}
+
+
+def dentro(d, *claves):
+    for k in claves:
+        d = d.get(k) if isinstance(d, dict) else None
+    return d if isinstance(d, dict) else {}
+
+
+def carpetas_steam():
+    out = []
+    if WIN:
+        import winreg
+        for raiz, sub, k in ((winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
+                             (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath")):
+            try:
+                with winreg.OpenKey(raiz, sub) as h:
+                    out.append(winreg.QueryValueEx(h, k)[0])
+            except OSError:
+                pass
+        out.append(r"C:\Program Files (x86)\Steam")
+    else:
+        out = [os.path.expanduser("~/" + p) for p in (".steam/steam", ".local/share/Steam", ".steam/debian-installation",
+                                                      ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+                                                      "snap/steam/common/.local/share/Steam")]
+    vistas = {}
+    for p in out:
+        if p and os.path.isdir(p):
+            vistas.setdefault(os.path.normcase(os.path.realpath(p)), os.path.normpath(p))
+    return list(vistas.values())
+
+
+def cuentas_steam(carpetas):
+    """[{id, nombre}] de las cuentas que han entrado a Steam en este PC; primero la más reciente."""
+    out = {}
+    for c in carpetas:
+        for sid, u in dentro(lee_vdf(c, "config", "loginusers.vdf"), "users").items():
+            i = id_cuenta(sid)
+            if i and isinstance(u, dict) and i not in out:
+                t = str(u.get("timestamp") or "0")
+                out[i] = (u.get("mostrecent") == "1", int(t) if t.isdigit() else 0, str(u.get("personaname") or i))
+    return [{"id": i, "nombre": v[2]} for i, v in sorted(out.items(), key=lambda x: x[1][:2], reverse=True)]
+
+
+def carpeta_dota(carpetas):
+    """La carpeta game/dota donde Dota está instalado de verdad, en cualquiera de los discos con juegos de Steam.
+
+    Al mover Dota de disco puede quedar en el anterior una carpeta con el mismo nombre y casi vacía: esa no sirve,
+    porque Dota no lee nada de ahí. None si no está."""
+    mejor, puntos = None, 0
+    for c in carpetas:
+        libs = dentro(lee_vdf(c, "steamapps", "libraryfolders.vdf"), "libraryfolders").values()
+        for b in [c, *(l["path"] for l in libs if isinstance(l, dict) and isinstance(l.get("path"), str))]:
+            d = os.path.join(b, "steamapps", "common", "dota 2 beta", "game", "dota")
+            # gameinfo.gi viene con el juego; el .acf es la lista de Steam de lo instalado en ese disco
+            n = 2 * os.path.isfile(os.path.join(d, "gameinfo.gi")) + os.path.isfile(os.path.join(b, "steamapps", "appmanifest_570.acf"))
+            if n > puntos and os.path.isdir(d):
+                mejor, puntos = d, n
+    return mejor
+
+
+def opcion_lanzamiento(carpetas, cuenta):
+    """Si Dota ya se abre con -gamestateintegration. Steam lo guarda por cuenta, y a veces tarda en escribirlo."""
+    for c in carpetas:
+        d = dentro(lee_vdf(c, "userdata", cuenta or "0", "config", "localconfig.vdf"),
+                   "userlocalconfigstore", "software", "valve", "steam", "apps", "570")
+        if "-gamestateintegration" in str(d.get("launchoptions") or "").lower():
+            return True
+    return False
+
+
+def texto_cfg(token):
+    datos = "".join(f'        "{k}" "1"\n' for k in ("provider", "map", "player", "hero", "items", "abilities", "events"))
+    return (f'"dota-draft-escritorio"\n{{\n    "uri" "{URL}/gsi"\n    "timeout" "5.0"\n    "buffer" "0.1"\n    "throttle" "0.5"\n'
+            f'    "heartbeat" "10.0"\n    "data"\n    {{\n{datos}    }}\n    "auth"\n    {{\n        "token" "{token}"\n    }}\n}}\n')
+
+
+def ruta_cfg(dota):
+    # Nombre propio: si ya usas la versión de servidor, su archivo sigue funcionando
+    return os.path.join(dota, "cfg", "gamestate_integration", "gamestate_integration_draft_escritorio.cfg")
+
+
+def cfg_al_dia(dota, token):
+    try:
+        with open(ruta_cfg(dota), encoding="utf-8") as f:
+            return f.read() == texto_cfg(token)
+    except (OSError, ValueError):
+        return False
+
+
+def conecta_dota(dota, token):
+    r = ruta_cfg(dota)
+    os.makedirs(os.path.dirname(r), exist_ok=True)
+    with open(r, "w", encoding="utf-8", newline="\n") as f:
+        f.write(texto_cfg(token))
+
+
+# --- Las demás piezas corren como procesos aparte: si una falla, el resto sigue ---
+def orden(que, *args):
+    yo = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, os.path.abspath(__file__)]
+    return [*yo, que, *args]
+
+
+def lanza(que, *args, lento=False):
+    env = {**os.environ, "DOTA_DRAFT_PADRE": str(os.getpid())}
+    extra = {}
+    if lento:
+        env.update({k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")})
+    if WIN:
+        extra["creationflags"] = subprocess.CREATE_NO_WINDOW | (subprocess.IDLE_PRIORITY_CLASS if lento else 0)
+    elif lento and shutil.which("nice"):
+        return subprocess.Popen(["nice", "-n", "19", *orden(que, *args)], env=env, stdin=subprocess.DEVNULL)
+    return subprocess.Popen(orden(que, *args), env=env, stdin=subprocess.DEVNULL, **extra)
+
+
+def cuida_padre():
+    """Si el programa principal se cae, esta pieza también termina."""
+    padre = int(os.environ.get("DOTA_DRAFT_PADRE") or 0)
+    if not padre:
+        return
+
+    def espera():
+        if WIN:
+            import ctypes
+            k = ctypes.WinDLL("kernel32")
+            k.OpenProcess.restype = ctypes.c_void_p
+            k.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+            h = k.OpenProcess(0x100000, False, padre)
+            if h:
+                k.WaitForSingleObject(h, 0xFFFFFFFF)
+        else:
+            while os.getppid() == padre:
+                time.sleep(2)
+        os._exit(0)
+    threading.Thread(target=espera, daemon=True).start()
+
+
+def registro(nombre):
+    """Sin consola, lo que cada pieza cuenta queda en un archivo."""
+    ruta = en_datos("registros", nombre + ".log")
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    try:
+        if os.path.getsize(ruta) > 1_000_000:
+            os.replace(ruta, ruta + ".old")
+    except OSError:
+        pass
+    sys.stdout = sys.stderr = open(ruta, "a", encoding="utf-8", errors="replace", buffering=1)
+    print(time.strftime("--- %Y-%m-%d %H:%M:%S"), nombre, VERSION)
+
+
+def pieza(que, args):
+    cuida_padre()
+    registro(que)
+    sys.argv = [que, *args]
+    if que == "lector":
+        import lector as m
+        m.APPDIR, m.LOG = DATOS, os.devnull  # ya queda en registros
+    elif que == "overlay":
+        import overlay as m
+        m.APPDIR, m.CFG = DATOS, en_datos("overlay.json")
+    elif que == "entrenar":
+        import entrenar as m
+    else:
+        import habilidades as m
+    try:
+        m.main()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+
+
+PIEZAS = ("lector", "overlay", "entrenar", "habilidades")
+EN_JUEGO = (*G.DRAFTING, G.LIVE, "DOTA_GAMERULES_STATE_PRE_GAME", "DOTA_GAMERULES_STATE_WAIT_FOR_PLAYERS_TO_LOAD",
+            "DOTA_GAMERULES_STATE_TEAM_SHOWCASE", "DOTA_GAMERULES_STATE_WAIT_FOR_MAP_TO_LOAD")
+
+
+def en_partida():
+    s = G.snapshot(time.time())
+    return bool(s["connected"] and s.get("game_state") in EN_JUEGO)
+
+
+def edad(ruta):
+    try:
+        return time.time() - os.path.getmtime(ruta)
+    except OSError:
+        return float("inf")
+
+
+class App:
+    def __init__(self, cfg):
+        self.cfg, self.fin = cfg, threading.Event()
+        self.vista, self.cerrada = time.time(), 0.0  # última señal de la página, y cuándo avisó que se cerraba
+        self.ventana = None
+        self.hijos, self.tarea, self.caidas = {}, None, {}
+
+    # -- lector y overlay --
+    def piezas_vivas(self):
+        out = {"lector": os.environ.get("XDG_SESSION_TYPE") != "wayland" or WIN, "overlay": WIN}
+        return [k for k, v in out.items() if v]
+
+    def revisa_piezas(self):
+        for k in self.piezas_vivas():
+            p = self.hijos.get(k)
+            if p and p.poll() is None:
+                continue
+            ya = time.time()
+            if p is None or ya - self.caidas.get(k, 0) > 30:  # si se cae, se vuelve a abrir sin insistir demasiado
+                self.caidas[k] = ya
+                self.hijos[k] = lanza(k, "--server", URL, *(("--token", self.cfg["token"]) if k == "lector" else ()))
+
+    # -- entrenamiento --
+    def toca(self):
+        """Qué tarea de datos falta: el modelo de tu rango y, después, el orden de habilidades."""
+        if self.cfg["cuenta"] is None:
+            return None
+        hace = lambda k: time.time() - self.cfg["intento"].get(k, 0)
+        otra = self.cfg["modelo_de"] != self.cfg["cuenta"]
+        if (otra or edad(en_datos("model.json")) > DIA) and hace("entrenar") > 3600:
+            return "entrenar"
+        if os.path.exists(en_datos("partidas.db")) and edad(en_datos("habilidades.json")) > DIA and hace("habilidades") > 3600:
+            return "habilidades"
+        return None
+
+    def revisa_tareas(self):
+        if self.tarea:
+            k, p, cuenta = self.tarea
+            if p.poll() is None:
+                if en_partida() or (k == "entrenar" and cuenta != self.cfg["cuenta"]):
+                    p.terminate()  # lo descargado queda guardado: después sigue donde iba
+                    p.wait(10)
+                    self.tarea = None
+                    self.cfg.pon(intento={**self.cfg["intento"], k: 0})
+                return
+            self.tarea = None
+            if p.returncode == 0 and k == "entrenar":
+                self.cfg.pon(modelo_de=cuenta)
+        k = None if en_partida() else self.toca()
+        if not k:
+            return
+        self.cfg.pon(intento={**self.cfg["intento"], k: time.time()})
+        cuenta = self.cfg["cuenta"]
+        # Más despacio que en el servidor: el cupo de OpenDota (60 por minuto) se comparte con la página
+        if k == "entrenar":
+            a = ["--account", cuenta, "--db", en_datos("partidas.db"), "--out", en_datos("model.json"), "--delay", "1.6"]
+        else:
+            a = ["--partidas", en_datos("partidas.db"), "--db", en_datos("habilidades.db"), "--out", en_datos("habilidades.json"),
+                 "--new", "400", "--delay", "2"]
+        self.tarea = (k, lanza(k, *a, lento=True), cuenta)
+
+    # -- lo que ve la página --
+    def estado(self):
+        cs = carpetas_steam()
+        dota = carpeta_dota(cs)
+        m = en_datos("model.json")
+        return {"version": VERSION, "cuenta": self.cfg["cuenta"], "guia": self.cfg["guia"], "cuentas": cuentas_steam(cs),
+                "dota": dota, "cfg": bool(dota) and cfg_al_dia(dota, self.cfg["token"]),
+                "opcion": opcion_lanzamiento(cs, self.cfg["cuenta"]), "partida": en_partida(),
+                "modelo": int(os.path.getmtime(m)) if os.path.exists(m) else None, "tarea": self.tarea[0] if self.tarea else None,
+                "lector": "lector" in self.piezas_vivas(), "overlay": "overlay" in self.piezas_vivas(), "datos": DATOS}
+
+    def accion(self, que, d):
+        if que == "cuenta":
+            v = "" if d.get("id") == "" else id_cuenta(d.get("id"))
+            if v is None:
+                return 400, {"error": "Ese ID no parece de Dota. Es un número de hasta 10 cifras."}
+            if v != self.cfg["cuenta"]:
+                self.cfg.pon(cuenta=v, intento={**self.cfg["intento"], "entrenar": 0})
+        elif que == "guia":
+            self.cfg.pon(guia=d.get("ver") is True)
+        elif que == "dota":
+            dota = carpeta_dota(carpetas_steam())
+            if not dota:
+                return 404, {"error": "No encontré Dota 2 en este PC."}
+            try:
+                conecta_dota(dota, self.cfg["token"])
+            except OSError as e:
+                return 500, {"error": f"No pude escribir en la carpeta de Dota: {e.strerror}."}
+        else:
+            return 404, {"error": "ruta"}
+        return 200, self.estado()
+
+    # -- vida del programa --
+    def ciclo(self):
+        """Termina al cerrar la ventana. Una recarga también avisa que se cierra, pero vuelve a dar señal enseguida."""
+        callada, antes = 0, None  # se cuentan vueltas y no horas: así suspender el PC no lo cierra
+        while not self.fin.wait(2):
+            try:
+                self.revisa_piezas()
+                self.revisa_tareas()
+            except Exception as e:
+                print("Algo falló y lo reintento:", repr(e))
+            ya = time.time()
+            callada, antes = callada + 1 if self.vista == antes else 0, self.vista
+            murio = self.ventana is not None and self.ventana.poll() is not None and callada > 8  # se cayó sin avisar
+            if (self.cerrada > self.vista and ya - self.cerrada > 6) or murio or callada > 900:
+                break
+        self.termina()
+
+    def termina(self):
+        for p in [*self.hijos.values(), *([self.tarea[1]] if self.tarea else [])]:
+            if p.poll() is None:
+                p.terminate()
+
+
+# --- Servidor local ---
+TIPOS = {".html": "text/html; charset=utf-8", ".json": "application/json", ".js": "text/javascript; charset=utf-8", ".cfg": "application/octet-stream"}
+
+
+class Manejador(G.Handler):
+    app = None
+
+    def de_casa(self):
+        """Solo esta página: ni otros equipos ni otras webs abiertas en el navegador."""
+        casa = {f"127.0.0.1:{PUERTO}", f"localhost:{PUERTO}"}
+        o = self.headers.get("Origin")
+        return self.headers.get("Host") in casa and (not o or o in {"http://" + c for c in casa})
+
+    def archivo(self, cuerpo, ext):
+        self.send_response(200)
+        self.send_header("Content-Type", TIPOS[ext])
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.end_headers()
+        self.wfile.write(cuerpo)
+
+    def do_GET(self):
+        if not self.de_casa():
+            return self.reply(403, {"error": "origen"})
+        ruta, a = self.path.split("?")[0], self.app
+        if ruta.startswith("/gsi"):
+            if "Mozilla" in (self.headers.get("User-Agent") or ""):
+                a.vista = time.time()
+            return super().do_GET()
+        if ruta == "/app/estado":
+            a.vista = time.time()
+            return self.reply(200, a.estado())
+        if ruta in ("/", "/index.html"):
+            a.vista = time.time()
+            with open(os.path.join(RES, "web", "index.html"), encoding="utf-8") as f:
+                h = f.read().replace("<head>", '<head>\n<meta name="google" content="notranslate">\n<script src="app/escritorio.js"></script>', 1)
+            return self.archivo(h.encode(), ".html")
+        if ruta == "/app/escritorio.js":
+            with open(os.path.join(RES, "web", "escritorio.js"), encoding="utf-8") as f:
+                js = f.read()
+            return self.archivo(f"window.CUENTA={json.dumps(a.cfg['cuenta'])};\n{js}".encode(), ".js")
+        if ruta == "/config.json":
+            return self.reply(200, {"account": a.cfg["cuenta"] or ""})
+        if ruta == "/" + CFG_DOTA:
+            return self.archivo(texto_cfg(a.cfg["token"]).encode(), ".cfg")
+        sitio = {"/model.json": DATOS, "/habilidades.json": DATOS, "/amenazas.json": os.path.join(RES, "web"),
+                 "/posiciones.json": os.path.join(RES, "web")}.get(ruta)
+        try:
+            with open(os.path.join(sitio, ruta[1:]), "rb") as f:
+                return self.archivo(f.read(), ".json")
+        except (OSError, TypeError):
+            return self.reply(404, {"error": "ruta"})
+
+    def do_POST(self):
+        if not self.de_casa():
+            return self.reply(403, {"error": "origen"})
+        if not self.path.startswith("/app/"):
+            return super().do_POST()
+        if self.path == "/app/cierra":
+            self.app.cerrada = time.time()
+            return self.reply(200, {})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            d = json.loads(self.rfile.read(n)) if 0 < n < 10_000 else None
+        except ValueError:
+            d = None
+        if not isinstance(d, dict) or "application/json" not in (self.headers.get("Content-Type") or ""):
+            return self.reply(400, {"error": "json"})
+        self.reply(*self.app.accion(self.path[5:], d))
+
+
+class Servidor(G.ThreadingHTTPServer):
+    allow_reuse_address = not WIN  # en Windows dejaría abrir dos veces el mismo puerto
+    daemon_threads = True
+
+
+# --- Ventana ---
+def navegador():
+    """Edge o Chrome, que saben abrir una página como ventana propia. None si no hay."""
+    if WIN:
+        bases = [os.environ.get(k) for k in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
+        rutas = [os.path.join(b, p) for p in (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe",
+                                              r"BraveSoftware\Brave-Browser\Application\brave.exe") for b in bases if b]
+        return next((r for r in rutas if os.path.isfile(r)), None)
+    return next(filter(None, map(shutil.which, ("google-chrome", "google-chrome-stable", "chromium",
+                                                "chromium-browser", "brave-browser", "microsoft-edge"))), None)
+
+
+def abre_ventana(url=URL):
+    """Devuelve el proceso de la ventana, o None si la muestra un navegador que ya estaba abierto."""
+    n = navegador()
+    if n:
+        # Sin frenar la página cuando Dota la tapa, y con la voz permitida desde el comienzo
+        p = subprocess.Popen([n, f"--app={url}", f"--user-data-dir={en_datos('ventana')}", "--window-size=1440,900", "--no-first-run",
+                              "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required",
+                              "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+                              "--disable-backgrounding-occluded-windows", "--disable-features=Translate"],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            if p.wait(3) == 0:
+                return None  # se la pasó a una ventana que ya estaba abierta
+        except subprocess.TimeoutExpired:
+            return p
+    webbrowser.open(url)
+    return None
+
+
+def avisa(texto):
+    print(texto)
+    if WIN:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, texto, "Draftor", 0x10)
+    elif shutil.which("notify-send"):
+        subprocess.run(["notify-send", "Draftor", texto], check=False)
+
+
+def ya_abierta():
+    import urllib.request
+    try:
+        op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with op.open(URL + "/app/estado", timeout=4) as r:
+            return "version" in json.load(r)
+    except (OSError, ValueError):
+        return False
+
+
+def prepara():
+    """Lo que cambia por venir empaquetado."""
+    os.makedirs(DATOS, exist_ok=True)
+    if getattr(sys, "frozen", False) and not WIN:
+        # El navegador debe usar las bibliotecas del sistema, no las que trae el paquete
+        viejo = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+        os.environ.pop("LD_LIBRARY_PATH", None)
+        if viejo:
+            os.environ["LD_LIBRARY_PATH"] = viejo
+        import certifi
+        os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+
+
+def main():
+    prepara()
+    if sys.argv[1:2] and sys.argv[1] in PIEZAS:
+        return pieza(sys.argv[1], sys.argv[2:])
+    sin_ventana = "--sin-ventana" in sys.argv
+    if ya_abierta():
+        if not sin_ventana:
+            abre_ventana()
+        return
+    registro("app")
+    cfg = Config(en_datos("config.json"))
+    if cfg["cuenta"] is None:
+        c = cuentas_steam(carpetas_steam())
+        if len(c) == 1:  # con varias cuentas en el PC, elige la persona
+            cfg.pon(cuenta=c[0]["id"])
+    try:
+        srv = Servidor(("127.0.0.1", PUERTO), Manejador)
+    except OSError:
+        return avisa(f"Otro programa está usando el puerto {PUERTO}. Reinicia el PC y vuelve a abrir Draftor.")
+    db = en_datos("historial.db")
+    G.backup(db, en_datos("copias"))
+    G.DB, G.TOKEN, Manejador.app = G.History(db), cfg["token"], App(cfg)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    if not sin_ventana:
+        Manejador.app.ventana = abre_ventana()
+    try:
+        Manejador.app.ciclo()
+    except KeyboardInterrupt:
+        Manejador.app.termina()
+
+
+if __name__ == "__main__":
+    main()

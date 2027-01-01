@@ -23,14 +23,14 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 15
+VERSION = 16
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
 CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/"
 E = "DOTA_GAMERULES_STATE_"
 DRAFT, LIVE = (E + "HERO_SELECTION", E + "STRATEGY_TIME"), E + "GAME_IN_PROGRESS"
-BG, LINE, INK, MUT, WARN, OK = "#131B27", "#2A3545", "#E7EDF6", "#98A6B9", "#F1C66B", "#55D6A5"  # los de la página
+BG, LINE, INK, MUT, WARN, OK = "#1B1622", "#463B54", "#F5F0E6", "#B8ADC4", "#FFD05B", "#5FE3B5"  # los de la página
 TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
 # id, nombre, primera vez, cada cuánto, última (segundos). Los mismos tiempos que AV en web/index.html
 AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 36000),
@@ -61,8 +61,18 @@ def reloj(s, passed):
     return None if c is None else c + (0 if s.get("paused") else min(15, (s.get("age") or 0) + passed))
 
 
+EJEMPLO = [("Runa de poder", "0:18", WARN, "poder"), ("Sabiduría", "2:18", INK, "sab"), ("Recompra", "Lista", OK, "rec")]
+
+
+def prueba(s, passed=0):
+    """La página pidió ver dónde sale el overlay. Durante una partida no hace falta: ya se ve."""
+    return (s.get("prueba") or 0) > passed and not (s.get("connected") and s.get("game_state") in (*DRAFT, LIVE))
+
+
 def lineas(s, passed=0):
     """Qué mostrar: lista de (texto, valor, color, icono). Valor None es un título. Vacía = no se ve nada."""
+    if prueba(s, passed):
+        return [("Ejemplo de Draftor", None, MUT, "")] + EJEMPLO
     if not s.get("connected"):
         return []
     gs, v = s.get("game_state"), s.get("vista") or {}
@@ -164,6 +174,9 @@ class Datos(threading.Thread):
 
     def vivo(self):
         return bool(self.t) and time.monotonic() - self.t < 20
+
+    def prueba(self):
+        return bool(self.t) and prueba(self.s, time.monotonic() - self.t)
 
     def lineas(self):
         passed = time.monotonic() - self.t
@@ -388,7 +401,7 @@ class Flecha:
         self.win, self.ic, self.sct = win, iconos, None
         self.que, self.pos, self.luego, self.fallos, self.puesta, self.geo, self.visto = None, None, 0, 0, False, None, None
         self.t = t = tk.Toplevel(raiz)
-        t.title("Flecha Draft Dota 2")
+        t.title("Flecha Draftor")
         t.overrideredirect(True)
         t.attributes("-topmost", True)
         t.attributes("-transparentcolor", self.NADA)
@@ -482,7 +495,7 @@ class Compras:
         self.win, self.ic, self.foto = win, iconos, tk.PhotoImage
         self.puesta, self.hecho, self.fotos, self.sitio = False, None, {}, (0, 0)
         self.t = t = tk.Toplevel(raiz)
-        t.title("Compras Draft Dota 2")
+        t.title("Compras Draftor")
         t.overrideredirect(True)
         t.attributes("-topmost", True)
         t.attributes("-alpha", .85)
@@ -635,7 +648,7 @@ class Overlay:
         self.hidden = self.move = self.shown = False
         self.keys, self.rect, self.drawn, self.grab = [], None, None, None
         self.tk = r = tk.Tk()
-        r.title("Overlay Draft Dota 2")
+        r.title("Overlay Draftor")
         r.overrideredirect(True)
         r.attributes("-topmost", True)
         r.attributes("-alpha", opacidad)
@@ -707,9 +720,12 @@ class Overlay:
         ls = self.d.lineas()
         self.m = "d" if self.d.s.get("game_state") in DRAFT else ""
         if self.move:
-            ls = (ls or [("Runa de poder", "0:18", WARN, "poder"), ("Sabiduría", "2:18", INK, "sab"), ("Recompra", "Lista", OK, "rec")]) + \
+            ls = (ls or EJEMPLO) + \
                  [("Ctrl+Alt+P para fijar", None, MUT, "")]
-        show = bool(ls) and self.rect and not self.hidden and (front or self.move)
+        ver = self.d.prueba()
+        if ver and not self.rect:  # Dota todavía no se ha visto: se usa la pantalla entera
+            self.rect = (0, 0, self.tk.winfo_screenwidth(), self.tk.winfo_screenheight())
+        show = bool(ls) and self.rect and (ver or not self.hidden and (front or self.move))
         if bool(show) != self.shown:
             self.shown, self.drawn = bool(show), None
             self.win.show(self.tk.winfo_id(), self.shown)

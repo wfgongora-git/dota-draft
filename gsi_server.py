@@ -16,12 +16,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 15  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 16  # la versión de overlay.py que va con este servidor
 RELOJ = {}
 ROSHAN = {}  # n: veces que murió; t: cuándo; vence: cuándo se acaba el Aegis. Todo en segundos del reloj de la partida
 VISTOS = set()  # eventos de Dota ya contados: llegan repetidos, y deshacer no debe revivirlos
 ALIJO = {}   # desde: cuándo empezó a haber algo en el alijo
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
+PRUEBA = [0.0]  # hasta cuándo el overlay muestra un ejemplo aunque no haya partida
 TOKEN = ""
 DB = None
 DRAFTING = (SELECTION, "DOTA_GAMERULES_STATE_STRATEGY_TIME")
@@ -401,6 +402,9 @@ def from_opendota(m):
 
 def on_vista(d, now):
     """Resumen para el overlay. Se guarda solo lo esperado y con largo limitado."""
+    if d.get("prueba") is True:
+        PRUEBA[0] = now + 12
+        return 200
     txt = lambda v: v[:48] if isinstance(v, str) else ""
     num = lambda v, top: v if type(v) is int and 0 <= v <= top else None
     pair = lambda v: v if isinstance(v, list) and len(v) == 2 else ["", ""]
@@ -482,6 +486,7 @@ def snapshot(now):
     if v:
         out["vista"] = {**v, "age": round(now - v.pop("t"), 1)}
         out["vista"].pop("t")
+    out["prueba"] = max(0, round(PRUEBA[0] - now, 1))
     out["overlay"], out["overlay_v"] = now - OVERLAY[0] < 10, OVERLAY_NUEVO
     return out
 

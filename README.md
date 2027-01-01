@@ -1,4 +1,4 @@
-# Draft Dota 2
+# Draftor
 
 **Un asistente que te ayuda a elegir héroe mientras estás en la selección de Dota 2.** Ve los héroes que van saliendo, te dice qué pickear en tu posición, qué banear y qué comprar contra ese equipo, y calcula tu probabilidad de ganar con un modelo entrenado con partidas de tu propio rango.
 
@@ -20,6 +20,8 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 En **Héroes** hay además una tier list de tu medalla por posición, y la ruta de compra de cada uno.
 
 Todo se llena solo: no hay que escribir los héroes, salvo alguno que no reconozca.
+
+**Plan** muestra los primeros 30 minutos de tu próxima partida con el héroe que elijas: cuándo se compra cada item y cuándo salen las runas y los objetivos. Debajo, a quién banear, los más fuertes de tu medalla, cómo vienes y la voz. **Conexión** dice qué falta por conectar, de a un paso, y qué está funcionando. En **Ajustes** está todo lo que se puede cambiar: la voz y cuánto te habla, el overlay, tu cuenta, tus héroes y las imágenes. Las teclas **1** a **6** cambian de pantalla, **0** abre Ajustes y **/** busca un héroe.
 
 **La página cambia sola** con la partida: bans, draft, partida y después. La barra entre los dos equipos es tu probabilidad de ganar. Toca una sugerencia para ver por qué conviene; mirarla no la agrega al draft.
 
@@ -71,7 +73,7 @@ flowchart LR
 
 - **El orden de habilidades** es el más común en tu rango, separado en core y support. El servidor lo arma cada madrugada: pide el detalle de unas 900 partidas y busca primero los héroes con menos ejemplos. Es lo que hace la gente, no siempre lo mejor.
 - **La ruta de compra** sale de OpenDota: los items de 1.400 de oro o más que más se compran con cada héroe, y los minutos en que lo hace la mitad de los jugadores, en todas las medallas. Si empiezas a armar otro item, el siguiente cambia solo.
-- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. En partida muestra siempre todas las runas y tu ulti, y cuánto falta para la noche o el día. También sale algún [consejo](#los-consejos). Debajo va *Qué comprar*: lo que sigue en tu ruta y un item contra cada amenaza de los rivales (**Ctrl+Alt+I** lo oculta). Los clics pasan derecho a Dota. Durante la partida no mira la pantalla: todo sale de los datos oficiales de Dota. En Ajustes se puede encender una flecha que marca en la barra el poder que toca subir; viene apagada, porque para ubicarlo sí mira esa barra mientras tengas un punto sin gastar.
+- **El overlay** es opcional: una franja encima del juego con lo que la página ya calculó, con retratos de héroes, items y habilidades. En partida muestra siempre todas las runas y tu ulti, y cuánto falta para la noche o el día. También sale algún [consejo](#los-consejos). Debajo va *Qué comprar*: lo que sigue en tu ruta y un item contra cada amenaza de los rivales (**Ctrl+Alt+I** lo oculta). Los clics pasan derecho a Dota. Durante la partida no mira la pantalla: todo sale de los datos oficiales de Dota. En Ajustes se puede ver un ejemplo sin esperar una partida, y encender una flecha que marca en la barra el poder que toca subir; viene apagada, porque para ubicarlo sí mira esa barra mientras tengas un punto sin gastar.
 
 ![Overlay en el draft y en la partida](docs/img/overlay.jpg)
 
@@ -95,7 +97,18 @@ En una prueba real con 100.000 partidas del parche 7.42 (de Herald a Crusader), 
 
 Es una ventaja real, pero modesta: se equivoca en unas 4 de cada 10. Sirve para decidir entre dos héroes, no para dar una partida por perdida.
 
-## Instalación
+## Programa de escritorio
+
+La forma más fácil: todo en tu PC, sin servidor ni Python.
+
+- **Windows:** abre `Draftor-Windows-….exe`. Windows puede decir *Windows protegió su PC*, porque el instalador no está firmado: toca *Más información* → *Ejecutar de todas formas*.
+- **Linux:** descomprime `Draftor-Linux-….tar.gz` y abre `Draftor/Draftor`. Necesita Chrome o Chromium para abrirse en su propia ventana. No trae overlay, y el lector solo funciona con X11.
+
+La primera vez muestra una guía corta: tu cuenta (la detecta de Steam en ese PC, o pegas tu ID), un botón para conectar Dota y la opción de lanzamiento. El lector y el overlay se abren solos, y el modelo de tu rango se entrena en segundo plano, nunca durante una partida. Todo se cierra con la ventana.
+
+Tus datos quedan en `%LOCALAPPDATA%\DotaDraft` (Windows) o `~/.local/share/DotaDraft` (Linux). Para actualizar, instala la versión nueva encima: la cuenta y el historial se conservan, también si tenías Draft Dota 2, el nombre anterior. Esta versión solo se abre en ese PC: para verla también en el celular, usa la de servidor.
+
+## Instalación en un servidor
 
 Necesitas un servidor Debian o Ubuntu en tu red (sirve un LXC de Proxmox con 1 núcleo, 2 GB de RAM y 6 GB de disco) y Dota 2 en un PC con Windows.
 
@@ -162,7 +175,7 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 
 **No salen consejos sobre los rivales.** Solo cuentan los enemigos que quedaron en el draft: si faltó alguno, agrégalo en la pestaña *Draft*, con *Corregir héroes*.
 
-**No suenan los avisos.** Si acabas de recargar la página, tócala una vez: el navegador no deja sonar nada antes. La página muestra una barra amarilla y el overlay dice *Sin voz* mientras falte. Si la voz natural se traba, sigue una del equipo. Usa *Probar voz* en Partida, dentro de *Elegir qué avisar*. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
+**No suenan los avisos.** Si acabas de recargar la página, tócala una vez: el navegador no deja sonar nada antes. La página muestra una barra amarilla y el overlay dice *Sin voz* mientras falte. Si la voz natural se traba, sigue una del equipo. Usa *Probar voz* en Ajustes. Si ahí tampoco suena, revisa el volumen del navegador; si el equipo no tiene voces, suena un pito.
 
 **Dice 0 partidas en mi historial.** Activa *Expose Public Match Data* en las opciones sociales de Dota.
 
@@ -180,6 +193,8 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 | `lector.py`, `iniciar-lector.bat` | Lector de pantalla para Windows (OpenCV). |
 | `overlay.py` | Franja encima del juego para Windows. OpenCV solo para los iconos: sin él muestra texto. |
 | `instalar.sh`, `actualizar.sh` | Instalación y actualización en el servidor. |
+| `escritorio.py`, `web/escritorio.js` | El programa de escritorio: junta todo lo anterior en un PC. |
+| `escritorio/` | Cómo se empaqueta. GitHub Actions arma y prueba los dos paquetes (`escritorio.yml`). |
 | `tools/build_installer.py` | Genera `instalar-completo.sh`. Córrelo después de cambiar cualquier archivo. |
 | `tools/amenazas.txt` | Qué amenaza representa cada héroe, para los items. |
 | `tools/posiciones.txt` | En qué posiciones se juega cada héroe. |
