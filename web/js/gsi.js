@@ -19,12 +19,12 @@ function syncReader(pk,team){
   return ch;
 }
 function applyState(s){
-  const gs=s.game_state||'',team=s.team,drafting=DRAFT.includes(gs);
+  const gs=s.game_state||'',team=s.team,drafting=DRAFT.includes(gs),copia=!!window.CELULAR; // el celular copia el draft de la ventana del PC
   let ch=false,extra='';
   // partida nueva → draft limpio, aunque la página estuviera cerrada cuando empezó
   if(drafting&&(s.match_id?s.match_id!==lastMatch:gs===SEL&&gsiLast!==SEL)){
-    if(st.a.length+st.e.length+st.b.length)hist.push({op:'reset',st,own,auto,ign:[...ign]});
-    clearDraft();ch=true;if(view!=='draft')setView('draft');
+    if(!copia){if(st.a.length+st.e.length+st.b.length)hist.push({op:'reset',st,own,auto,ign:[...ign]});clearDraft()}
+    ch=true;if(view!=='draft')setView('draft');
   }
   if(drafting&&s.match_id)S.set('match',lastMatch=s.match_id);
   // la pantalla sigue a la partida; si tú cambias de pestaña, se respeta hasta el próximo momento
@@ -34,8 +34,8 @@ function applyState(s){
   visto=true;
   if(gs!==gsiLast){S.set('gs',gsiLast=gs);if(gs==='DOTA_GAMERULES_STATE_POST_GAME'){notaId='';setTimeout(()=>setView('historial'),3000);setTimeout(()=>importOD(true).then(ok=>{if(ok)loadHist()}),9e5)}}
   const sd=team==='radiant'?'1':team==='dire'?'-1':'';
-  if(sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
-  const h=H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
+  if(!copia&&sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
+  const h=copia?null:H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
   if(h&&drafting&&own!==h.id&&!ign.has(h.id)){
     if(!st.a.includes(h.id)){drop(h.id);if(st.a.length<5)st.a.push(h.id)}
     if(st.a.includes(h.id)){own=h.id;ch=true}
@@ -49,7 +49,7 @@ function applyState(s){
     }
     if(st.a.includes(h.id)){own=h.id;ch=true}
   }
-  const pk=s.picks;
+  const pk=copia?null:s.picks;
   if(pk&&drafting){
     if((pk.version||1)<LECTOR)extra=' · lector viejo: descarga lector.py otra vez';
     else if(pk.age>15)extra=' · lector detenido';
@@ -63,7 +63,7 @@ function applyState(s){
       const v=[...(pk.radiant||[]),...(pk.dire||[])],faltan=v.filter(x=>x!==0).length-st.a.length-st.e.length;
       extra=`${faltan>0?` · ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}: agrégalo`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
     }
-  }else if(drafting)extra=' · lector apagado';
+  }else if(drafting&&!copia)extra=' · lector apagado';
   reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
   const tarde=!!reloj&&s.age>25;document.body.classList.toggle('viejo',tarde);if(tarde)extra+=` · último dato hace ${Math.round(s.age)} s`;
   habs=reloj?s.habs||null:null;tals=s.tals;est={vida:s.vida,mana:s.mana,muertes:s.muertes,inseguro:s.inseguro,ok:s.ulti_ok,vivo:s.vivo};cosasDe(s);nuevasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
@@ -132,11 +132,12 @@ async function pollGsi(atras){
   try{
     const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
     const s=await r.json();
+    if(window.CELULAR&&H.length)CELULAR.copia(s);
     gsiUlt=s;if(window.DOTA_OK!==!!s.connected){window.DOTA_OK=!!s.connected;dispatchEvent(new Event('dota'))}
     if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
-    else if(H.length){if(applyState(s))wait=800;else if(reloj)wait=1000;publicar(s)}
+    else if(H.length){if(applyState(s))wait=800;else if(reloj)wait=1000;if(!window.CELULAR)publicar(s)}
     ovOn=!!s.overlay;
-  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){gsiUlt=false;pill('Sin conexión con el receptor')}else console.error(e)}
+  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){gsiUlt=false;pill(window.CELULAR?'Sin conexión con tu PC':'Sin conexión con el receptor')}else console.error(e)}
   if(view==='estado')renderEstado();
   if(view==='inicio'&&H.length)renderAhora();
   if(!document.hidden)gsiTimer=setTimeout(pollGsi,wait); // en segundo plano lo llama el worker

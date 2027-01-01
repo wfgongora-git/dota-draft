@@ -1,7 +1,7 @@
 # Empaqueta el programa de escritorio:  pyinstaller escritorio/Draftor.spec
 import os, sys
 raiz = os.path.dirname(SPECPATH)
-web = [(os.path.join(raiz, "web", f), "web") for f in ("index.html", "estilo.css", "escritorio.js", "amenazas.json", "posiciones.json", "heroes-id.json")]
+web = [(os.path.join(raiz, "web", f), "web") for f in ("index.html", "estilo.css", "escritorio.js", "celular.js", "amenazas.json", "posiciones.json", "heroes-id.json")]
 web.append((os.path.join(raiz, "web", "js", "*.js"), "web/js"))
 # Los retratos propios no están en el repositorio (ver docs/draftor-2.md). Sin ellos la aplicación usa los de Dota
 web += [(os.path.join(raiz, "web", "assets", "draftor", c), f"web/assets/draftor/{c}") for c in ("heroes", "avatars", "covers", "overlay", "escenas")

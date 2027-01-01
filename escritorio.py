@@ -3,17 +3,18 @@
 
 Junta lo que instalar.sh reparte entre nginx, systemd y cron:
   - sirve la página y recibe a Dota, solo dentro de este equipo (127.0.0.1);
+  - si se enciende «Ver en el celular», la muestra también en la red de la casa, solo para mirar y con clave;
   - abre la página en su propia ventana (Edge o Chrome) y se cierra con ella;
   - enciende el lector de pantalla y el overlay;
   - entrena el modelo en segundo plano una vez al día, nunca durante una partida.
 
 La página, el receptor, el lector, el overlay y el entrenamiento son los mismos archivos del servidor.
 """
-import json, os, re, secrets, shutil, subprocess, sys, threading, time, webbrowser
+import hmac, html, ipaddress, json, os, re, secrets, shutil, socket, subprocess, sys, threading, time, webbrowser
 
 import gsi_server as G
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 NOMBRE = "DotaDraft"  # carpeta de los datos: se queda con el nombre viejo para no perder la cuenta ni el historial
 PUERTO = 38570  # fijo: Dota y lo que guarda la página dependen de esta dirección
 URL = f"http://127.0.0.1:{PUERTO}"
@@ -32,7 +33,8 @@ class Config:
 
     def __init__(self, ruta):
         self.ruta, self.lock = ruta, threading.Lock()
-        self.d = {"cuenta": None, "token": secrets.token_hex(18), "guia": True, "modelo_de": None, "intento": {}, "opacidad": 85}
+        self.d = {"cuenta": None, "token": secrets.token_hex(18), "guia": True, "modelo_de": None, "intento": {}, "opacidad": 85,
+                  "celular": False, "clave_celular": ""}
         try:
             with open(ruta, encoding="utf-8") as f:
                 self.d.update(json.load(f))
@@ -61,6 +63,54 @@ def id_cuenta(v):
         m = re.fullmatch(r"\d{1,10}", v) or re.search(r"players/(\d{1,10})(?!\d)", v)
         n = int(m[1] if m.re.groups else m[0]) if m else 0
     return str(n) if 0 < n < 2 ** 32 else None
+
+
+# --- Red de la casa: qué direcciones tiene este PC, para el código QR ---
+# Redes que crean otros programas (máquinas virtuales, VPN): un celular casi nunca llega por ahí, así que van al final
+RARAS = re.compile(r"virtual|vethernet|vmware|vbox|wsl|docker|^br-|^veth|virbr|hyper-v|vpn|^tun|^tap|^wg|wireguard|nordlynx|tailscale|zerotier|hamachi|radmin|loopback|bluetooth", re.I)
+
+
+def de_la_red(ip):
+    """Si es una dirección de casa u oficina (o de Tailscale), y no de internet."""
+    try:
+        a = ipaddress.IPv4Address(ip)
+    except ValueError:
+        return False
+    return (a.is_private or a in ipaddress.IPv4Network("100.64.0.0/10")) and not (a.is_link_local or a.is_unspecified)
+
+
+def direcciones():
+    """[{ip, nombre}] de este PC, primero la que usa para salir a internet."""
+    import psutil
+    sale = None
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))  # no envía nada: solo pregunta por dónde saldría
+            sale = s.getsockname()[0]
+        except OSError:
+            pass
+    vivas = {k for k, v in psutil.net_if_stats().items() if v.isup}
+    l = [(bool(RARAS.search(n)), a.address != sale, n, a.address) for n, d in psutil.net_if_addrs().items() if n in vivas
+         for a in d if a.family == socket.AF_INET and de_la_red(a.address) and not a.address.startswith("127.")]
+    return [{"ip": ip, "nombre": n} for _, _, n, ip in sorted(l)]
+
+
+def qr(texto):
+    """El código como trazo de SVG, y cuántos cuadros tiene de lado (con el borde blanco que necesita la cámara)."""
+    import segno
+    m = [list(f) for f in segno.make(texto, error="m", micro=False).matrix_iter(border=4)]
+    return {"lado": len(m), "d": "".join(f"M{x} {y}h1v1h-1z" for y, f in enumerate(m) for x, v in enumerate(f) if v)}
+
+
+def permiso_firewall():
+    """Deja entrar por el firewall solo a la red local. Windows pide confirmación. Si antes se canceló su aviso, quedó un
+    bloqueo para este programa, y un bloqueo pesa más que un permiso: por eso primero se quita."""
+    import ctypes
+    exe = sys.executable
+    regla = "netsh advfirewall firewall"
+    orden_ = (f'/c {regla} delete rule name=all dir=in program="{exe}" & '
+              f'{regla} add rule name="Draftor en el celular" dir=in action=allow program="{exe}" protocol=TCP localport={PUERTO + 1} remoteip=localsubnet')
+    return ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", orden_, None, 0) > 32
 
 
 # --- Steam: solo se leen archivos de este PC; no se inicia sesión ni se pide contraseña ---
@@ -289,6 +339,48 @@ class App:
         self.vista, self.cerrada = time.time(), 0.0  # última señal de la página, y cuándo avisó que se cerraba
         self.ventana = None
         self.hijos, self.tarea, self.caidas = {}, None, {}
+        self.celular, self.celular_visto, self.espejo = None, 0.0, None  # servidor para el celular, su última señal y el draft de la ventana
+
+    # -- ver en el celular --
+    def enciende_celular(self):
+        if self.celular:
+            return
+        if not self.cfg["clave_celular"]:
+            self.cfg.pon(clave_celular=secrets.token_urlsafe(18))
+        self.celular_visto = 0.0
+        self.celular = Servidor(("0.0.0.0", PUERTO + 1), ManejadorCelular)
+        threading.Thread(target=self.celular.serve_forever, daemon=True).start()
+
+    def apaga_celular(self):
+        s, self.celular = self.celular, None
+        if s:
+            s.shutdown()
+            s.server_close()
+
+    def estado_celular(self):
+        on = bool(self.celular)
+        l = direcciones() if on else []
+        for d in l:
+            d["url"] = f"http://{d['ip']}:{PUERTO + 1}/"
+            d["qr"] = qr(d["url"] + "?k=" + self.cfg["clave_celular"])
+        return {"on": on, "direcciones": l, "visto": round(time.time() - self.celular_visto) if self.celular_visto else None, "windows": WIN}
+
+    def accion_celular(self, d):
+        if d.get("firewall") is True:
+            if not WIN or not permiso_firewall():
+                return 400, {"error": "Windows no dio el permiso."}
+        elif d.get("clave") is True:  # los celulares que ya habían entrado dejan de poder
+            self.cfg.pon(clave_celular=secrets.token_urlsafe(18))
+            self.celular_visto = 0.0
+        elif type(d.get("on")) is bool:
+            try:
+                self.enciende_celular() if d["on"] else self.apaga_celular()
+            except OSError:
+                return 500, {"error": f"Otro programa está usando el puerto {PUERTO + 1}. Reinicia el PC y prueba otra vez."}
+            self.cfg.pon(celular=d["on"])
+        else:
+            return 400, {"error": "celular"}
+        return 200, self.estado_celular()
 
     # -- lector y overlay --
     def piezas_vivas(self):
@@ -368,9 +460,15 @@ class App:
                 "dota": dota, "cfg": bool(dota) and cfg_al_dia(dota, self.cfg["token"]),
                 "opcion": opcion_lanzamiento(cs, self.cfg["cuenta"]), "partida": en_partida(),
                 "modelo": int(os.path.getmtime(m)) if os.path.exists(m) else None, "tarea": self.tarea[0] if self.tarea else None,
-                "lector": "lector" in self.piezas_vivas(), "overlay": "overlay" in self.piezas_vivas(), "vivas": self.vivas(), "datos": DATOS}
+                "lector": "lector" in self.piezas_vivas(), "overlay": "overlay" in self.piezas_vivas(), "vivas": self.vivas(), "datos": DATOS,
+                "celular": bool(self.celular)}
 
     def accion(self, que, d):
+        if que == "celular":
+            return self.accion_celular(d)
+        if que == "espejo":
+            self.espejo = d
+            return 200, {}
         if que == "cuenta":
             v = "" if d.get("id") == "" else id_cuenta(d.get("id"))
             if v is None:
@@ -476,6 +574,18 @@ class Manejador(G.Handler):
         self.end_headers()
         self.wfile.write(cuerpo)
 
+    def pagina(self, guion):
+        """La misma página para todos; lo propio de la ventana o del celular va en su guion."""
+        with open(os.path.join(RES, "web", "index.html"), encoding="utf-8") as f:
+            h = f.read().replace("<head>", f'<head>\n<meta name="google" content="notranslate">\n<script src="app/{guion}"></script>', 1)
+        return self.archivo(h.encode(), ".html")
+
+    def guion(self, nombre):
+        with open(os.path.join(RES, "web", nombre), encoding="utf-8") as f:
+            js = f.read()
+        r, e = retratos()
+        return self.archivo(f"window.CUENTA={json.dumps(self.app.cfg['cuenta'])};window.RETRATOS={json.dumps(r)};window.ESCENAS_ID={json.dumps(e)};\n{js}".encode(), ".js")
+
     def do_GET(self):
         if not self.de_casa():
             return self.reply(403, {"error": "origen"})
@@ -492,26 +602,27 @@ class Manejador(G.Handler):
             return self.reply(200, e)
         if ruta in ("/", "/index.html"):
             a.vista = time.time()
-            with open(os.path.join(RES, "web", "index.html"), encoding="utf-8") as f:
-                h = f.read().replace("<head>", '<head>\n<meta name="google" content="notranslate">\n<script src="app/escritorio.js"></script>', 1)
-            return self.archivo(h.encode(), ".html")
+            return self.pagina("escritorio.js")
         if ruta == "/app/escritorio.js":
-            with open(os.path.join(RES, "web", "escritorio.js"), encoding="utf-8") as f:
-                js = f.read()
-            r, e = retratos()
-            return self.archivo(f"window.CUENTA={json.dumps(a.cfg['cuenta'])};window.RETRATOS={json.dumps(r)};window.ESCENAS_ID={json.dumps(e)};\n{js}".encode(), ".js")
+            return self.guion("escritorio.js")
+        if ruta == "/app/celular":
+            return self.reply(200, a.estado_celular())
+        if ruta == "/app/overlay":
+            return self.reply(200, ejemplo_overlay(a.cfg["opacidad"]))
+        if ruta == "/" + CFG_DOTA:
+            return self.archivo(texto_cfg(a.cfg["token"]).encode(), ".cfg")
+        return self.comun(ruta)
+
+    def comun(self, ruta):
+        """Lo que se sirve igual a la ventana y al celular."""
         if SITIO.fullmatch(ruta):
             try:
                 with open(os.path.join(RES, "web", *ruta[1:].split("/")), "rb") as f:
                     return self.archivo(f.read(), os.path.splitext(ruta)[1])
             except OSError:
                 return self.reply(404, {"error": "ruta"})
-        if ruta == "/app/overlay":
-            return self.reply(200, ejemplo_overlay(a.cfg["opacidad"]))
         if ruta == "/config.json":
-            return self.reply(200, {"account": a.cfg["cuenta"] or ""})
-        if ruta == "/" + CFG_DOTA:
-            return self.archivo(texto_cfg(a.cfg["token"]).encode(), ".cfg")
+            return self.reply(200, {"account": self.app.cfg["cuenta"] or ""})
         sitio = {"/model.json": DATOS, "/habilidades.json": DATOS, "/amenazas.json": os.path.join(RES, "web"),
                  "/posiciones.json": os.path.join(RES, "web")}.get(ruta)
         try:
@@ -536,6 +647,59 @@ class Manejador(G.Handler):
         if not isinstance(d, dict) or "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.reply(400, {"error": "json"})
         self.reply(*self.app.accion(self.path[5:], d))
+
+
+class ManejadorCelular(Manejador):
+    """Lo que ve el celular: leer y nada más, con la clave del código QR. Ni el archivo de Dota, ni Ajustes, ni cerrar el programa."""
+
+    def pasa(self):
+        """La clave llega en el enlace del QR la primera vez y después en una cookie."""
+        clave = self.app.cfg["clave_celular"]
+        igual = lambda v: bool(clave) and hmac.compare_digest(v.encode(), clave.encode())
+        ruta, _, q = self.path.partition("?")
+        if ruta == "/" and q.startswith("k=") and igual(q[2:]):
+            return "entra"
+        return any(igual(c.strip()[8:]) for c in (self.headers.get("Cookie") or "").split(";") if c.strip().startswith("draftor="))
+
+    def do_GET(self):
+        if not de_la_red(self.client_address[0]):
+            return self.reply(403, {"error": "red"})
+        p, ruta, a = self.pasa(), self.path.split("?")[0], self.app
+        if p == "entra":  # la clave pasa a la cookie y desaparece de la dirección
+            self.send_response(303)
+            self.send_header("Location", "/")
+            self.send_header("Set-Cookie", f"draftor={a.cfg['clave_celular']}; Path=/; Max-Age={DIA * 365}; HttpOnly; SameSite=Lax")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        if not p:
+            if ruta not in ("/", "/index.html"):
+                return self.reply(403, {"error": "clave"})
+            return self.aviso("Escanea el código otra vez", "En tu PC, abre Draftor y pulsa «Ver en el celular».")
+        a.celular_visto = time.time()
+        if ruta in ("/", "/index.html"):
+            return self.pagina("celular.js")
+        if ruta == "/app/celular.js":
+            return self.guion("celular.js")
+        if ruta == "/gsi/state":
+            return self.reply(200, {**G.snapshot(time.time()), "espejo": a.espejo, "version": VERSION, "cuenta": a.cfg["cuenta"]})
+        if ruta == "/gsi/history":
+            return self.reply(200, G.DB.list() if G.DB else [])
+        return self.comun(ruta)
+
+    def aviso(self, titulo, texto):
+        b = (f'<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Draftor</title>'
+             f'<body style="margin:0;min-height:90vh;display:grid;place-content:center;text-align:center;padding:24px;background:#0A0D13;color:#F5F6FA;'
+             f'font:17px/1.5 system-ui"><h1 style="font-size:24px;margin:0 0 8px">{html.escape(titulo)}</h1><p style="margin:0;color:#9CAABC">{html.escape(texto)}</p>').encode()
+        self.send_response(403)
+        self.send_header("Content-Type", TIPOS[".html"])
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_POST(self):
+        self.reply(403, {"error": "solo para mirar"})
 
 
 class Servidor(G.ThreadingHTTPServer):
@@ -677,6 +841,11 @@ def main():
     db = en_datos("historial.db")
     G.backup(db, en_datos("copias"))
     G.DB, G.TOKEN, Manejador.app = G.History(db), cfg["token"], App(cfg)
+    if cfg["celular"]:
+        try:
+            Manejador.app.enciende_celular()
+        except OSError as e:
+            print("No pude abrir la vista del celular:", e)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     if not sin_ventana:
         Manejador.app.ventana = abre_ventana()

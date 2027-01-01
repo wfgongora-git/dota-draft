@@ -191,3 +191,53 @@ class FalsoProceso:
         pass
 
     wait = lambda self, s=None: 0
+
+
+def test_celular(app, monkeypatch):
+    import http.client
+    monkeypatch.setattr(E, "direcciones", lambda: [{"ip": "192.168.1.5", "nombre": "Wi-Fi"}])
+
+    def cel(ruta, metodo="GET", galleta=None):
+        c = http.client.HTTPConnection("127.0.0.1", 38572, timeout=5)
+        c.request(metodo, ruta, body="{}" if metodo == "POST" else None, headers={"Content-Type": "application/json", **({"Cookie": galleta} if galleta else {})})
+        r = c.getresponse()
+        return r.status, r.read().decode(), r.headers
+    assert not app.cfg["celular"] and json.loads(pide("/app/celular")[1]) == {"on": False, "direcciones": [], "visto": None, "windows": E.WIN}
+    with pytest.raises(OSError):  # apagado de fábrica: nadie escucha
+        cel("/")
+    e = json.loads(pide("/app/celular", {"on": True})[1])
+    try:
+        clave = app.cfg["clave_celular"]
+        assert e["on"] and e["direcciones"][0]["url"] == "http://192.168.1.5:38572/" and e["direcciones"][0]["qr"]["lado"] > 30 and app.cfg["celular"]
+        assert clave not in pide("/app/estado")[1]
+        # sin clave, o con otra, no se ve nada
+        assert cel("/")[0] == cel("/?k=mala")[0] == cel("/gsi/state")[0] == cel("/js/gsi.js", galleta="draftor=mala")[0] == cel("/gsi/state?k=" + clave)[0] == 403
+        assert json.loads(pide("/app/celular")[1])["visto"] is None
+        s, _, h = cel("/?k=" + clave)
+        assert s == 303 and h["Location"] == "/" and "HttpOnly" in h["Set-Cookie"]
+        g = h["Set-Cookie"].split(";")[0]
+        antes = app.vista = 5.0
+        assert "app/celular.js" in cel("/", galleta=g)[1] and "window.CELULAR=" in cel("/app/celular.js", galleta=g)[1]
+        assert pide("/app/espejo", {"st": {"a": [1]}})[0] == 200
+        d = json.loads(cel("/gsi/state", galleta="otra=1; " + g)[1])
+        assert d["espejo"] == {"st": {"a": [1]}} and app.cfg["token"] not in json.dumps(d)
+        # solo mirar: ni cambiar, ni cerrar el programa, ni la clave de Dota, ni darle vida a la ventana
+        for r in ("/app/cierra", "/app/cuenta", "/app/celular", "/gsi/vista", "/gsi/forget", "/gsi"):
+            assert cel(r, "POST", g)[0] == 403
+        for r in ("/" + E.CFG_DOTA, "/app/estado", "/app/celular", "/app/escritorio.js", "/../config.json"):
+            assert cel(r, galleta=g)[0] == 404
+        assert app.vista == antes and app.cerrada == 0 and json.loads(pide("/app/celular")[1])["visto"] == 0
+        pide("/app/celular", {"clave": True})
+        assert cel("/", galleta=g)[0] == 403
+        monkeypatch.setattr(E, "de_la_red", lambda ip: False)
+        assert cel("/?k=" + app.cfg["clave_celular"])[0] == 403
+    finally:
+        assert json.loads(pide("/app/celular", {"on": False})[1])["on"] is False
+    assert app.celular is None and not app.cfg["celular"] and pide("/app/celular", {"x": 1})[0] == 400
+
+
+def test_de_la_red():
+    assert all(map(E.de_la_red, ("192.168.1.2", "10.0.0.4", "172.20.1.1", "100.101.1.1", "127.0.0.1")))
+    assert not any(map(E.de_la_red, ("8.8.8.8", "169.254.3.3", "0.0.0.0", "172.32.0.1", "::1", "")))
+    assert all(E.RARAS.search(n) for n in ("vEthernet (WSL)", "VirtualBox Host-Only", "NordLynx", "Tailscale")) and not E.RARAS.search("Wi-Fi")
+    assert isinstance(E.direcciones(), list)

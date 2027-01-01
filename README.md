@@ -119,7 +119,16 @@ La forma más fácil: todo en tu PC, sin servidor ni Python.
 
 La primera vez muestra una guía corta: tu cuenta (la detecta de Steam en ese PC, o pegas tu ID), un botón para conectar Dota y la opción de lanzamiento. El lector y el overlay se abren solos, y el modelo de tu rango se entrena en segundo plano, nunca durante una partida. Todo se cierra con la ventana.
 
-Tus datos quedan en `%LOCALAPPDATA%\DotaDraft` (Windows) o `~/.local/share/DotaDraft` (Linux). Para actualizar, instala la versión nueva encima: la cuenta y el historial se conservan, también si tenías Draft Dota 2, el nombre anterior. Esta versión solo se abre en ese PC: para verla también en el celular, usa la de servidor.
+Tus datos quedan en `%LOCALAPPDATA%\DotaDraft` (Windows) o `~/.local/share/DotaDraft` (Linux). Para actualizar, instala la versión nueva encima: la cuenta y el historial se conservan, también si tenías Draft Dota 2, el nombre anterior.
+
+### Ver en el celular
+
+Arriba, pulsa **Ver en el celular**, enciéndelo y apunta la cámara al código QR. El celular tiene que estar en el mismo wifi que el PC y muestra lo mismo que la ventana: el draft, la partida, tu progreso y los héroes.
+
+- Viene apagado. El código lleva una clave; *Cambiar el código* deja fuera a los celulares que ya habían entrado.
+- Solo sirve para mirar: desde el celular no se cambia nada del PC.
+- Si Windows pregunta, permite el acceso. Si no abre, en *¿No abre?* está el botón para dar el permiso del firewall, solo a tu red.
+- La conexión es dentro de tu casa y sin cifrar. No abras el puerto 38571 en tu router.
 
 El programa puede traer retratos propios de los héroes, que no están en este repositorio. Son los que se ven en estas capturas; sin ellos usa los de Steam. Detalles en [docs/draftor-2.md](docs/draftor-2.md).
 

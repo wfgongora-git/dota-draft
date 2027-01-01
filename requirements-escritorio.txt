@@ -2,3 +2,5 @@
 mss
 opencv-python-headless
 certifi
+segno
+psutil

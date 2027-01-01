@@ -1,8 +1,8 @@
 // --- Historial: lo guarda el LXC; aquí se muestra y se completa ---
-const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+const post=(u,d)=>window.CELULAR?Promise.resolve({ok:false}):fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
 let savedDraft='';
 function saveDraft(s){ // cada cambio del draft de la partida en curso, con el porcentaje que mostró la página
-  if(!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
+  if(window.CELULAR||!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
   const [r,d]=s.team==='radiant'?[st.a,st.e]:[st.e,st.a];
   const b={match_id:s.match_id,team:s.team,own:own||0,pos:st.a.includes(own)&&+pos||0,radiant:r,dire:d,p:st.a.length===5&&st.e.length===5?predict():null},k=JSON.stringify(b);
   if(k===savedDraft)return;
@@ -21,7 +21,7 @@ async function traerOD(){
 }
 async function importOD(force){
   const k='impt'+acc;
-  if(!acc||(!force&&Date.now()-S.get(k,0)<36e5))return false;
+  if(!acc||window.CELULAR||(!force&&Date.now()-S.get(k,0)<36e5))return false;
   try{
     const matches=(await traerOD()).filter(m=>m.start_time).map(m=>({...m,heroes:Object.fromEntries(Object.entries(m.heroes||{}).map(([i,p])=>[i,{hero_id:p&&p.hero_id}]))}));
     if(!matches.length)return false;
@@ -37,7 +37,7 @@ async function loadHist(){
   if(view==='historial'&&H.length)renderHist();
   if(view==='inicio')renderInicio();
   // Si saliste antes de que Dota anunciara el ganador, se le pregunta a OpenDota
-  const pend=(HG||[]).filter(g=>g.win===null&&Date.now()/1000-g.t>5400&&!S.get('sin'+g.id)).slice(0,3);
+  const pend=(window.CELULAR?[]:HG||[]).filter(g=>g.win===null&&Date.now()/1000-g.t>5400&&!S.get('sin'+g.id)).slice(0,3);
   let ch=false;
   for(const g of pend){
     try{

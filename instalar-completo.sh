@@ -40,6 +40,7 @@ cat > "$TMP/web/index.html" <<'__DOTA_ARCHIVO_0__'
   <span id="st" aria-live="polite">Cargando héroes…</span>
   <div class="aire"></div>
   <button id="buscar" class="llano" data-ico="buscar"><span>Buscar héroe</span><kbd>Ctrl K</kbd></button>
+  <button id="cel" class="llano" data-ico="celular" hidden><span>Ver en el celular</span></button>
   <button id="gsi" class="pill" title="Ver la conexión">Dota: sin conectar</button>
   <button id="voz" class="llano solo-ico" data-voz role="switch" aria-checked="false" aria-label="Avisos por voz"></button>
   <button id="ovb" class="llano solo-ico" data-ovp data-ico="overlay" title="Probar el overlay en la pantalla" aria-label="Probar el overlay en la pantalla"></button>
@@ -284,7 +285,7 @@ kbd{font:11px Consolas,monospace;color:var(--mut);border:1px solid var(--line);b
 #app>header{grid-row:1}#muda{grid-row:2}main{grid-row:3}#pie{grid-row:4}
 #app>header{display:flex;align-items:center;gap:var(--e2);height:62px;padding:0 var(--pad);min-width:0}:root{--pad:clamp(16px,2.4vw,48px)}
 #st{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:var(--e2);min-width:0}#st.listo{visibility:hidden}
-#buscar kbd{margin-left:2px}#buscar,.solo-ico{color:var(--mut)}.solo-ico{width:40px;padding:0;flex:none}.solo-ico span:empty{display:none}
+#buscar kbd{margin-left:2px}#buscar,.solo-ico{color:var(--mut)}#buscar,#cel{flex:none;white-space:nowrap}.solo-ico{width:40px;padding:0;flex:none}.solo-ico span:empty{display:none}
 .pill{border-color:transparent;background:none;color:var(--mut);font-size:13px;max-width:min(46vw,520px);overflow:hidden;display:block;text-overflow:ellipsis;white-space:nowrap}.pill::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--neu);margin-right:8px}.pill.on{color:var(--al)}.pill.on::before{background:var(--al);box-shadow:0 0 10px var(--al)}
 #voz[aria-checked=true]{color:var(--al)}
 #muda{margin:0 var(--pad) var(--e2);border-color:var(--acc);color:var(--acc);background:#FFCE7014}
@@ -467,7 +468,7 @@ cat > "$TMP/web/js/componentes.js" <<'__DOTA_ARCHIVO_3__'
 // Piezas que usan todas las pantallas: iconos, listas que no pierden el foco, movimiento y preferencias de interfaz
 const TRAZOS={plan:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',draft:'m3 3 4 1 14 16-2 1L4 7Z M21 3l-4 1-5 6m-2 4-7 6 2 1 7-7m2 4 5-5M5 13l5 5',partida:'M2 12h5l3-9 4 18 3-9h5',progreso:'M3 3v18h18M6 15l5-5 4 3 6-8',heroes:'M12 2 3 6v6q1 7 9 10 8-3 9-10V6Zm0 4v12',
 conexion:'M5 13a7 7 0 1 1 14 0M2 14a10 10 0 1 1 20 0M12 11l-4 11 4-3 4 3Z',ajustes:'M4 6h5m4 0h7M4 18h10m4 0h2M4 12h1m4 0h11M9 4v4h4V4ZM5 10v4h4v-4Zm9 6v4h4v-4Z',sigue:'M4 12h16m-6-6 6 6-6 6',volver:'M20 12H4m6-6-6 6 6 6',antes:'M14 5 7 12l7 7',despues:'m9 5 7 7-7 7',
-voz:'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8m3-11q6 7 0 14',muda:'M3 9h4l5-4v14l-5-4H3Zm13 0 6 6m0-6-6 6',cierra:'M5 5l14 14M5 19 19 5',overlay:'M3 4h18v14H3Zm6 17h6',listo:'M5 12l5 5L20 6',mas:'M12 4v16M4 12h16',deshacer:'M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5',buscar:'M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM16 16l5 5',sube:'M12 20V5m-6 6 6-6 6 6',baja:'M12 4v15m-6-6 6 6 6-6',ojo:'M12 3 2 21h20ZM12 10v5m0 3v.01'};
+voz:'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8m3-11q6 7 0 14',muda:'M3 9h4l5-4v14l-5-4H3Zm13 0 6 6m0-6-6 6',cierra:'M5 5l14 14M5 19 19 5',overlay:'M3 4h18v14H3Zm6 17h6',celular:'M7 2h10v20H7Zm4 17h2',listo:'M5 12l5 5L20 6',mas:'M12 4v16M4 12h16',deshacer:'M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5',buscar:'M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM16 16l5 5',sube:'M12 20V5m-6 6 6-6 6 6',baja:'M12 4v15m-6-6 6 6 6-6',ojo:'M12 3 2 21h20ZM12 10v5m0 3v.01'};
 const I=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRAZOS[n]}"/></svg>`;
 document.querySelectorAll('[data-ico]').forEach(b=>b.insertAdjacentHTML('afterbegin',I(b.dataset.ico)));
 const ATAJOS=[['Ctrl+Alt+O','Mostrar u ocultar todo'],['Ctrl+Alt+I','Mostrar u ocultar qué comprar'],['Ctrl+Alt+P','Mover con el ratón y cambiar el tamaño con la rueda; otra vez para fijar'],['Ctrl+Alt+R','Registrar que murió Roshan']];
@@ -588,6 +589,7 @@ function render(){
   $('pnote').textContent=!n?'Se mueve cuando salgan héroes':sg.length?`${Math.round(conEl(sg[0].h.id)*100)}% ${yaElegi?'con':'si eliges'} ${sg[0].h.localized_name}`:gana;
   titular();
   if(view==='inicio')renderInicio();
+  dispatchEvent(new Event('draft'));
 }
 function celda(h,us){return `<button class="h ${us?'used':''} ${pool.has(h.id)?'star':''}" data-id="${h.id}" title="${esc(h.localized_name)}">${foto(h)}<span>${esc(h.localized_name)}</span></button>`}
 
@@ -744,12 +746,12 @@ function syncReader(pk,team){
   return ch;
 }
 function applyState(s){
-  const gs=s.game_state||'',team=s.team,drafting=DRAFT.includes(gs);
+  const gs=s.game_state||'',team=s.team,drafting=DRAFT.includes(gs),copia=!!window.CELULAR; // el celular copia el draft de la ventana del PC
   let ch=false,extra='';
   // partida nueva → draft limpio, aunque la página estuviera cerrada cuando empezó
   if(drafting&&(s.match_id?s.match_id!==lastMatch:gs===SEL&&gsiLast!==SEL)){
-    if(st.a.length+st.e.length+st.b.length)hist.push({op:'reset',st,own,auto,ign:[...ign]});
-    clearDraft();ch=true;if(view!=='draft')setView('draft');
+    if(!copia){if(st.a.length+st.e.length+st.b.length)hist.push({op:'reset',st,own,auto,ign:[...ign]});clearDraft()}
+    ch=true;if(view!=='draft')setView('draft');
   }
   if(drafting&&s.match_id)S.set('match',lastMatch=s.match_id);
   // la pantalla sigue a la partida; si tú cambias de pestaña, se respeta hasta el próximo momento
@@ -759,8 +761,8 @@ function applyState(s){
   visto=true;
   if(gs!==gsiLast){S.set('gs',gsiLast=gs);if(gs==='DOTA_GAMERULES_STATE_POST_GAME'){notaId='';setTimeout(()=>setView('historial'),3000);setTimeout(()=>importOD(true).then(ok=>{if(ok)loadHist()}),9e5)}}
   const sd=team==='radiant'?'1':team==='dire'?'-1':'';
-  if(sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
-  const h=H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
+  if(!copia&&sd&&sd!==side){side=sd;$('side').value=sd;S.set('side',sd);ch=true}
+  const h=copia?null:H.find(h=>(s.hero_name&&h.name===s.hero_name)||(s.hero_id&&h.id===s.hero_id));
   if(h&&drafting&&own!==h.id&&!ign.has(h.id)){
     if(!st.a.includes(h.id)){drop(h.id);if(st.a.length<5)st.a.push(h.id)}
     if(st.a.includes(h.id)){own=h.id;ch=true}
@@ -774,7 +776,7 @@ function applyState(s){
     }
     if(st.a.includes(h.id)){own=h.id;ch=true}
   }
-  const pk=s.picks;
+  const pk=copia?null:s.picks;
   if(pk&&drafting){
     if((pk.version||1)<LECTOR)extra=' · lector viejo: descarga lector.py otra vez';
     else if(pk.age>15)extra=' · lector detenido';
@@ -788,7 +790,7 @@ function applyState(s){
       const v=[...(pk.radiant||[]),...(pk.dire||[])],faltan=v.filter(x=>x!==0).length-st.a.length-st.e.length;
       extra=`${faltan>0?` · ${faltan===1?'falta 1 héroe que no reconoció':`faltan ${faltan} héroes que no reconoció`}: agrégalo`:''}${(pk.version||1)<LECTOR_NUEVO?' · hay un lector más nuevo':''}`;
     }
-  }else if(drafting)extra=' · lector apagado';
+  }else if(drafting&&!copia)extra=' · lector apagado';
   reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
   const tarde=!!reloj&&s.age>25;document.body.classList.toggle('viejo',tarde);if(tarde)extra+=` · último dato hace ${Math.round(s.age)} s`;
   habs=reloj?s.habs||null:null;tals=s.tals;est={vida:s.vida,mana:s.mana,muertes:s.muertes,inseguro:s.inseguro,ok:s.ulti_ok,vivo:s.vivo};cosasDe(s);nuevasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
@@ -857,11 +859,12 @@ async function pollGsi(atras){
   try{
     const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
     const s=await r.json();
+    if(window.CELULAR&&H.length)CELULAR.copia(s);
     gsiUlt=s;if(window.DOTA_OK!==!!s.connected){window.DOTA_OK=!!s.connected;dispatchEvent(new Event('dota'))}
     if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
-    else if(H.length){if(applyState(s))wait=800;else if(reloj)wait=1000;publicar(s)}
+    else if(H.length){if(applyState(s))wait=800;else if(reloj)wait=1000;if(!window.CELULAR)publicar(s)}
     ovOn=!!s.overlay;
-  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){gsiUlt=false;pill('Sin conexión con el receptor')}else console.error(e)}
+  }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){gsiUlt=false;pill(window.CELULAR?'Sin conexión con tu PC':'Sin conexión con el receptor')}else console.error(e)}
   if(view==='estado')renderEstado();
   if(view==='inicio'&&H.length)renderAhora();
   if(!document.hidden)gsiTimer=setTimeout(pollGsi,wait); // en segundo plano lo llama el worker
@@ -1956,10 +1959,10 @@ $('inH').addEventListener('change',e=>{planH=+e.target.value;renderPlan()});
 __DOTA_ARCHIVO_12__
 cat > "$TMP/web/js/progreso.js" <<'__DOTA_ARCHIVO_13__'
 // --- Historial: lo guarda el LXC; aquí se muestra y se completa ---
-const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+const post=(u,d)=>window.CELULAR?Promise.resolve({ok:false}):fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
 let savedDraft='';
 function saveDraft(s){ // cada cambio del draft de la partida en curso, con el porcentaje que mostró la página
-  if(!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
+  if(window.CELULAR||!s.match_id||s.match_id!==lastMatch||!s.team||st.a.length+st.e.length===0)return;
   const [r,d]=s.team==='radiant'?[st.a,st.e]:[st.e,st.a];
   const b={match_id:s.match_id,team:s.team,own:own||0,pos:st.a.includes(own)&&+pos||0,radiant:r,dire:d,p:st.a.length===5&&st.e.length===5?predict():null},k=JSON.stringify(b);
   if(k===savedDraft)return;
@@ -1978,7 +1981,7 @@ async function traerOD(){
 }
 async function importOD(force){
   const k='impt'+acc;
-  if(!acc||(!force&&Date.now()-S.get(k,0)<36e5))return false;
+  if(!acc||window.CELULAR||(!force&&Date.now()-S.get(k,0)<36e5))return false;
   try{
     const matches=(await traerOD()).filter(m=>m.start_time).map(m=>({...m,heroes:Object.fromEntries(Object.entries(m.heroes||{}).map(([i,p])=>[i,{hero_id:p&&p.hero_id}]))}));
     if(!matches.length)return false;
@@ -1994,7 +1997,7 @@ async function loadHist(){
   if(view==='historial'&&H.length)renderHist();
   if(view==='inicio')renderInicio();
   // Si saliste antes de que Dota anunciara el ganador, se le pregunta a OpenDota
-  const pend=(HG||[]).filter(g=>g.win===null&&Date.now()/1000-g.t>5400&&!S.get('sin'+g.id)).slice(0,3);
+  const pend=(window.CELULAR?[]:HG||[]).filter(g=>g.win===null&&Date.now()/1000-g.t>5400&&!S.get('sin'+g.id)).slice(0,3);
   let ch=false;
   for(const g of pend){
     try{

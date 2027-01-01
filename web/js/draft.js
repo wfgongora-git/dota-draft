@@ -53,6 +53,7 @@ function render(){
   $('pnote').textContent=!n?'Se mueve cuando salgan héroes':sg.length?`${Math.round(conEl(sg[0].h.id)*100)}% ${yaElegi?'con':'si eliges'} ${sg[0].h.localized_name}`:gana;
   titular();
   if(view==='inicio')renderInicio();
+  dispatchEvent(new Event('draft'));
 }
 function celda(h,us){return `<button class="h ${us?'used':''} ${pool.has(h.id)?'star':''}" data-id="${h.id}" title="${esc(h.localized_name)}">${foto(h)}<span>${esc(h.localized_name)}</span></button>`}
 

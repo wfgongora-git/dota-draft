@@ -75,6 +75,29 @@ pide("/gsi", {"auth": {"token": tok}, "map": {"game_state": "DOTA_GAMERULES_STAT
               "player": {"team_name": "radiant"}, "hero": {"id": 1}})
 assert pide("/gsi/state")["connected"] and pide("/app/estado")["partida"]
 print("bien: recibe a Dota")
+# «Ver en el celular»: entra por la dirección de red, con la clave del QR, y solo para mirar
+import http.cookiejar, urllib.error
+c = pide("/app/celular", {"on": True})
+clave = json.load(open(os.path.join(D, "config.json")))["clave_celular"]
+print("REDES:", [(x["nombre"], x["ip"], x["qr"]["lado"]) for x in c["direcciones"]])
+cel = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+u = c["direcciones"][0]["url"]
+
+
+def codigo(ruta, d=None):
+    try:
+        return cel.open(u + ruta, d, timeout=20).status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+assert codigo("") == 403 and codigo("?k=" + clave) == 200 and codigo("gsi/state") == 200 and codigo("app/cierra", b"{}") == 403
+if WIN:
+    pide("/app/celular", {"firewall": True})
+    regla = lambda: subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", "name=Draftor en el celular"], capture_output=True).stdout
+    espera(lambda: b"38571" in regla() and b"LocalSubnet" in regla(), 20, "el permiso del firewall")
+pide("/app/celular", {"on": False})
+print("bien: se ve en el celular")
 app.kill()
 app.wait()
 espera(lambda: not os.path.exists(os.path.join(D, "nada")) and time.sleep(4) is None, 9, "se cierra")
