@@ -1570,7 +1570,7 @@ function setView(v){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   for(const [k,id] of [['inicio','vInicio'],['estado','vEstado'],['ajustes','vAjustes'],['draft','vDraft'],['items','vItems'],['historial','vHist'],['avisos','vAvisos']])$(id).hidden=k!==v;
   if(v==='historial')loadHist();
-  if(v==='inicio')renderInicio();
+  if(v==='inicio'){renderInicio();loadHist()}
   if(v==='estado')renderEstado();
   if(v==='ajustes')renderAjustes();
   $('cfg').setAttribute('aria-pressed',v==='ajustes');$('gsi').setAttribute('aria-pressed',v==='estado');$('hq').value='';buscaH();
@@ -1972,9 +1972,10 @@ function renderPlan(){ // los primeros 30 minutos, mientras esperas la partida
   if(planK!==k()){dibuja();cargaRuta(h).then(()=>{if(delPlan()===h)dibuja()})}
 }
 const cargaRuta=h=>tiempos[h.id]&&Object.keys(IT).length?Promise.resolve():Promise.all([loadItemsMeta(),tiempos[h.id]||loadTiempos(h.id)]).catch(()=>{});
+const yaJugado=g=>!!g&&g.win!==null&&!!lastMatch&&String(g.id)===String(lastMatch); // el draft guardado es de la partida que ya terminó
 // Lo de arriba en Inicio: qué hacer ahora, con un solo botón principal
 function renderAhora(){
-  const P=window.PROGRAMA,s=gsiUlt||{},n=st.a.length+st.e.length,g=HG&&HG[0],on=!!s.connected,falta=P&&(P.cuenta===null||!P.cfg||!P.opcion)&&!on;
+  const P=window.PROGRAMA,s=gsiUlt||{},g=HG&&HG[0],n=yaJugado(g)?0:st.a.length+st.e.length,on=!!s.connected,falta=P&&(P.cuenta===null||!P.cfg||!P.opcion)&&!on;
   const [t,d,b,ir,c]=falta?['Termina de conectar Dota','Son cuatro pasos cortos y solo se hace una vez.','Continuar','estado','acc']
     :reloj?['Estás en partida','Tus tiempos, tu oro y qué comprar.','Ver la partida','avisos','al']
     :n&&n<10?[`Draft en curso: ${n} de 10`,'Te digo a quién elegir con lo que ya salió.','Seguir el draft','draft','al']
@@ -1986,7 +1987,7 @@ function renderAhora(){
 }
 for(const e of ['programa','dota'])addEventListener(e,()=>{if(view==='inicio')renderAhora()});
 async function renderInicio(){
-  const l=elenco(),h=delPlan(),mg=myGames(),n=st.a.length+st.e.length,g=HG&&HG.find(conNota),done=(HG||[]).filter(g=>g.win!==null).slice(0,20);
+  const l=elenco(),h=delPlan(),mg=myGames(),n=yaJugado(HG&&HG[0])?0:st.a.length+st.e.length,g=HG&&HG.find(conNota),done=(HG||[]).filter(g=>g.win!==null).slice(0,20);
   if(h&&!l.includes(h))l.unshift(h);
   renderAhora();
   const op=x=>`<option value="${x.id}">${esc(x.localized_name)}</option>`;
