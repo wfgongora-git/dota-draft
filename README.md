@@ -14,7 +14,7 @@ Corre en un servidor tuyo (un contenedor Linux pequeño) y se abre en el navegad
 |---|---|
 | **Bans** | Los héroes que salen seguido en tu rango y peor le van a los que tú juegas. |
 | **Picks** | Sugerencias para tu posición, con el porqué: fuerza del héroe, ventaja contra cada rival, qué tan bien combina con tus aliados, tu historial con él y lo que le falta a tu equipo. |
-| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir, contando las que ya subiste. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, Tormentor, noche y día, cuando ya te alcanza para tu próximo item, cuando vuelven tu ulti, Blink, BKB y otros items de recarga larga, si no llevas TP, cuando vuelve a haber wards (si juegas de support) y si te quedas sin oro para recompra. Y [consejos cortos](#los-consejos) según cómo vas. |
+| **Partida** | Qué comprar contra esos cinco enemigos y cuánto oro te falta, contando las piezas que ya tienes. Qué habilidad subir, contando las que ya subiste. También tu ruta: los items que más se compran con tu héroe y en qué minuto. Además, avisos por voz: runas, stack, catapulta, Tormentor, Roshan y Aegis, items neutrales, noche y día, cuando ya te alcanza para tu próximo item, cuando vuelven tu ulti, Blink, BKB y otros items de recarga larga, si no llevas TP, cuando vuelve a haber wards (si juegas de support) si dejaste items en el alijo, cuándo usar la varita, y si tienes o no la recompra. Y [consejos cortos](#los-consejos) según cómo vas. |
 | **Después** | Una nota de 0 a 100 que compara tu partida con lo normal para ese héroe en tu medalla, y qué mejorar. También tu progreso por semana, las fallas que se repiten y qué héroes te conviene jugar. Guarda la partida, el resultado y lo que había predicho, para saber si de verdad acierta contigo. |
 
 En **Héroes** hay además una tier list de tu medalla por posición, y la ruta de compra de cada uno.
@@ -129,6 +129,7 @@ Corre en una ventana visible y se detiene al cerrarla.
 Descarga también `overlay.py` en esa carpeta y el mismo `.bat` lo abre. Si no lo quieres, borra ese archivo.
 
 - **Ctrl+Alt+O** lo oculta o lo muestra.
+- **Ctrl+Alt+R** marca que acaba de morir Roshan: cuenta el Aegis y cuándo puede volver. También está el botón *Murió* en Partida, y ahí mismo *Deshacer*. Si Dota manda ese dato, se marca solo.
 - En el draft va a la derecha y en partida a la izquierda; cada posición se guarda aparte. No lo pongas sobre la cuadrícula de héroes: el lector no vería esos bans.
 - **Ctrl+Alt+P** permite arrastrarlo y cambiar su tamaño con la rueda; otra vez Ctrl+Alt+P lo fija.
 - Se ve solo con Dota al frente, en ventana sin bordes, durante el draft y la partida.
@@ -154,6 +155,10 @@ Si el repositorio es privado, la primera vez muestra una llave de solo lectura p
 **No reconoce un héroe.** Casi siempre es una skin que cambia el retrato. Toca *Corregir héroes* y escríbelo (`am`, `pa`, `cm`…). Si es el tuyo, el lector suele aprenderlo para la próxima. Tras cada selección deja un `diagnostico.png` con lo que vio.
 
 **No sale tu ulti o no sabe qué subiste.** Descarga otra vez el archivo `gamestate_integration_draft.cfg`, reemplaza el de Dota y reinicia el juego. De tus aliados Dota no manda nada.
+
+**Actualicé y no salen los avisos nuevos.** Roshan, alijo y varita necesitan dos archivos nuevos de `http://IP-DEL-SERVIDOR:8080/`: `gamestate_integration_draft.cfg`, que reemplaza el de la carpeta de Dota, y `overlay.py`, que reemplaza el de tu carpeta. Después reinicia Dota y abre otra vez el `.bat`.
+
+**En Turbo los tiempos no cuadran.** Son los de una partida normal: Dota no dice si es Turbo, y ahí Roshan, el Aegis, el Tormentor y los neutrales van más rápido.
 
 **No salen consejos sobre los rivales.** Solo cuentan los enemigos que quedaron en el draft: si faltó alguno, agrégalo en la pestaña *Draft*, con *Corregir héroes*.
 

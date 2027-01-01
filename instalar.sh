@@ -63,6 +63,7 @@ cat > "$WEB/gamestate_integration_draft.cfg" <<CFG
         "hero"      "1"
         "items"     "1"
         "abilities" "1"
+        "events"    "1"
     }
     "auth"
     {

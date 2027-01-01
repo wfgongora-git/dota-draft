@@ -4,6 +4,7 @@
 POST /gsi        Dota envía tu héroe, tu lado y la fase (Valve no manda nada de los demás).
 POST /gsi/picks  lector.py envía los héroes de cada casilla y los bans.
 GET  /gsi/state  la página y el lector leen el estado combinado.
+POST /gsi/roshan la página o el overlay avisan que murió Roshan (o deshacen ese aviso).
 POST /gsi/vista  la página manda lo que debe mostrar overlay.py.
 GET  /gsi/history  historial de partidas; POST /gsi/draft, /gsi/result, /gsi/import y
                    /gsi/forget lo completan.
@@ -15,8 +16,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 14  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 15  # la versión de overlay.py que va con este servidor
 RELOJ = {}
+ROSHAN = {}  # n: veces que murió; t: cuándo; vence: cuándo se acaba el Aegis. Todo en segundos del reloj de la partida
+VISTOS = set()  # eventos de Dota ya contados: llegan repetidos, y deshacer no debe revivirlos
+ALIJO = {}   # desde: cuándo empezó a haber algo en el alijo
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
 DB = None
@@ -190,6 +194,76 @@ def talentos(h):
     return sum(l) if l else None
 
 
+def alijo(d):
+    """Lo que tienes en el alijo de la base, o None si el .cfg es viejo."""
+    it = obj(d, "items")
+    l = [obj(it, k).get("name") for k in sorted(it) if k.startswith("stash")]
+    return [n[5:] for n in l if isinstance(n, str) and n.startswith("item_") and NOMBRE.fullmatch(n[5:])] if it else None
+
+
+def varita(d):
+    """Cargas de la vara o varita que llevas puesta y lista para usar; 0 si no hay."""
+    for i in range(6):
+        a = obj(obj(d, "items"), f"slot{i}")
+        if a.get("name") in ("item_magic_stick", "item_magic_wand") and not segundos(a.get("cooldown")):
+            n = entero(a.get("charges"))
+            return (entero(a.get("item_charges")) if n is None else n) or 0
+    return 0
+
+
+# --- Roshan (parche 7.42): reaparece entre 8 y 11 minutos después; cada muerte quita un minuto, hasta 5 a 8 ---
+def ventana(n):
+    lo = max(5, 9 - n) * 60
+    return lo, lo + 180
+
+
+def roshan_muere(t, de_dota=False):
+    """Apunta una muerte. Dos avisos seguidos son la misma; si uno viene de Dota, esa hora es la buena."""
+    if ROSHAN and abs(t - ROSHAN["t"]) < 240:
+        if de_dota and not ROSHAN["dota"]:
+            ROSHAN.update(t=t, vence=t + 300, dota=True)
+        return
+    antes = dict(ROSHAN)  # con su propio «antes»: se puede deshacer más de una
+    ROSHAN.update(n=ROSHAN.get("n", 0) + 1, t=t, vence=t + 300, dota=de_dota, antes=antes)
+
+
+def eventos(d, clock):
+    """Si Dota cuenta que murió Roshan o que alguien tomó el Aegis, no hace falta avisarlo a mano."""
+    ev, juego = d.get("events"), obj(d, "map").get("game_time")
+    ev = list(ev.values()) if isinstance(ev, dict) else ev
+    if not isinstance(ev, list) or type(juego) is not int or clock is None:
+        return
+    ev = [e for e in ev if isinstance(e, dict) and type(e.get("game_time")) is int and e["game_time"] <= juego]
+    for e in sorted(ev, key=lambda e: e["game_time"]):
+        t, que = e["game_time"] - juego + clock, e.get("event_type")
+        if que not in ("roshan_killed", "aegis_picked_up", "aegis_denied") or (que, e["game_time"]) in VISTOS:
+            continue
+        if que == "roshan_killed":
+            if not ROSHAN or t > ROSHAN["t"] - 240:  # los de antes ya se contaron
+                roshan_muere(t, True)
+        elif ROSHAN and t > ROSHAN["t"] - 240:  # marcada a mano, la muerte puede quedar unos segundos tarde
+            ROSHAN["vence"] = t + 300 if que == "aegis_picked_up" else None  # los cinco minutos corren desde que se toma
+        else:
+            continue  # el Aegis de una muerte que aún no se conoce: se mira otra vez cuando se repita
+        VISTOS.add((que, e["game_time"]))
+
+
+def on_roshan(d, now):
+    with LOCK:
+        c = STATE.get("clock")
+        if STATE.get("game_state") != LIVE or c is None or now - STATE["t"] > 45 or d.get("match_id") != STATE.get("match_id"):
+            return 400
+        if d.get("que") == "deshacer":
+            antes = ROSHAN.get("antes") or {}
+            ROSHAN.clear()
+            ROSHAN.update(antes)
+        elif d.get("que") == "murio":
+            roshan_muere(round(now + RELOJ["d"]) if RELOJ and now - STATE["t"] < 15 else c)
+        else:
+            return 400
+    return 200
+
+
 def recargas(d):
     """[[item, segundos que faltan], ...] de los items activos que llevas puestos."""
     out = []
@@ -232,6 +306,8 @@ def compact(d):
         "poderes": poderes(d),
         "tals": talentos(h),
         "recargas": recargas(d),
+        "alijo": alijo(d),
+        "varita": varita(d),
         "tp": tp(d),
         "ulti_ok": ulti_ok(d),
         "vida": entero(h.get("health_percent")),
@@ -268,9 +344,18 @@ def on_game(d, now):
         if new_match or (s["game_state"] == SELECTION and STATE.get("game_state") != SELECTION):
             PICKS.clear()
             VISTA.clear()
+            ROSHAN.clear()
+            VISTOS.clear()
+            ALIJO.clear()
         STATE.clear()
         STATE.update(s, t=now)
         sincroniza(s, now)
+        if s["game_state"] == LIVE:
+            eventos(d, s["clock"])
+        if not s["alijo"] or s["clock"] is None:
+            ALIJO.clear()
+        elif s["clock"] < ALIJO.setdefault("desde", s["clock"]):
+            ALIJO["desde"] = s["clock"]
     record(d, s, now)
 
 
@@ -343,7 +428,7 @@ def on_vista(d, now):
                      flecha=d.get("flecha") is True,
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
                      recarga=[x for x in d["recarga"][:6] if isinstance(x, str) and NOMBRE.fullmatch(x)] if isinstance(d.get("recarga"), list) else [],
-                     avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
+                     avisos=[txt(x) for x in d["avisos"][:40]] if isinstance(d.get("avisos"), list) else [], t=now)
     return 200
 
 
@@ -351,6 +436,8 @@ def on_web(path, d, now):
     """Lo que manda la página. Devuelve el código HTTP."""
     if path == "/gsi/vista":
         return on_vista(d, now)
+    if path == "/gsi/roshan":
+        return on_roshan(d, now)
     if path == "/gsi/import":
         if not DB or not isinstance(d.get("matches"), list):
             return 400
@@ -378,13 +465,17 @@ def on_web(path, d, now):
 
 def snapshot(now):
     with LOCK:
-        s, p, v, r = dict(STATE), dict(PICKS), dict(VISTA), dict(RELOJ)
+        s, p, v, r, ro, al = dict(STATE), dict(PICKS), dict(VISTA), dict(RELOJ), dict(ROSHAN), dict(ALIJO)
     out = {"connected": False}
     if s:
         age = now - s.pop("t")
         out = {**s, "age": round(age, 1), "connected": age < 45}  # Dota manda señal cada 10-30 s
         if r and age < 15:
             out["hora"] = round(now + r["d"], 2)  # el reloj del juego en este instante
+        if ro and out["game_state"] == LIVE:
+            lo, hi = ventana(ro["n"])
+            out["roshan"] = {"n": ro["n"], "desde": ro["t"] + lo, "hasta": ro["t"] + hi, "vence": ro["vence"]}
+        out["alijo_s"] = out["clock"] - al["desde"] if al and out.get("clock") is not None else 0
     if p and now - p["t"] < 600:
         age = round(now - p.pop("t"), 1)
         out["picks"] = {**p, "age": age}
@@ -409,7 +500,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0].rstrip("/")
-        web = path in ("/gsi/draft", "/gsi/result", "/gsi/forget", "/gsi/import", "/gsi/vista")
+        web = path in ("/gsi/draft", "/gsi/result", "/gsi/forget", "/gsi/import", "/gsi/vista", "/gsi/roshan")
         if path not in ("/gsi", "/gsi/picks") and not web:
             return self.reply(404, {"error": "ruta"})
         try:

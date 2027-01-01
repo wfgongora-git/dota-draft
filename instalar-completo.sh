@@ -234,6 +234,8 @@ body:not(.mano) [data-fill]{display:none}
 #avB,#avU{border-left:4px solid var(--b,var(--line));font-size:18px;min-height:56px}
 #avU{display:flex;align-items:center}
 #avB{padding:14px 16px}
+#avRo:not([hidden]){display:flex;gap:10px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;min-height:62px}
+#avRo>div{flex:1;min-width:0;color:var(--mut)}#avRo b{display:block;font-size:18px;line-height:1.2;color:var(--ink)}
 #avU img{width:56px;height:56px;object-fit:cover;margin-right:16px}
 #avU:not(:has(img)){padding:10px 16px;font-size:15px}
 #avS:not(:empty),#avK:not(:empty),#avI:not(:empty){display:flex;align-items:center;min-height:76px}
@@ -448,7 +450,7 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
   <div class="rel" id="avH"></div>
   <div class="jg">
     <div class="jb"><div id="avG"></div><div class="nx" id="avN"></div></div>
-    <div class="jb"><div id="avK" aria-live="polite"></div><div id="avU" hidden></div><div class="nx" id="avX"></div><div id="avB"></div><div id="avS"></div><div id="avI"></div>
+    <div class="jb"><div id="avK" aria-live="polite"></div><div id="avU" hidden></div><div class="nx" id="avX"></div><div id="avRo" hidden><div><b>Roshan</b><span id="roT"></span></div><button id="roD" hidden>Deshacer</button><button id="roM">Murió</button></div><div id="avB"></div><div id="avS"></div><div id="avI"></div>
       <div class="fila"><span id="avT" style="flex:1 1 200px"></span><button id="avOn" aria-pressed="false">Activar avisos</button></div></div>
   </div>
   <div id="avL"></div>
@@ -460,7 +462,7 @@ ol#sug li{grid-template-columns:92px minmax(0,1fr) auto;gap:12px;padding-right:1
     <div class="note" id="avZn" hidden>Este navegador solo tiene voces robóticas o básicas. Para una voz natural, abre esta página en Microsoft Edge.</div>
     <div class="vol"><label for="avV">Volumen</label><input id="avV" type="range" min="10" max="100" step="5"><button id="avP">Probar voz</button></div>
     <div class="note">Deja esta página abierta en el PC donde juegas, o en el celular con la pantalla encendida. Puede quedar detrás de Dota, pero no minimizada. Se activa por separado en cada dispositivo.</div>
-    <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor sale antes.</div>
+    <div class="note">Tiempos del parche 7.42. Dota no avisa si es Turbo: ahí el Tormentor, Roshan, el Aegis (4 minutos) y los neutrales van más rápido. En Windows, <b>Ctrl+Alt+R</b> avisa que murió Roshan sin salir del juego.</div>
   </details>
 </div>
 <div id="vHist" hidden></div>
@@ -1386,12 +1388,18 @@ const AV=[
   ['stack','Stack','Cada minuto, de 1:55 a 14:55',1,115,60,895,15,'stack'],
   ['torm','Tormentor','El primero, a los 15:00, un minuto antes',1,900,900,900,60,'Tormentor'],
   ['loto','Lotos','Cada 3 min, hasta 18:00',0,180,180,1080,20,'lotos'],
+  ['neu','Items neutrales','Cuando abre cada nivel: 15:00, 30:00 y 50:00',1,900,900,1800,20,'nuevo nivel de items neutrales'],
+  ['neu4','Items neutrales','',1,3000,3000,3000,20,'último nivel de items neutrales'],
+  ['cata','Catapulta','Cada 5 min; desde 30:00, cada 2:30',1,300,300,1500,20,'oleada con catapulta'],
+  ['cata2','Catapulta','',1,1800,150,36000,20,'oleada con catapulta'],
   ['noche','Noche','Cada 5 minutos: noche a los 5:00, día a los 10:00…',1,300,600,36000,20,'llega la noche'],
-  ['dia','Día','',1,600,600,36000,20,'llega el día']]; // comparten el interruptor de noche
+  ['dia','Día','',1,600,600,36000,20,'llega el día']];
+const DE={dia:'noche',neu4:'neu',cata2:'cata'}; // estos comparten el interruptor de otro
+const CERCA={stack:20,cata:45,cata2:45,neu:120,neu4:120}; // en pantalla solo salen cuando ya casi tocan
 const RUNA={agua:240,poder:36e3,oro:36e3,sab:36e3}; // sus contadores salen siempre; los límites de arriba son de la voz
 const BB=1500; // recompra: desde el minuto 25
 let av=S.get('avisos',{on:false,vol:80,no:{},si:{}}),reloj=null,avUlt=null,rec={falta:0,listo:true,t:0},compra={k:null,falta:false,ok:0,dichos:{}},avPoll=0,voz=null;
-const avVe=x=>{const k=x[0]==='dia'?'noche':x[0];return av.si[k]||(x[3]&&!av.no[k])};
+const avVe=x=>{const k=DE[x[0]]||x[0];return av.si[k]||(x[3]&&!av.no[k])};
 const mmss=t=>{const s=Math.abs(Math.floor(t));return (t<0?'-':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 // El reloj sigue corriendo entre un dato de Dota y el siguiente, salvo en pausa
 const hora=()=>reloj?reloj.c+(reloj.p?0:Math.min(15,(performance.now()-reloj.t)/1000)):null;
@@ -1422,7 +1430,7 @@ function decir(t,v=voz){
   if(v&&performance.now()<(rotas[v.name]||0)&&local())v=local();
   if((s.speaking||s.pending)&&performance.now()-hablo>12e3)s.cancel(); // quedó trabada con algo de antes
   if(s.paused)s.resume();
-  const libre=!s.speaking&&!s.pending,t0=performance.now(),d=dicho=new SpeechSynthesisUtterance(t);d.lang=v?v.lang:'es';if(v)d.voice=v;d.volume=av.vol/100;d.rate=v&&vNat(v)?1:1.05;
+  const libre=!s.speaking&&!s.pending,t0=performance.now(),d=dicho=new SpeechSynthesisUtterance(t);d.lang=v?v.lang:'es';if(v)d.voice=v;d.volume=av.vol/100;d.t0=t0;d.rate=v&&vNat(v)?1:1.05;
   if(libre)hablo=t0;
   let fin=false;const yo={t,t0};cola=cola.filter(x=>t0-x.t0<15e3);cola.push(yo);const sale=()=>{cola=cola.filter(x=>x!==yo)};
   const otra=()=>{if(fin)return;fin=true;const l=v&&!v.localService&&local();l?decir(t,l):pito()};
@@ -1493,6 +1501,35 @@ function cosasDe(s){
   cds=v;wd=typeof s.wards==='number'?mide(wd,s.wards):null;
   const c=hora();if(s.tp===0&&s.vivo!==false&&c>=120){if(tpF===null||c<tpF)tpF=c}else tpF=null;
   if(c<tpDicho)tpDicho=-999;
+}
+// Roshan, alijo, recompra y varita
+let ros=null,alij={l:[],s:0},vari=0,al={};
+const nuevasDe=s=>{ros=reloj?s.roshan||null:null;alij=reloj?{l:s.alijo||[],s:s.alijo_s||0}:{l:[],s:0};vari=reloj?s.varita||0:0};
+const olvidado=()=>!av.no.alijo&&alij.l.length>0&&alij.s>=45&&est.vivo!==false;
+const conVarita=()=>!av.no.vari&&vari>=8&&est.vivo!==false&&typeof est.vida==='number'&&est.vida<=35;
+function roshVoz(a,b){ // lo que cae entre dos momentos del reloj
+  if(!ros||av.no.rosh)return '';
+  const en=t=>t>a&&t<=b;
+  return [[ros.vence&&ros.vence-60,'Al Aegis le queda un minuto'],[ros.desde-30,'En 30 segundos puede aparecer Roshan'],[ros.hasta,'Roshan ya está vivo']].filter(([t])=>t&&en(t)).map(x=>x[1]).join('. ');
+}
+function nuevas(c,f){
+  const t=[];
+  if(conVarita()&&c-(al.vari??-99)>=45){al.vari=c;t.push('Usa la varita')}
+  if(reloj.cd>0)al.cd=1;else if(al.cd&&f!==null&&f<=0){al.cd=0;if(!av.no.recl)t.push('Recompra lista')}
+  if(olvidado()&&c-(al.alijo??-999)>=180){al.alijo=c;t.push('Tienes items en el alijo')}
+  return t.join('. ');
+}
+let gsiUlt=null;
+let rosMal=0; // hasta cuándo se muestra que el botón no funcionó
+// Calla lo que se está diciendo y lo devuelve, con los segundos al día, para repetirlo después de la varita
+function corta(){
+  const s=window.speechSynthesis;if(!s||!(s.speaking||s.pending)||!dicho)return '';
+  const x=dicho,p=Math.round((performance.now()-x.t0)/1000);s.cancel();
+  return p>5?'':x.text.replace(/En (\d+) segundos/g,(_,n)=>`En ${Math.max(1,n-p)} segundos`);
+}
+async function roshan(que){
+  let ok=false;try{ok=(await post('gsi/roshan',{que,match_id:gsiUlt&&gsiUlt.match_id||''})).ok}catch(e){}
+  rosMal=ok?0:Date.now()+4000;if(ok)await pollGsi();renderAv();
 }
 const conWards=()=>!av.no.wards&&(!!av.si.wards||+pos>=4);
 const recargando=()=>Object.entries(cds).filter(([k,x])=>x.max>=recargaLarga(k)&&quedan(x)>0).map(([k])=>k);
@@ -1569,8 +1606,9 @@ function avisar(todo=true){
   const c=hora();
   if(c===null){avUlt=null;tip=null;return}
   const z=c+(reloj.p?0:demora());
-  if(avUlt===null||z<avUlt-5||z>avUlt+30){avUlt=z;rec={falta:0,listo:true,t:-999};compra={k:null,falta:false,ok:0,dichos:{},nueva:true};tipNuevo();return} // partida nueva o página recién abierta
-  const f=recFalta();let t=avisosEntre(Math.max(avUlt,z-6),z);avUlt=Math.max(avUlt,z);
+  if(avUlt===null||z<avUlt-5||z>avUlt+30){avUlt=z;rec={falta:0,listo:true,t:-999};compra={k:null,falta:false,ok:0,dichos:{},nueva:true};al={};tipNuevo();return} // partida nueva o página recién abierta
+  const f=recFalta(),de=Math.max(avUlt,z-6);let t=[avisosEntre(de,z),roshVoz(de,z)].filter(Boolean).join('. ');avUlt=Math.max(avUlt,z);
+  const nu=av.on&&todo?nuevas(c,f):'';if(nu)t=[nu,nu.startsWith('Usa')?corta():'',t].filter(Boolean).join('. '); // la varita no espera
   if(todo&&c>=BB&&f!==null&&!av.no.rec){
     if(f<=0){rec.falta=0;rec.listo=true}
     else if(!rec.falta)rec.falta=c;
@@ -1590,7 +1628,7 @@ function renderAv(){
   $('avOn').textContent=av.on?'Silenciar avisos':'Activar avisos por voz';$('avOn').setAttribute('aria-pressed',av.on);
   $('avT').textContent=av.on&&!tk?'Toca cualquier parte de la página para que pueda sonar.':c===null?(av.on?'Avisos activados: empiezan solos con la partida.':'Te digo en voz alta las runas, cuándo stackear y si te quedas sin recompra.'):reloj.p?'Partida en pausa.':av.on?($('avT').dataset.u?'Último aviso: '+$('avT').dataset.u:'Avisos activados.'):'Los avisos por voz están apagados.';
   const l=[];
-  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(x[0]!=='stack'||t-c<=20)&&!(x[0]==='noche'&&c>300&&Math.floor(c/300)%2)&&!(x[0]==='dia'&&Math.floor(c/300)%2===0))l.push([t,x[1]])}
+  if(c!==null)for(const x of AV)if(avVe(x)||RUNA[x[0]]){const fin=RUNA[x[0]]||x[6];let t=x[4];while(t<Math.floor(c)&&t<=fin)t+=x[5];if(t<=fin&&(!CERCA[x[0]]||t-c<=CERCA[x[0]])&&!(x[0]==='noche'&&c>300&&Math.floor(c/300)%2)&&!(x[0]==='dia'&&Math.floor(c/300)%2===0))l.push([t,x[1]])}
   l.sort((a,b)=>a[0]-b[0]);
   const g=l.shift();
   $('avG').className=g&&c!==null&&g[0]-Math.floor(c)<=30?'urge':'';
@@ -1602,8 +1640,10 @@ function renderAv(){
   const uf=Math.ceil(ulFalta()),U=$('avU');U.hidden=!ul&&!sinUlti;U.style.setProperty('--b',ul&&!uf?'var(--al)':'var(--line)');
   const UH=ul?`<img src="${CDN}/apps/dota2/images/dota_react/abilities/${esc(ul.n)}.png" alt="" onerror="this.style.visibility='hidden'"><div>${uf?`Tu ulti vuelve en <b>${mmss(uf)}</b>`:'<b>Tu ulti está lista</b>'}</div>`:sinUlti?'Para ver tu ulti, descarga otra vez el archivo de Dota (.cfg) y reinicia el juego.':'';
   if(U.dataset.k!==UH){U.innerHTML=UH;U.dataset.k=UH}
-  const X=c===null?[]:[...recargando().map(k=>[(IT[k]||{}).dname||k.replace(/_/g,' '),mmss(Math.ceil(quedan(cds[k])))]),...(tpF!==null&&!av.no.tp?[['TP','No llevas',1]]:[]),...(wd&&conWards()?[['Wards',quedan(wd)>0?mmss(Math.ceil(quedan(wd))):'Hay']]:[])];
+  const X=c===null?[]:[...(conVarita()?[['Usa la varita',vari+' cargas',1]]:[]),...(olvidado()?[['En el alijo',alij.l.length===1?'1 item':alij.l.length+' items',1]]:[]),...(ros&&!av.no.rosh&&ros.vence&&c<ros.vence?[['Aegis',mmss(ros.vence-Math.floor(c)),ros.vence-c<=60]]:[]),...recargando().map(k=>[(IT[k]||{}).dname||k.replace(/_/g,' '),mmss(Math.ceil(quedan(cds[k])))]),...(tpF!==null&&!av.no.tp?[['TP','No llevas',1]]:[]),...(wd&&conWards()?[['Wards',quedan(wd)>0?mmss(Math.ceil(quedan(wd))):'Hay']]:[])];
   $('avX').hidden=!X.length;$('avX').innerHTML=X.map(([n,v,y])=>`<div class="${y?'y':''}"><span>${esc(n)}</span><b>${v}</b></div>`).join('');
+  $('avRo').hidden=c===null||!!av.no.rosh;
+  if(c!==null){$('roT').textContent=Date.now()<rosMal?'No se guardó. Toca otra vez.':!ros?'Avísame cuando muera':c<ros.desde?`Puede volver en ${mmss(ros.desde-Math.floor(c))}`:c<ros.hasta?`Quizá ya volvió. Seguro en ${mmss(ros.hasta-Math.floor(c))}`:'Vivo';$('roD').hidden=!ros}
   const K=tip&&c!==null?`${tip.i?`<img src="${CDN}/apps/dota2/images/dota_react/${esc(tip.i)}.png" alt="" onerror="this.style.visibility='hidden'">`:''}<div><b>${esc(tip.t)}</b>${esc(tip.d)}</div>`:'';
   if($('avK').dataset.k!==K){$('avK').innerHTML=K;$('avK').dataset.k=K}
   const x=proximo(),rr=x&&x.lo?x:null;
@@ -1618,8 +1658,9 @@ function renderAv(){
   if($('avR').dataset.k!==RH){$('avR').innerHTML=RH;$('avR').dataset.k=RH}
   titular();
 }
-$('avO').innerHTML=[...AV.filter(x=>x[0]!=='dia').map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
+$('avO').innerHTML=[...AV.filter(x=>!DE[x[0]]).map(x=>[x[0],x[0]==='noche'?'Noche y día':x[1],x[2],avVe(x)]),['rec','Oro para recompra','Desde el minuto 25, si dejas de tener lo que cuesta',!av.no.rec],['recl','Recompra lista','Cuando termina su enfriamiento y tienes el oro',!av.no.recl],['rosh','Roshan y Aegis','Cuando vence el Aegis y cuándo puede volver Roshan',!av.no.rosh],['alijo','Alijo','Si dejas items en la base 45 segundos o más',!av.no.alijo],['vari','Varita','Con poca vida y 8 cargas o más',!av.no.vari],['ulti','Tu ulti','Cuando vuelve a estar lista, si tarda 30 segundos o más',!av.no.ulti],['cds','Tus items','Cuando vuelven Blink, BKB y otros de recarga larga',!av.no.cds],['tp','TP','Si pasas 20 segundos sin llevar uno',!av.no.tp],['wards','Wards','Cuando vuelve a haber en la tienda, si juegas de support',!av.no.wards],['item','Tu próximo item','Cuando ya tienes el oro para comprarlo',!av.no.item],['tips','Consejos','Pocos y cortos: oro en riesgo, items de los rivales, noche, pelea y compras',!av.no.tips]].map(([k,n,d,on])=>`<label><input type="checkbox" data-a="${k}" ${on?'checked':''}><span>${n}<small>${d}</small></span></label>`).join('');
 $('avO').addEventListener('change',e=>{const k=e.target.dataset.a;delete av.no[k];delete av.si[k];(e.target.checked?av.si:av.no)[k]=1;S.set('avisos',av);renderAv()});
+$('roM').addEventListener('click',()=>roshan('murio'));$('roD').addEventListener('click',()=>roshan('deshacer'));
 $('avV').value=av.vol;
 $('avV').addEventListener('change',e=>{av.vol=+e.target.value;S.set('avisos',av)});
 $('avF').checked=!!av.flecha;$('avF').addEventListener('change',e=>{av.flecha=e.target.checked;S.set('avisos',av)});
@@ -1632,7 +1673,7 @@ function latido(){ // cuatro veces por segundo: el reloj; una vez por segundo: l
   const c=hora(),s=c===null?null:Math.floor(c),todo=++pulso%4===0;
   avisar(todo);if(view==='avisos'&&(s!==segundo||s===null&&todo))renderAv();
   segundo=s;if(!todo)return;
-  if(document.hidden&&++avPoll%(av.on||ovOn?2:8)===0)pollGsi(true);
+  if(document.hidden&&++avPoll%(av.on||ovOn?1:8)===0)pollGsi(true);
 }
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'])));w.onmessage=latido}catch(e){setInterval(latido,250)}
 
@@ -1704,7 +1745,7 @@ function applyState(s){
   }else if(drafting)extra=' · lector apagado';
   reloj=gs==='DOTA_GAMERULES_STATE_GAME_IN_PROGRESS'&&typeof s.clock==='number'?{c:typeof s.hora==='number'?s.hora:s.clock+(s.paused?0:Math.min(10,s.age||0)),p:!!s.paused,t:performance.now(),g:s.gold,bb:s.buyback,cd:s.buyback_cd}:null;
   const tarde=!!reloj&&s.age>25;document.body.classList.toggle('viejo',tarde);if(tarde)extra+=` · último dato hace ${Math.round(s.age)} s`;
-  habs=reloj?s.habs||null:null;tals=s.tals;est={vida:s.vida,mana:s.mana,muertes:s.muertes,inseguro:s.inseguro,ok:s.ulti_ok,vivo:s.vivo};cosasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
+  habs=reloj?s.habs||null:null;tals=s.tals;est={vida:s.vida,mana:s.mana,muertes:s.muertes,inseguro:s.inseguro,ok:s.ulti_ok,vivo:s.vivo};cosasDe(s);nuevasDe(s);ultiDe(s);sinUlti=!!reloj&&s.ulti===false;
   const nv=reloj?s.level||null:null;if(nv!==nivel){if(nivel&&nv===nivel+1)nivelT=Date.now();nivel=nv}
   extra+=muda()?' · voz en silencio':av.on?' · voz activada':' · voz apagada';avisoMuda();
   // en partida: tu oro y tus items
@@ -1746,7 +1787,7 @@ function publicar(s){
   if((st.e.length||own)&&!ovCarga&&(!Object.keys(IT).length||(own&&!pop[own]))){ // los items se cargan aunque no se esté viendo esa pestaña
     ovCarga=true;Promise.all([loadItemsMeta(),own?loadPop(own).catch(()=>{pop[own]={}}):0]).catch(()=>{}).then(()=>setTimeout(()=>{ovCarga=false},2e4));
   }
-  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:[...AV.filter(avVe).map(x=>x[0]),...(av.no.tp?[]:['tp']),...(conWards()?['wards']:[])],recarga:av.no.cds?[]:recargando(),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null,voz:muda()?'toca':'',flecha:!!av.flecha};
+  const n=st.a.length+st.e.length,listos=Object.keys(IT).length&&(!own||pop[own]),buy=st.e.length&&listos?counters(own).slice(0,6):[],d={match_id:s.match_id||'',avisos:[...AV.filter(avVe).map(x=>x[0]),...['tp','rosh','alijo','vari'].filter(k=>!av.no[k]),...(conWards()?['wards']:[])],recarga:av.no.cds?[]:recargando(),pct:n?Math.round(predict()*100):null,title:'',rows:[],icos:[],item:null,voz:muda()?'toca':'',flecha:!!av.flecha};
   if(drafting){
     if(!n){const l=banList().l.slice(0,3);if(l.length){d.title='Qué banear';d.rows=l.map(x=>[x.h.localized_name,'']);d.icos=l.map(x=>ico(x.h.img))}}
     if(!d.rows.length){
@@ -1771,9 +1812,9 @@ async function pollGsi(atras){
   try{
     const r=await fetch('gsi/state',{cache:'no-store'});if(!r.ok)throw 0;
     const s=await r.json();
-    dotaConectado(!!s.connected);
+    gsiUlt=s;dotaConectado(!!s.connected);
     if(!s.connected){pill('Dota: sin conectar');reloj=null;if(live){live=null;renderVs()}}
-    else if(H.length){if(applyState(s))wait=800;publicar(s)}
+    else if(H.length){if(applyState(s))wait=800;else if(reloj)wait=1000;publicar(s)}
     ovOn=!!s.overlay;
   }catch(e){if(e instanceof TypeError||e===0||e instanceof SyntaxError){pill('Sin conexión con el receptor');dotaConectado(false)}else console.error(e)}
   if(!document.hidden)gsiTimer=setTimeout(pollGsi,wait); // en segundo plano lo llama el worker
@@ -2335,6 +2376,7 @@ cat > "$TMP/gsi_server.py" <<'__DOTA_ARCHIVO_5__'
 POST /gsi        Dota envía tu héroe, tu lado y la fase (Valve no manda nada de los demás).
 POST /gsi/picks  lector.py envía los héroes de cada casilla y los bans.
 GET  /gsi/state  la página y el lector leen el estado combinado.
+POST /gsi/roshan la página o el overlay avisan que murió Roshan (o deshacen ese aviso).
 POST /gsi/vista  la página manda lo que debe mostrar overlay.py.
 GET  /gsi/history  historial de partidas; POST /gsi/draft, /gsi/result, /gsi/import y
                    /gsi/forget lo completan.
@@ -2346,8 +2388,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 SELECTION = "DOTA_GAMERULES_STATE_HERO_SELECTION"
 LOCK = threading.Lock()
 STATE, PICKS, VISTA = {}, {}, {}
-OVERLAY_NUEVO = 14  # la versión de overlay.py que va con este servidor
+OVERLAY_NUEVO = 15  # la versión de overlay.py que va con este servidor
 RELOJ = {}
+ROSHAN = {}  # n: veces que murió; t: cuándo; vence: cuándo se acaba el Aegis. Todo en segundos del reloj de la partida
+VISTOS = set()  # eventos de Dota ya contados: llegan repetidos, y deshacer no debe revivirlos
+ALIJO = {}   # desde: cuándo empezó a haber algo en el alijo
 OVERLAY = [0.0]  # última vez que overlay.py preguntó
 TOKEN = ""
 DB = None
@@ -2521,6 +2566,76 @@ def talentos(h):
     return sum(l) if l else None
 
 
+def alijo(d):
+    """Lo que tienes en el alijo de la base, o None si el .cfg es viejo."""
+    it = obj(d, "items")
+    l = [obj(it, k).get("name") for k in sorted(it) if k.startswith("stash")]
+    return [n[5:] for n in l if isinstance(n, str) and n.startswith("item_") and NOMBRE.fullmatch(n[5:])] if it else None
+
+
+def varita(d):
+    """Cargas de la vara o varita que llevas puesta y lista para usar; 0 si no hay."""
+    for i in range(6):
+        a = obj(obj(d, "items"), f"slot{i}")
+        if a.get("name") in ("item_magic_stick", "item_magic_wand") and not segundos(a.get("cooldown")):
+            n = entero(a.get("charges"))
+            return (entero(a.get("item_charges")) if n is None else n) or 0
+    return 0
+
+
+# --- Roshan (parche 7.42): reaparece entre 8 y 11 minutos después; cada muerte quita un minuto, hasta 5 a 8 ---
+def ventana(n):
+    lo = max(5, 9 - n) * 60
+    return lo, lo + 180
+
+
+def roshan_muere(t, de_dota=False):
+    """Apunta una muerte. Dos avisos seguidos son la misma; si uno viene de Dota, esa hora es la buena."""
+    if ROSHAN and abs(t - ROSHAN["t"]) < 240:
+        if de_dota and not ROSHAN["dota"]:
+            ROSHAN.update(t=t, vence=t + 300, dota=True)
+        return
+    antes = dict(ROSHAN)  # con su propio «antes»: se puede deshacer más de una
+    ROSHAN.update(n=ROSHAN.get("n", 0) + 1, t=t, vence=t + 300, dota=de_dota, antes=antes)
+
+
+def eventos(d, clock):
+    """Si Dota cuenta que murió Roshan o que alguien tomó el Aegis, no hace falta avisarlo a mano."""
+    ev, juego = d.get("events"), obj(d, "map").get("game_time")
+    ev = list(ev.values()) if isinstance(ev, dict) else ev
+    if not isinstance(ev, list) or type(juego) is not int or clock is None:
+        return
+    ev = [e for e in ev if isinstance(e, dict) and type(e.get("game_time")) is int and e["game_time"] <= juego]
+    for e in sorted(ev, key=lambda e: e["game_time"]):
+        t, que = e["game_time"] - juego + clock, e.get("event_type")
+        if que not in ("roshan_killed", "aegis_picked_up", "aegis_denied") or (que, e["game_time"]) in VISTOS:
+            continue
+        if que == "roshan_killed":
+            if not ROSHAN or t > ROSHAN["t"] - 240:  # los de antes ya se contaron
+                roshan_muere(t, True)
+        elif ROSHAN and t > ROSHAN["t"] - 240:  # marcada a mano, la muerte puede quedar unos segundos tarde
+            ROSHAN["vence"] = t + 300 if que == "aegis_picked_up" else None  # los cinco minutos corren desde que se toma
+        else:
+            continue  # el Aegis de una muerte que aún no se conoce: se mira otra vez cuando se repita
+        VISTOS.add((que, e["game_time"]))
+
+
+def on_roshan(d, now):
+    with LOCK:
+        c = STATE.get("clock")
+        if STATE.get("game_state") != LIVE or c is None or now - STATE["t"] > 45 or d.get("match_id") != STATE.get("match_id"):
+            return 400
+        if d.get("que") == "deshacer":
+            antes = ROSHAN.get("antes") or {}
+            ROSHAN.clear()
+            ROSHAN.update(antes)
+        elif d.get("que") == "murio":
+            roshan_muere(round(now + RELOJ["d"]) if RELOJ and now - STATE["t"] < 15 else c)
+        else:
+            return 400
+    return 200
+
+
 def recargas(d):
     """[[item, segundos que faltan], ...] de los items activos que llevas puestos."""
     out = []
@@ -2563,6 +2678,8 @@ def compact(d):
         "poderes": poderes(d),
         "tals": talentos(h),
         "recargas": recargas(d),
+        "alijo": alijo(d),
+        "varita": varita(d),
         "tp": tp(d),
         "ulti_ok": ulti_ok(d),
         "vida": entero(h.get("health_percent")),
@@ -2599,9 +2716,18 @@ def on_game(d, now):
         if new_match or (s["game_state"] == SELECTION and STATE.get("game_state") != SELECTION):
             PICKS.clear()
             VISTA.clear()
+            ROSHAN.clear()
+            VISTOS.clear()
+            ALIJO.clear()
         STATE.clear()
         STATE.update(s, t=now)
         sincroniza(s, now)
+        if s["game_state"] == LIVE:
+            eventos(d, s["clock"])
+        if not s["alijo"] or s["clock"] is None:
+            ALIJO.clear()
+        elif s["clock"] < ALIJO.setdefault("desde", s["clock"]):
+            ALIJO["desde"] = s["clock"]
     record(d, s, now)
 
 
@@ -2674,7 +2800,7 @@ def on_vista(d, now):
                      flecha=d.get("flecha") is True,
                      sube=txt(d.get("sube")), sube_ico=ico(d.get("sube_ico")), nivel=num(d.get("nivel"), 30),
                      recarga=[x for x in d["recarga"][:6] if isinstance(x, str) and NOMBRE.fullmatch(x)] if isinstance(d.get("recarga"), list) else [],
-                     avisos=[txt(x) for x in d["avisos"][:20]] if isinstance(d.get("avisos"), list) else [], t=now)
+                     avisos=[txt(x) for x in d["avisos"][:40]] if isinstance(d.get("avisos"), list) else [], t=now)
     return 200
 
 
@@ -2682,6 +2808,8 @@ def on_web(path, d, now):
     """Lo que manda la página. Devuelve el código HTTP."""
     if path == "/gsi/vista":
         return on_vista(d, now)
+    if path == "/gsi/roshan":
+        return on_roshan(d, now)
     if path == "/gsi/import":
         if not DB or not isinstance(d.get("matches"), list):
             return 400
@@ -2709,13 +2837,17 @@ def on_web(path, d, now):
 
 def snapshot(now):
     with LOCK:
-        s, p, v, r = dict(STATE), dict(PICKS), dict(VISTA), dict(RELOJ)
+        s, p, v, r, ro, al = dict(STATE), dict(PICKS), dict(VISTA), dict(RELOJ), dict(ROSHAN), dict(ALIJO)
     out = {"connected": False}
     if s:
         age = now - s.pop("t")
         out = {**s, "age": round(age, 1), "connected": age < 45}  # Dota manda señal cada 10-30 s
         if r and age < 15:
             out["hora"] = round(now + r["d"], 2)  # el reloj del juego en este instante
+        if ro and out["game_state"] == LIVE:
+            lo, hi = ventana(ro["n"])
+            out["roshan"] = {"n": ro["n"], "desde": ro["t"] + lo, "hasta": ro["t"] + hi, "vence": ro["vence"]}
+        out["alijo_s"] = out["clock"] - al["desde"] if al and out.get("clock") is not None else 0
     if p and now - p["t"] < 600:
         age = round(now - p.pop("t"), 1)
         out["picks"] = {**p, "age": age}
@@ -2740,7 +2872,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0].rstrip("/")
-        web = path in ("/gsi/draft", "/gsi/result", "/gsi/forget", "/gsi/import", "/gsi/vista")
+        web = path in ("/gsi/draft", "/gsi/result", "/gsi/forget", "/gsi/import", "/gsi/vista", "/gsi/roshan")
         if path not in ("/gsi", "/gsi/picks") and not web:
             return self.reply(404, {"error": "ruta"})
         try:
@@ -3351,7 +3483,7 @@ try:
 except ImportError:
     mss = None
 
-VERSION = 14
+VERSION = 15
 WIN = sys.platform == "win32"
 APPDIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "DotaDraft")
 CFG = os.path.join(APPDIR, "overlay.json")
@@ -3364,9 +3496,12 @@ TEXTO, NUMERO = "Bahnschrift SemiCondensed", "Georgia"
 AVISOS = [("agua", "Runas de agua", 120, 120, 240), ("poder", "Runa de poder", 360, 120, 36000),
           ("oro", "Runas de oro", 240, 240, 36000), ("sab", "Sabiduría", 420, 420, 36000),
           ("stack", "Stack", 115, 60, 895), ("torm", "Tormentor", 900, 900, 900), ("loto", "Lotos", 180, 180, 1080),
+          ("neu", "Neutrales nuevos", 900, 900, 1800), ("neu4", "Neutrales nuevos", 3000, 3000, 3000),
+          ("cata", "Catapulta", 300, 300, 1500), ("cata2", "Catapulta", 1800, 150, 36000),
           ("noche", "Noche", 300, 600, 36000), ("dia", "Día", 600, 600, 36000)]
-NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm", "noche", "dia"]  # encendidos si la página no dice otra cosa
+NORMAL = ["agua", "poder", "oro", "sab", "stack", "torm", "neu", "neu4", "cata", "cata2", "noche", "dia", "rosh", "alijo", "vari"]  # encendidos si la página no dice otra cosa
 
+CERCA = {"stack": 20, "cata": 45, "cata2": 45, "neu": 120, "neu4": 120}  # estos solo salen cuando ya casi tocan
 RUNAS = ("agua", "poder", "oro", "sab")  # estas salen siempre, aunque les quites la voz
 
 
@@ -3412,14 +3547,26 @@ def lineas(s, passed=0):
     on = v["avisos"] if "avisos" in v else NORMAL
     # recién subiste de nivel: qué habilidad subir. La página la quita sola a los pocos segundos
     sube = [(v["sube"], f"Nivel {v['nivel']}", WARN, v.get("sube_ico") or "talento")] if v.get("sube") and v.get("nivel") else []
+    if "vari" in on and s.get("vivo", True) and (s.get("varita") or 0) >= 8 and s.get("vida") is not None and s["vida"] <= 35:
+        sube.insert(0, ("Usa la varita", f"{s['varita']} cargas", WARN, "items/magic_wand"))
     c, nxt = math.floor(c), []  # como el reloj del juego: si marca 1:40, para las 2:00 faltan 20
     for k, name, first, every, last in AVISOS:
         t = next((t for t in range(first, last + 1, every) if t >= c), None)
-        if t is not None and (k in on or k in RUNAS) and (k != "stack" or t - c <= 20):  # el stack es cada minuto: solo cuando ya toca
+        if t is not None and (k in on or k in RUNAS) and t - c <= CERCA.get(k, 1e9):
             nxt.append((t - c, name, k))
     if len(cielo := [x for x in nxt if x[2] in ("noche", "dia")]) == 2:
         nxt.remove(max(cielo))  # solo el cambio que sigue
     out = callada + sube + [(n, mmss(d), WARN if d <= 30 else INK, k) for d, n, k in sorted(nxt)]
+    ro = s.get("roshan") if "rosh" in on else None
+    if ro:
+        if ro.get("vence") and c < ro["vence"]:
+            out.append(("Aegis", mmss(ro["vence"] - c), WARN if ro["vence"] - c <= 60 else MUT, "items/aegis"))
+        if c < ro["desde"]:
+            out.append(("Roshan", mmss(ro["desde"] - c), WARN if ro["desde"] - c <= 30 else INK, "rosh"))
+        else:
+            out.append(("Roshan quizá vivo", mmss(ro["hasta"] - c), INK, "rosh") if c < ro["hasta"] else ("Roshan", "Vivo", OK, "rosh"))
+    if "alijo" in on and s.get("alijo") and (s.get("alijo_s") or 0) >= 45 and s.get("vivo", True):
+        out.append(("En el alijo", f"{len(s['alijo'])} item" + ("s" if len(s["alijo"]) > 1 else ""), WARN, "items/" + s["alijo"][0]))
     if s.get("ulti"):
         name, cd = s["ulti"]
         cd = math.ceil(max(0, cd - (0 if s.get("paused") else (s.get("age") or 0) + passed)))
@@ -3466,6 +3613,15 @@ class Datos(threading.Thread):
                 self.off = True
             time.sleep(1 if self.s.get("game_state") in (*DRAFT, LIVE) else 3)
 
+    def roshan(self):
+        """Ctrl+Alt+R: acaba de morir Roshan. El servidor pone la hora."""
+        try:
+            d = json.dumps({"que": "murio", "match_id": self.s.get("match_id") or ""}).encode()
+            with self.open(urllib.request.Request(self.url.split("/gsi/")[0] + "/gsi/roshan", data=d, headers={"Content-Type": "application/json"}), timeout=4):
+                pass
+        except Exception as e:
+            print("Overlay: no se pudo avisar lo de Roshan:", e, flush=True)
+
     def vivo(self):
         return bool(self.t) and time.monotonic() - self.t < 20
 
@@ -3476,7 +3632,7 @@ class Datos(threading.Thread):
 
 def dibujo(k):
     """Símbolo propio de cada aviso, 128 x 128 con transparencia. None si no hay."""
-    m = np.zeros((128, 128, 4), np.uint8)
+    k, m = k.rstrip("24"), np.zeros((128, 128, 4), np.uint8)
     col = lambda h: (int(h[4:], 16), int(h[2:4], 16), int(h[:2], 16), 255)
     pol = lambda p, h: cv2.fillPoly(m, [np.array(p, np.int32)], col(h))
     cir = lambda x, y, r, h, g=-1: cv2.circle(m, (x, y), r, col(h), g)
@@ -3505,6 +3661,17 @@ def dibujo(k):
         cir(64, 64, 33, "FFDF8E")
     elif k == "rec":
         cv2.ellipse(m, (64, 66), (42, 42), 0, -50, 215, col("7ED6A2"), 17); pol([(64, 2), (110, 26), (68, 62)], "7ED6A2")
+    elif k == "neu":
+        pol([(64, 6), (114, 35), (114, 93), (64, 122), (14, 93), (14, 35)], "2F7D4F"); pol([(64, 24), (98, 62), (64, 104), (30, 62)], "9BE28A")
+        cv2.line(m, (64, 30), (64, 100), col("2F7D4F"), 7)
+    elif k == "cata":
+        cv2.line(m, (20, 96), (100, 30), col("D8A25E"), 14); cir(102, 28, 16, "C9D3DA"); pol([(14, 84), (114, 84), (106, 100), (22, 100)], "9A6A34")
+        for x in (36, 92):
+            cir(x, 104, 17, "E6BC80"); cir(x, 104, 7, "6B4720")
+    elif k == "rosh":
+        pol([(10, 10), (46, 40), (30, 62)], "E8D9B5"); pol([(118, 10), (82, 40), (98, 62)], "E8D9B5")
+        pol([(36, 34), (92, 34), (104, 72), (80, 118), (48, 118), (24, 72)], "C4573B")
+        pol([(36, 62), (58, 72), (40, 78)], "FFE08A"); pol([(92, 62), (70, 72), (88, 78)], "FFE08A"); pol([(50, 94), (78, 94), (64, 110)], "4A1A12")
     elif k == "talento":
         for a, b in (((64, 122), (64, 14)), ((64, 98), (24, 66)), ((64, 98), (104, 66)), ((64, 64), (34, 34)), ((64, 64), (94, 34))):
             cv2.line(m, a, b, col("E9C46A"), 12)
@@ -3942,7 +4109,7 @@ class Overlay:
         self.flecha = Flecha(r, win, iconos) if iconos and mss else None
         self.compras = Compras(r, win, iconos)
         self.caja = None
-        win.hotkeys("OPI", self.keys.append)
+        win.hotkeys("OPIR", self.keys.append)
 
     def zoom(self, d):
         if self.move:
@@ -3981,6 +4148,8 @@ class Overlay:
             tecla = self.keys.pop(0)
             if tecla == "O":
                 self.hidden = not self.hidden
+            elif tecla == "R":
+                threading.Thread(target=self.d.roshan, daemon=True).start()
             elif tecla == "I":
                 self.cfg["compras"] = 0.0 if self.cfg["compras"] else 1.0
                 self.save()
@@ -4014,7 +4183,7 @@ class Overlay:
     @staticmethod
     def destacada(ls):
         """La fila que va en dorado: tu mejor pick, la habilidad que toca o lo que falta menos de 30 segundos."""
-        return next((i for i, (_, v, col, _) in enumerate(ls) if v and (v.startswith(("+", "Nivel")) or (col == WARN and v[0].isdigit() and ":" in v))), None)
+        return next((i for i, (_, v, col, _) in enumerate(ls) if v and (v.startswith(("+", "Nivel")) or (col == WARN and v[0].isdigit() and (":" in v or v.endswith("cargas"))))), None)
 
     def icono(self, k, w, h):
         if (k, w, h) not in self.fotos:
@@ -4265,6 +4434,7 @@ cat > "$WEB/gamestate_integration_draft.cfg" <<CFG
         "hero"      "1"
         "items"     "1"
         "abilities" "1"
+        "events"    "1"
     }
     "auth"
     {
