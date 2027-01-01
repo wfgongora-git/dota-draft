@@ -24,16 +24,16 @@ jobs:
           cache-dependency-path: requirements-escritorio.txt
       - run: pip install -r requirements-escritorio.txt pyinstaller pytest
       - run: python -m pytest -q tests
-      - run: pyinstaller --noconfirm escritorio/DotaDraft.spec
+      - run: pyinstaller --noconfirm escritorio/Draftor.spec
       - id: v
         shell: bash
         run: echo "v=$(python -c 'import escritorio; print(escritorio.VERSION)')" >> "$GITHUB_OUTPUT"
       - name: Probar en Windows
         if: runner.os == 'Windows'
-        run: python tools/probar_escritorio.py dist/DotaDraft/DotaDraft.exe --ventana dist/ventana.png
+        run: python tools/probar_escritorio.py dist/Draftor/Draftor.exe --ventana dist/ventana.png
       - name: Probar en Linux
         if: runner.os == 'Linux'
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" python tools/probar_escritorio.py dist/DotaDraft/DotaDraft --ventana dist/ventana.png
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" python tools/probar_escritorio.py dist/Draftor/Draftor --ventana dist/ventana.png
       - name: Instalador de Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -42,17 +42,23 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc /DVersion=${{ steps.v.outputs.v }} escritorio\instalador.iss
           if ($LASTEXITCODE) { exit 1 }
-          $s = Start-Process -Wait -PassThru (Get-Item dist\DraftDota2-Windows-*.exe) -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
-          if ($s.ExitCode -or -not (Test-Path "$env:LOCALAPPDATA\Programs\DotaDraft\DotaDraft.exe")) { throw "El instalador no instaló" }
+          # Como si ya estuviera instalada una versión con el nombre viejo
+          $p = "$env:LOCALAPPDATA\Programs\DotaDraft"; $menu = [Environment]::GetFolderPath('Programs'); $datos = "$env:LOCALAPPDATA\DotaDraft\config.json"
+          New-Item -Force -ItemType File "$p\DotaDraft.exe", "$menu\Draft Dota 2.lnk" | Out-Null
+          New-Item -Force -ItemType File $datos -Value '{"cuenta":"1"}' | Out-Null
+          $s = Start-Process -Wait -PassThru (Get-Item dist\Draftor-Windows-*.exe) -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES'
+          if ($s.ExitCode -or -not (Test-Path "$p\Draftor.exe") -or -not (Test-Path "$menu\Draftor.lnk")) { throw "El instalador no instaló" }
+          if ((Test-Path "$p\DotaDraft.exe") -or (Test-Path "$menu\Draft Dota 2.lnk")) { throw "Quedó el programa viejo" }
+          if ((Get-Content -Raw $datos).Trim() -ne '{"cuenta":"1"}') { throw "Se perdieron los datos" }
       - name: Paquete de Linux
         if: runner.os == 'Linux'
-        run: tar -C dist -czf dist/DraftDota2-Linux-${{ steps.v.outputs.v }}.tar.gz DotaDraft
+        run: tar -C dist -czf dist/Draftor-Linux-${{ steps.v.outputs.v }}.tar.gz Draftor
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: DraftDota2-${{ runner.os }}
+          name: Draftor-${{ runner.os }}
           path: |
-            dist/DraftDota2-*
+            dist/Draftor-*
             dist/ventana.png
 
   # Deja los dos paquetes en un borrador de Release, que solo ve el dueño del repositorio hasta que lo publique
@@ -74,6 +80,6 @@ jobs:
           v="v$(sed -n 's/^VERSION = "\(.*\)"/\1/p' escritorio.py)"
           case "$(gh release view "$v" --json isDraft --jq .isDraft 2>/dev/null)" in
             false) echo "$v ya está publicada: sube VERSION en escritorio.py para hacer otra."; exit 0 ;;
-            "") gh release create "$v" --draft --target "$GITHUB_SHA" --title "Draft Dota 2 $v" --notes "Windows: abre el .exe. Linux: descomprime el .tar.gz y abre DotaDraft/DotaDraft." ;;
+            "") gh release create "$v" --draft --target "$GITHUB_SHA" --title "Draftor $v" --notes "Windows: abre el .exe. Linux: descomprime el .tar.gz y abre Draftor/Draftor." ;;
           esac
-          gh release upload "$v" listo/DraftDota2-* --clobber
+          gh release upload "$v" listo/Draftor-* --clobber

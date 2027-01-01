@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draft Dota 2 como programa de escritorio: todo en el mismo PC, sin servidor aparte.
+"""Draftor como programa de escritorio: todo en el mismo PC, sin servidor aparte.
 
 Junta lo que instalar.sh reparte entre nginx, systemd y cron:
   - sirve la página y recibe a Dota, solo dentro de este equipo (127.0.0.1);
@@ -13,8 +13,8 @@ import json, os, re, secrets, shutil, subprocess, sys, threading, time, webbrows
 
 import gsi_server as G
 
-VERSION = "1.3.0"
-NOMBRE = "DotaDraft"
+VERSION = "1.4.0"
+NOMBRE = "DotaDraft"  # carpeta de los datos: se queda con el nombre viejo para no perder la cuenta ni el historial
 PUERTO = 38570  # fijo: Dota y lo que guarda la página dependen de esta dirección
 URL = f"http://127.0.0.1:{PUERTO}"
 WIN = sys.platform == "win32"
@@ -505,9 +505,9 @@ def avisa(texto):
     print(texto)
     if WIN:
         import ctypes
-        ctypes.windll.user32.MessageBoxW(None, texto, "Draft Dota 2", 0x10)
+        ctypes.windll.user32.MessageBoxW(None, texto, "Draftor", 0x10)
     elif shutil.which("notify-send"):
-        subprocess.run(["notify-send", "Draft Dota 2", texto], check=False)
+        subprocess.run(["notify-send", "Draftor", texto], check=False)
 
 
 def ya_abierta():
@@ -551,7 +551,7 @@ def main():
     try:
         srv = Servidor(("127.0.0.1", PUERTO), Manejador)
     except OSError:
-        return avisa(f"Otro programa está usando el puerto {PUERTO}. Reinicia el PC y vuelve a abrir Draft Dota 2.")
+        return avisa(f"Otro programa está usando el puerto {PUERTO}. Reinicia el PC y vuelve a abrir Draftor.")
     db = en_datos("historial.db")
     G.backup(db, en_datos("copias"))
     G.DB, G.TOKEN, Manejador.app = G.History(db), cfg["token"], App(cfg)

@@ -388,7 +388,7 @@ class Flecha:
         self.win, self.ic, self.sct = win, iconos, None
         self.que, self.pos, self.luego, self.fallos, self.puesta, self.geo, self.visto = None, None, 0, 0, False, None, None
         self.t = t = tk.Toplevel(raiz)
-        t.title("Flecha Draft Dota 2")
+        t.title("Flecha Draftor")
         t.overrideredirect(True)
         t.attributes("-topmost", True)
         t.attributes("-transparentcolor", self.NADA)
@@ -482,7 +482,7 @@ class Compras:
         self.win, self.ic, self.foto = win, iconos, tk.PhotoImage
         self.puesta, self.hecho, self.fotos, self.sitio = False, None, {}, (0, 0)
         self.t = t = tk.Toplevel(raiz)
-        t.title("Compras Draft Dota 2")
+        t.title("Compras Draftor")
         t.overrideredirect(True)
         t.attributes("-topmost", True)
         t.attributes("-alpha", .85)
@@ -635,7 +635,7 @@ class Overlay:
         self.hidden = self.move = self.shown = False
         self.keys, self.rect, self.drawn, self.grab = [], None, None, None
         self.tk = r = tk.Tk()
-        r.title("Overlay Draft Dota 2")
+        r.title("Overlay Draftor")
         r.overrideredirect(True)
         r.attributes("-topmost", True)
         r.attributes("-alpha", opacidad)

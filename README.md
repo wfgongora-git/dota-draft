@@ -1,4 +1,4 @@
-# Draft Dota 2
+# Draftor
 
 **Un asistente que te ayuda a elegir héroe mientras estás en la selección de Dota 2.** Ve los héroes que van saliendo, te dice qué pickear en tu posición, qué banear y qué comprar contra ese equipo, y calcula tu probabilidad de ganar con un modelo entrenado con partidas de tu propio rango.
 
@@ -101,12 +101,12 @@ Es una ventaja real, pero modesta: se equivoca en unas 4 de cada 10. Sirve para 
 
 La forma más fácil: todo en tu PC, sin servidor ni Python.
 
-- **Windows:** abre `DraftDota2-Windows-….exe`. Windows puede decir *Windows protegió su PC*, porque el instalador no está firmado: toca *Más información* → *Ejecutar de todas formas*.
-- **Linux:** descomprime `DraftDota2-Linux-….tar.gz` y abre `DotaDraft/DotaDraft`. Necesita Chrome o Chromium para abrirse en su propia ventana. No trae overlay, y el lector solo funciona con X11.
+- **Windows:** abre `Draftor-Windows-….exe`. Windows puede decir *Windows protegió su PC*, porque el instalador no está firmado: toca *Más información* → *Ejecutar de todas formas*.
+- **Linux:** descomprime `Draftor-Linux-….tar.gz` y abre `Draftor/Draftor`. Necesita Chrome o Chromium para abrirse en su propia ventana. No trae overlay, y el lector solo funciona con X11.
 
 La primera vez muestra una guía corta: tu cuenta (la detecta de Steam en ese PC, o pegas tu ID), un botón para conectar Dota y la opción de lanzamiento. El lector y el overlay se abren solos, y el modelo de tu rango se entrena en segundo plano, nunca durante una partida. Todo se cierra con la ventana.
 
-Tus datos quedan en `%LOCALAPPDATA%\DotaDraft` (Windows) o `~/.local/share/DotaDraft` (Linux). Para actualizar, instala la versión nueva encima. Esta versión solo se abre en ese PC: para verla también en el celular, usa la de servidor.
+Tus datos quedan en `%LOCALAPPDATA%\DotaDraft` (Windows) o `~/.local/share/DotaDraft` (Linux). Para actualizar, instala la versión nueva encima: la cuenta y el historial se conservan, también si tenías Draft Dota 2, el nombre anterior. Esta versión solo se abre en ese PC: para verla también en el celular, usa la de servidor.
 
 ## Instalación en un servidor
 

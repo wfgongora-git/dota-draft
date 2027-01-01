@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prueba el programa ya empaquetado, con internet:  python tools/probar_escritorio.py dist/DotaDraft/DotaDraft[.exe] [--ventana foto.png]"""
+"""Prueba el programa ya empaquetado, con internet:  python tools/probar_escritorio.py dist/Draftor/Draftor[.exe] [--ventana foto.png]"""
 import json, os, subprocess, sys, tempfile, time, urllib.request
 
 exe, URL, WIN = os.path.abspath(sys.argv[1]), "http://127.0.0.1:38570", sys.platform == "win32"
